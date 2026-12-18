@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Career fair: employers</title></head><body><main><h1>Fall career fair: 64 employers</h1><p id="p"></p><ul id="l"></ul><p id="n"></p></main>
+<script>
+// 64 employers, 16 a page
+const A = "Alpine Birch Cedar Delta Ember Falcon Granite Harbor".split(" "), B = "Foods Robotics Health Energy Software Bank Logistics Labs".split(" ");
+const pg = +(new URLSearchParams(location.search).get("page") || 1), li = [];
+for (let i = (pg - 1) * 16; i < pg * 16; i++) { const name = A[i % 8] + " " + B[(i / 8) | 0]; li.push(`<li><a href="employer.html?id=${i + 1}">${name}</a> · Booth ${100 + i} · ${i % 3 ? "Internships" : "Full time only"}</li>`); }
+document.getElementById("l").innerHTML = li.join(""); document.getElementById("p").textContent = `Page ${pg} of 4`;
+document.getElementById("n").innerHTML = (pg > 1 ? `<a href="fair.html?page=${pg - 1}">Previous page</a> ` : "") + (pg < 4 ? `<a href="fair.html?page=${pg + 1}">Next page</a>` : "End of the list");
+</script></body></html>

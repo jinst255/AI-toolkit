@@ -1,0 +1,20 @@
+# Big or machine-specific things: they go on the USB, not to GitHub
+/models/
+/engines/
+/envs/
+/apps/
+/home/
+/outputs/
+/bin/
+*.part
+*.ok
+__pycache__/
+*.pyc
+.venv/
+
+# Personal / local-only
+/.claude/
+/decision-condenser-SKILL.txt
+.env
+*.local.json
+/.kit-path

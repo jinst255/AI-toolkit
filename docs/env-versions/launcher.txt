@@ -1,0 +1,14 @@
+et-xmlfile==2.0.0
+lxml==6.2.1
+nvidia-ml-py==13.620.70
+openpyxl==3.1.5
+psutil==7.2.2
+pygments==2.21.0
+pyside6-addons==6.12.1
+pyside6-essentials==6.12.1
+pyside6-pdf==6.12.1.140
+pyside6-webengine==6.12.1.140
+python-docx==1.2.0
+segno==1.6.6
+shiboken6==6.12.1
+typing-extensions==4.16.0

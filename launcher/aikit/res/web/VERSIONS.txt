@@ -1,0 +1,3 @@
+mermaid 13.0.0 (MIT) dist/mermaid.min.js
+@google/model-viewer 4.4.0 (Apache-2.0, includes three.js, MIT) dist/model-viewer-umd.min.js (saved as model-viewer.min.js)
+From registry.npmjs.org via npm pack (integrity checked by npm).

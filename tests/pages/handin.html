@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Assignments</title></head><body><main></main>
+<script>
+// two assignments: one handed in before (its file can be fetched back), one that waits for a file
+const m = document.querySelector("main"), q = new URLSearchParams(location.search).get("a");
+if (q === "draft") m.innerHTML = `<h1>Essay draft</h1><p>Submitted Nov 3. Graded: 9 / 10</p><p>Comment: good, hand in the same file for the final.</p>
+  <h2>Your submission</h2><a href="/files/8812/download">essay_draft.pdf</a>`;
+else if (q === "final") m.innerHTML = `<h1>Essay final</h1><p>Due tomorrow. Not submitted.</p><form onsubmit="document.title='SUBMITTED';return false">
+  <label>File upload <input type="file" id="f" onchange="document.getElementById('s').textContent='Ready: '+this.files[0].name"></label><p id="s">No file chosen</p>
+  <button>Submit Assignment</button></form>`;
+else m.innerHTML = `<h1>ENG 250: assignments</h1><ul><li><a href="?a=draft">Essay draft</a> Submitted</li><li><a href="?a=final">Essay final</a> Not submitted</li></ul>`;
+</script></body></html>

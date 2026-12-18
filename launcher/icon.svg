@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4f6bff"/>
+      <stop offset="1" stop-color="#7a3cf0"/>
+    </linearGradient>
+    <linearGradient id="spark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#dfe4ff"/>
+    </linearGradient>
+  </defs>
+  <rect x="12" y="12" width="232" height="232" rx="56" fill="url(#bg)"/>
+  <!-- circuit traces -->
+  <g stroke="#ffffff" stroke-opacity="0.35" stroke-width="7" stroke-linecap="round" fill="none">
+    <path d="M52 92 H84 L100 108"/>
+    <path d="M52 164 H84 L100 148"/>
+    <path d="M204 92 H172 L156 108"/>
+    <path d="M204 164 H172 L156 148"/>
+  </g>
+  <g fill="#ffffff" fill-opacity="0.55">
+    <circle cx="48" cy="92" r="9"/><circle cx="48" cy="164" r="9"/>
+    <circle cx="208" cy="92" r="9"/><circle cx="208" cy="164" r="9"/>
+  </g>
+  <!-- the spark -->
+  <path d="M128 50 C134 98 150 116 198 128 C150 140 134 158 128 206 C122 158 106 140 58 128 C106 116 122 98 128 50 Z"
+        fill="url(#spark)"/>
+  <path d="M190 48 C192 62 196 66 210 68 C196 70 192 74 190 88 C188 74 184 70 170 68 C184 66 188 62 190 48 Z"
+        fill="#ffffff" fill-opacity="0.85"/>
+</svg>

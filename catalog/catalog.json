@@ -1,0 +1,1355 @@
+{
+ "downloads": [
+  {
+   "id": "strata-qwen4-table",
+   "title": "Qwen4 word table for Strata (RAM only, needed by every pack)",
+   "kind": "llm-part",
+   "on_usb": false,
+   "files": [
+    {
+     "repo": "strata-engine/Qwen4-35B-A3B-Strata",
+     "rev": "7075570aadec5c33168c9295521d032bc2b83c48",
+     "path": "Qwen4-35B-A3B-PLE-Q4.gguf",
+     "size": 11520226288,
+     "sha256": "2d98fe1c307fa80497dfc5e10ac47afddee0154a210f420431fe51831cda2c60",
+     "dest": "models/strata/models/qwen4-35b-a3b/Qwen4-35B-A3B-PLE-Q4.gguf",
+     "strata_marker": true
+    }
+   ]
+  },
+  {
+   "id": "strata-qwen4-extras",
+   "title": "Qwen4 extras for Strata (faster drafting + pictures in chat)",
+   "kind": "llm-part",
+   "on_usb": false,
+   "files": [
+    {
+     "repo": "strata-engine/Qwen4-35B-A3B-Strata",
+     "rev": "7075570aadec5c33168c9295521d032bc2b83c48",
+     "path": "Qwen4-35B-A3B-MTP.strata",
+     "size": 375226368,
+     "sha256": "a88c15d27b271bb379ff03755c49bea761d5c17ec55ddb0b3ef36e1a3eebcbc2",
+     "dest": "models/strata/models/qwen4-35b-a3b/Qwen4-35B-A3B-MTP.strata",
+     "strata_marker": true
+    },
+    {
+     "repo": "strata-engine/Qwen4-35B-A3B-Strata",
+     "rev": "7075570aadec5c33168c9295521d032bc2b83c48",
+     "path": "Qwen4-35B-A3B-Vision.strata",
+     "size": 893190144,
+     "sha256": "950cf1924f70cc7022d77a8608e2530441c877c4668095571392ded39f2005b0",
+     "dest": "models/strata/models/qwen4-35b-a3b/Qwen4-35B-A3B-Vision.strata",
+     "strata_marker": true
+    }
+   ]
+  },
+  {
+   "id": "strata-qwen4-balanced",
+   "title": "Qwen4 35B · Strata Balanced pack (96.8%)",
+   "kind": "llm",
+   "on_usb": false,
+   "needs": [
+    "strata-qwen4-table",
+    "strata-qwen4-extras"
+   ],
+   "files": [
+    {
+     "repo": "strata-engine/Qwen4-35B-A3B-Strata",
+     "rev": "7075570aadec5c33168c9295521d032bc2b83c48",
+     "path": "Qwen4-35B-A3B-Balanced.strata",
+     "size": 22636199936,
+     "sha256": "8f2ee55fe78b42653909e2d21caa8a120e7e9cf055b4af30506b2beca1340be7",
+     "dest": "models/strata/models/qwen4-35b-a3b/Qwen4-35B-A3B-Balanced.strata",
+     "strata_marker": true
+    }
+   ]
+  },
+  {
+   "id": "strata-qwen4-ultra",
+   "title": "Qwen4 35B · Strata Ultra pack (97.6%)",
+   "kind": "llm",
+   "on_usb": false,
+   "needs": [
+    "strata-qwen4-table",
+    "strata-qwen4-extras"
+   ],
+   "files": [
+    {
+     "repo": "strata-engine/Qwen4-35B-A3B-Strata",
+     "rev": "7075570aadec5c33168c9295521d032bc2b83c48",
+     "path": "Qwen4-35B-A3B-Ultra.strata",
+     "size": 28078309376,
+     "sha256": "63c6473c4e561457590e9b209ad6b0366011a60fdec12f6d74781e2bb2205438",
+     "dest": "models/strata/models/qwen4-35b-a3b/Qwen4-35B-A3B-Ultra.strata",
+     "strata_marker": true
+    }
+   ]
+  },
+  {
+   "id": "strata-qwen4-compact",
+   "title": "Qwen4 35B · Strata Compact pack (89.3%)",
+   "kind": "llm",
+   "on_usb": false,
+   "needs": [
+    "strata-qwen4-table",
+    "strata-qwen4-extras"
+   ],
+   "files": [
+    {
+     "repo": "strata-engine/Qwen4-35B-A3B-Strata",
+     "rev": "7075570aadec5c33168c9295521d032bc2b83c48",
+     "path": "Qwen4-35B-A3B-Compact.strata",
+     "size": 11489329152,
+     "sha256": "57bd0ebba1813cbbc0677803fe63ea35a09bb6131273da765a8a2dde979a4829",
+     "dest": "models/strata/models/qwen4-35b-a3b/Qwen4-35B-A3B-Compact.strata",
+     "strata_marker": true
+    }
+   ]
+  },
+  {
+   "id": "qwen4-35b-word-table",
+   "title": "Qwen4-35B-A3B word table (shared by every GGUF size)",
+   "kind": "llm-part",
+   "on_usb": false,
+   "files": [
+    {
+     "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+     "rev": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+     "path": "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf",
+     "size": 11520258240,
+     "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+     "dest": "models/llm/qwen4-35b-a3b/Qwen4-35B-A3B-word-table.gguf"
+    }
+   ]
+  },
+  {
+   "id": "qwen4-35b-ud-q4-k-xl",
+   "title": "Qwen4-35B-A3B 4-bit (UD-Q4_K_XL)",
+   "kind": "llm",
+   "on_usb": false,
+   "files": [
+    {
+     "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+     "rev": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+     "path": "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+     "size": 24719106144,
+     "sha256": "df7f699db92f4950ec820c89925eb40d912ea6a4c3f0388610b37ffe8a9421e6",
+     "dest": "models/llm/qwen4-35b-a3b/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf"
+    }
+   ],
+   "needs": [
+    "qwen4-35b-word-table"
+   ],
+   "links": [
+    {
+     "dest": "models/llm/qwen4-35b-a3b/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf",
+     "target": "Qwen4-35B-A3B-word-table.gguf"
+    }
+   ],
+   "with": [
+    "qwen4-35b-vision"
+   ]
+  },
+  {
+   "id": "qwen4-35b-ud-iq4-xs",
+   "title": "Qwen4-35B-A3B small 4-bit (UD-IQ4_XS)",
+   "kind": "llm",
+   "on_usb": false,
+   "files": [
+    {
+     "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+     "rev": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+     "path": "UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
+     "size": 20516282464,
+     "sha256": "9ac1d6d207656af457571f7acd06896f0af1a71c40cd14ea1c99d2c1d2bd1832",
+     "dest": "models/llm/qwen4-35b-a3b/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf"
+    }
+   ],
+   "needs": [
+    "qwen4-35b-word-table"
+   ],
+   "links": [
+    {
+     "dest": "models/llm/qwen4-35b-a3b/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf",
+     "target": "Qwen4-35B-A3B-word-table.gguf"
+    }
+   ],
+   "with": [
+    "qwen4-35b-vision"
+   ]
+  },
+  {
+   "id": "qwen4-35b-ud-iq3-xxs",
+   "title": "Qwen4-35B-A3B 3-bit (UD-IQ3_XXS)",
+   "kind": "llm",
+   "on_usb": false,
+   "files": [
+    {
+     "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+     "rev": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+     "path": "UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf",
+     "size": 17214963808,
+     "sha256": "baf836c679dd4613b4a91948a70e9aa7ca7ce4f5195083f9e46b60b6c0cd9f30",
+     "dest": "models/llm/qwen4-35b-a3b/Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf"
+    }
+   ],
+   "needs": [
+    "qwen4-35b-word-table"
+   ],
+   "links": [
+    {
+     "dest": "models/llm/qwen4-35b-a3b/Qwen4-35B-A3B-UD-IQ3_XXS-00002-of-00002.gguf",
+     "target": "Qwen4-35B-A3B-word-table.gguf"
+    }
+   ],
+   "with": [
+    "qwen4-35b-vision"
+   ]
+  },
+  {
+   "id": "qwen4-35b-vision",
+   "title": "Qwen4-35B-A3B picture reader (llama.cpp)",
+   "kind": "llm-part",
+   "on_usb": false,
+   "files": [
+    {
+     "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+     "rev": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+     "path": "mmproj-F16.gguf",
+     "size": 899283200,
+     "sha256": "3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6",
+     "dest": "models/llm/qwen4-35b-a3b/mmproj-F16.gguf"
+    }
+   ]
+  },
+  {
+   "id": "qwen3.8-27b",
+   "title": "Qwen3.8-27B 4-bit (UD-Q4_K_XL)",
+   "kind": "llm",
+   "on_usb": false,
+   "files": [
+    {
+     "repo": "unsloth/Qwen3.8-27B-GGUF",
+     "rev": "4af51b3542f775b0a8e4b310bfb3f17e01c306c9",
+     "path": "Qwen3.8-27B-UD-Q4_K_XL.gguf",
+     "size": 17659407264,
+     "sha256": "2a5f3565f39cf885103da591182c1266da64745737b42b452fd3e675369f1211",
+     "dest": "models/llm/qwen3.8-27b/Qwen3.8-27B-UD-Q4_K_XL.gguf"
+    }
+   ]
+  },
+  {
+   "id": "qwen3.8-27b-iq4xs",
+   "title": "Qwen3.8-27B small 4-bit (UD-IQ4_XS)",
+   "kind": "llm",
+   "on_usb": false,
+   "files": [
+    {
+     "repo": "unsloth/Qwen3.8-27B-GGUF",
+     "rev": "4af51b3542f775b0a8e4b310bfb3f17e01c306c9",
+     "path": "Qwen3.8-27B-UD-IQ4_XS.gguf",
+     "size": 14352911264,
+     "sha256": "4b194b34ecec99fdfb74caef84445ccd01c987de87d96ae8ca50dc434b4b0a38",
+     "dest": "models/llm/qwen3.8-27b/Qwen3.8-27B-UD-IQ4_XS.gguf"
+    }
+   ]
+  },
+  {
+   "id": "gemma4-26b",
+   "title": "Gemma 4 26B A4B (Google QAT 4-bit)",
+   "kind": "llm",
+   "on_usb": true,
+   "files": [
+    {
+     "repo": "google/gemma-4-26B-A4B-it-qat-q4_0-gguf",
+     "rev": "d1c082be9cf3c8a514acf63b8761f4b41935842e",
+     "path": "gemma-4-26B_q4_0-it.gguf",
+     "size": 14439363584,
+     "sha256": "3eca3b8f6d7baf218a7dd6bba5fb59a56ee25fe2d567b6f5f589b4f697eca51d",
+     "dest": "models/llm/gemma4-26b-a4b/gemma-4-26B_q4_0-it.gguf"
+    }
+   ],
+   "with": [
+    "gemma4-26b-vision"
+   ]
+  },
+  {
+   "id": "gemma4-26b-q4kxl",
+   "title": "Gemma 4 26B A4B (unsloth UD-Q4_K_XL)",
+   "kind": "llm",
+   "on_usb": false,
+   "files": [
+    {
+     "repo": "unsloth/gemma-4-26B-A4B-it-GGUF",
+     "rev": "c099eb48e663fd284577b04978a94ffccb261841",
+     "path": "gemma-4-26B-A4B-it-UD-Q4_K_XL.gguf",
+     "size": 17010980576,
+     "sha256": "ef728c8e0c337fd1067b947af006e38a9ef2419e56feced4fd29b4bf0636e30c",
+     "dest": "models/llm/gemma4-26b-a4b/gemma-4-26B-A4B-it-UD-Q4_K_XL.gguf"
+    }
+   ],
+   "with": [
+    "gemma4-26b-vision"
+   ]
+  },
+  {
+   "id": "gemma4-e4b",
+   "title": "Gemma 4 E4B (small PCs, Google QAT 4-bit)",
+   "kind": "llm",
+   "on_usb": false,
+   "files": [
+    {
+     "repo": "google/gemma-4-E4B-it-qat-q4_0-gguf",
+     "rev": "4b4a2c1d584be7264f87aac328a1bc739ce81b6c",
+     "path": "gemma-4-E4B_q4_0-it.gguf",
+     "size": 5154941280,
+     "sha256": "676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee",
+     "dest": "models/llm/gemma4-e4b/gemma-4-E4B_q4_0-it.gguf"
+    }
+   ],
+   "with": [
+    "gemma4-e4b-vision"
+   ]
+  },
+  {
+   "id": "gemma4-e2b",
+   "title": "Gemma 4 E2B (very small PCs, Google QAT 4-bit)",
+   "kind": "llm",
+   "on_usb": false,
+   "files": [
+    {
+     "repo": "google/gemma-4-E2B-it-qat-q4_0-gguf",
+     "rev": "675cff42a74c774d6cb76f76d8eacb49b48c9b93",
+     "path": "gemma-4-E2B_q4_0-it.gguf",
+     "size": 3349516256,
+     "sha256": "fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634",
+     "dest": "models/llm/gemma4-e2b/gemma-4-E2B_q4_0-it.gguf"
+    }
+   ],
+   "with": [
+    "gemma4-e2b-vision"
+   ]
+  },
+  {
+   "id": "gemma4-26b-vision",
+   "title": "Gemma 4 26B picture reader (llama.cpp)",
+   "kind": "llm-part",
+   "on_usb": true,
+   "files": [
+    {
+     "repo": "google/gemma-4-26B-A4B-it-qat-q4_0-gguf",
+     "rev": "d1c082be9cf3c8a514acf63b8761f4b41935842e",
+     "path": "gemma-4-26B-it-mmproj.gguf",
+     "size": 1194828160,
+     "sha256": "a359953a076b877db30c31dbbb4c6d93b4a6e017ee5db5784247e4d4c0dd4f3b",
+     "dest": "models/llm/gemma4-26b-a4b/mmproj-gemma-4-26B.gguf"
+    }
+   ]
+  },
+  {
+   "id": "gemma4-e4b-vision",
+   "title": "Gemma 4 E4B picture reader (llama.cpp)",
+   "kind": "llm-part",
+   "on_usb": false,
+   "files": [
+    {
+     "repo": "google/gemma-4-E4B-it-qat-q4_0-gguf",
+     "rev": "4b4a2c1d584be7264f87aac328a1bc739ce81b6c",
+     "path": "gemma-4-E4B-it-mmproj.gguf",
+     "size": 991552256,
+     "sha256": "7498a37cb619e55f2fcf87eb931f56e99389ed6d432e4c5c66110694c0d65578",
+     "dest": "models/llm/gemma4-e4b/mmproj-gemma-4-E4B.gguf"
+    }
+   ]
+  },
+  {
+   "id": "gemma4-e2b-vision",
+   "title": "Gemma 4 E2B picture reader (llama.cpp)",
+   "kind": "llm-part",
+   "on_usb": false,
+   "files": [
+    {
+     "repo": "google/gemma-4-E2B-it-qat-q4_0-gguf",
+     "rev": "675cff42a74c774d6cb76f76d8eacb49b48c9b93",
+     "path": "gemma-4-E2B-it-mmproj.gguf",
+     "size": 986833664,
+     "sha256": "021059cce659fe7f9170d5599761d7bbaf644b798dab9503aca30dc43e6beb14",
+     "dest": "models/llm/gemma4-e2b/mmproj-gemma-4-E2B.gguf"
+    }
+   ]
+  },
+  {
+   "id": "flux2-klein-4b",
+   "title": "FLUX.2 klein 4B (pictures)",
+   "kind": "image",
+   "on_usb": false,
+   "files": [
+    {
+     "repo": "black-forest-labs/FLUX.2-klein-4b-fp8",
+     "rev": "5b4408e59397a4a37ccb46afe426d8ed86379441",
+     "path": "flux-2-klein-4b-fp8.safetensors",
+     "size": 4070624520,
+     "sha256": "97ed34fe0567e436200f2faee3939b88f2b5d99f8af2a4dc16532c4245c0ccb6",
+     "dest": "models/comfy/diffusion_models/flux-2-klein-4b-fp8.safetensors"
+    },
+    {
+     "repo": "Comfy-Org/Flux-2-Klein-4B",
+     "rev": "5b3abca5c0dc1ecd4eaf3340868d09063fc1c965",
+     "path": "split_files/text_encoders/qwen_3_4b_fp4_flux2.safetensors",
+     "size": 3848213998,
+     "sha256": "3eab03a77adb0ee5304a4e677d5c10ac22f9049c1d7c894adca4f8bb39206ca8",
+     "dest": "models/comfy/text_encoders/qwen_3_4b_fp4_flux2.safetensors"
+    },
+    {
+     "repo": "Comfy-Org/Flux-2-Klein-4B",
+     "rev": "5b3abca5c0dc1ecd4eaf3340868d09063fc1c965",
+     "path": "split_files/vae/flux2-vae.safetensors",
+     "size": 336211292,
+     "sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3",
+     "dest": "models/comfy/vae/flux2-vae.safetensors"
+    }
+   ]
+  },
+  {
+   "id": "flux2-klein-4b-bf16te",
+   "title": "FLUX.2 klein full-size text reader (BF16, +8 GB; tested: same pictures as the FP4 one)",
+   "kind": "image-part",
+   "on_usb": false,
+   "files": [
+    {
+     "repo": "Comfy-Org/Flux-2-Klein-4B",
+     "rev": "5b3abca5c0dc1ecd4eaf3340868d09063fc1c965",
+     "path": "split_files/text_encoders/qwen_3_4b.safetensors",
+     "size": 8044982048,
+     "sha256": "6c671498573ac2f7a5501502ccce8d2b08ea6ca2f661c458e708f36b36edfc5a",
+     "dest": "models/comfy/text_encoders/qwen_3_4b.safetensors"
+    }
+   ]
+  },
+  {
+   "id": "ace-step-15",
+   "title": "ACE-Step 1.5 turbo (music)",
+   "kind": "music",
+   "on_usb": false,
+   "files": [
+    {
+     "repo": "Comfy-Org/ACE-Step-1.5",
+     "rev": "371bb1680f8c88d8c1083f6ffb6330d3d55bff76",
+     "path": "split_files/diffusion_models/acestep_v1.5_turbo.safetensors",
+     "size": 4787825604,
+     "sha256": "3f6e0797fad420a39bd33979eb6e840e30989e34a3794e843d23b60ec6e422d7",
+     "dest": "models/comfy/diffusion_models/acestep_v1.5_turbo.safetensors"
+    },
+    {
+     "repo": "Comfy-Org/ACE-Step-1.5",
+     "rev": "371bb1680f8c88d8c1083f6ffb6330d3d55bff76",
+     "path": "split_files/text_encoders/qwen_0.6b_ace15.safetensors",
+     "size": 1191588248,
+     "sha256": "fd4590c82153b8ddb67e15a2e7aaa8afa8b83a858c8a9b82a4831063156aa7a7",
+     "dest": "models/comfy/text_encoders/qwen_0.6b_ace15.safetensors"
+    },
+    {
+     "repo": "Comfy-Org/ACE-Step-1.5",
+     "rev": "371bb1680f8c88d8c1083f6ffb6330d3d55bff76",
+     "path": "split_files/text_encoders/qwen_1.7b_ace15.safetensors",
+     "size": 3708523360,
+     "sha256": "ed63e9247d1f55f3ace04fa11e95b085fc82d459c82c5626f0b2e37b91ebd710",
+     "dest": "models/comfy/text_encoders/qwen_1.7b_ace15.safetensors"
+    },
+    {
+     "repo": "Comfy-Org/ACE-Step-1.5",
+     "rev": "371bb1680f8c88d8c1083f6ffb6330d3d55bff76",
+     "path": "split_files/vae/ace_1.5_vae.safetensors",
+     "size": 337431732,
+     "sha256": "6de92e3a862acd287e08b024ac90f0783a8635451b728721a33ff03565bcb2bb",
+     "dest": "models/comfy/vae/ace_1.5_vae.safetensors"
+    }
+   ]
+  },
+  {
+   "id": "ace-step-15-gguf",
+   "title": "ACE-Step 1.5 for AMD cards (acestep.cpp, GGUF)",
+   "kind": "music-part",
+   "on_usb": false,
+   "files": [
+    {
+     "repo": "Serveurperso/ACE-Step-1.5-GGUF",
+     "rev": "666ac70204440867d8c01ba4b119cc79c95b370a",
+     "path": "Qwen3-Embedding-0.6B-Q8_0.gguf",
+     "size": 784144960,
+     "sha256": "972f23255e46adfe744a0eb9a0039f3c63988f65753b0968d776e8b27168c321",
+     "dest": "models/acestep/Qwen3-Embedding-0.6B-Q8_0.gguf"
+    },
+    {
+     "repo": "Serveurperso/ACE-Step-1.5-GGUF",
+     "rev": "666ac70204440867d8c01ba4b119cc79c95b370a",
+     "path": "acestep-5Hz-lm-1.7B-Q8_0.gguf",
+     "size": 1975837568,
+     "sha256": "726f99a82f050b32ebc5c5e36acaa9d7acd06bfe5e579a62b00e0d0d6d0b7ec6",
+     "dest": "models/acestep/acestep-5Hz-lm-1.7B-Q8_0.gguf"
+    },
+    {
+     "repo": "Serveurperso/ACE-Step-1.5-GGUF",
+     "rev": "666ac70204440867d8c01ba4b119cc79c95b370a",
+     "path": "acestep-v15-turbo-Q8_0.gguf",
+     "size": 2549528000,
+     "sha256": "288f708a61cfc241013a98a62f98ba331f83fe34d0d3559acdd9b0f6a2f7cd6b",
+     "dest": "models/acestep/acestep-v15-turbo-Q8_0.gguf"
+    },
+    {
+     "repo": "Serveurperso/ACE-Step-1.5-GGUF",
+     "rev": "666ac70204440867d8c01ba4b119cc79c95b370a",
+     "path": "vae-BF16.gguf",
+     "size": 337420928,
+     "sha256": "0599862ac5d15cd308e1d2e368373aea6c02e25ebd1737ad4a4562a0901b0ef8",
+     "dest": "models/acestep/vae-BF16.gguf"
+    }
+   ]
+  },
+  {
+   "id": "wan22-14b",
+   "title": "Wan 2.2 14B (videos from words; 4-step fast mode)",
+   "kind": "video",
+   "on_usb": false,
+   "files": [
+    {
+     "repo": "Comfy-Org/Wan-2.2",
+     "rev": "5df3a4a3ed0628002308022198249dbbbd045d09",
+     "path": "split_files/diffusion_models/wan2.2_t2v_high_noise_14B_fp8_scaled.safetensors",
+     "size": 14293923632,
+     "sha256": "cad711ae211c8b23455ec68cd6a190a33a3d874234a77eb57266d73f8f0e6c9f",
+     "dest": "models/comfy/diffusion_models/wan2.2_t2v_high_noise_14B_fp8_scaled.safetensors"
+    },
+    {
+     "repo": "Comfy-Org/Wan-2.2",
+     "rev": "5df3a4a3ed0628002308022198249dbbbd045d09",
+     "path": "split_files/diffusion_models/wan2.2_t2v_low_noise_14B_fp8_scaled.safetensors",
+     "size": 14293923632,
+     "sha256": "e71b96d7c82e638694c5e7fb98fac4bfb0e4ddc5fbbb4b1df40da8f0f1278a97",
+     "dest": "models/comfy/diffusion_models/wan2.2_t2v_low_noise_14B_fp8_scaled.safetensors"
+    },
+    {
+     "repo": "Comfy-Org/Wan-2.2",
+     "rev": "5df3a4a3ed0628002308022198249dbbbd045d09",
+     "path": "split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+     "size": 6735906897,
+     "sha256": "c3355d30191f1f066b26d93fba017ae9809dce6c627dda5f6a66eaa651204f68",
+     "dest": "models/comfy/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors"
+    },
+    {
+     "repo": "Comfy-Org/Wan-2.2",
+     "rev": "5df3a4a3ed0628002308022198249dbbbd045d09",
+     "path": "split_files/vae/wan_2.1_vae.safetensors",
+     "size": 253815318,
+     "sha256": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b",
+     "dest": "models/comfy/vae/wan_2.1_vae.safetensors"
+    },
+    {
+     "repo": "lightx2v/Wan2.2-Distill-Loras",
+     "rev": "57adea585d1d21085e2dfc91ce3c7b646cdd9345",
+     "path": "wan2.2_t2v_A14b_high_noise_lora_rank64_lightx2v_4step_1217.safetensors",
+     "size": 613518320,
+     "sha256": "89003385f8a9d53ba58fd6ede647fdc90292e8568a54683fcfe6db5556a31769",
+     "dest": "models/comfy/loras/wan2.2_t2v_A14b_high_noise_lora_rank64_lightx2v_4step_1217.safetensors"
+    },
+    {
+     "repo": "lightx2v/Wan2.2-Distill-Loras",
+     "rev": "57adea585d1d21085e2dfc91ce3c7b646cdd9345",
+     "path": "wan2.2_t2v_A14b_low_noise_lora_rank64_lightx2v_4step_1217.safetensors",
+     "size": 613518320,
+     "sha256": "4df7c206f3189472da2f92c0a42dcf308f04433d9c14302d08d56e99a3f51322",
+     "dest": "models/comfy/loras/wan2.2_t2v_A14b_low_noise_lora_rank64_lightx2v_4step_1217.safetensors"
+    }
+   ],
+   "license": "Apache-2.0 (Wan 2.2 and the lightx2v 4-step LoRAs)"
+  },
+  {
+   "id": "wan22-14b-i2v",
+   "title": "Wan 2.2 14B from a picture (animate a picture)",
+   "kind": "video",
+   "on_usb": false,
+   "needs": [
+    "wan22-14b"
+   ],
+   "files": [
+    {
+     "repo": "Comfy-Org/Wan-2.2",
+     "rev": "5df3a4a3ed0628002308022198249dbbbd045d09",
+     "path": "split_files/diffusion_models/wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors",
+     "size": 14294742832,
+     "sha256": "6122e79d55e0f235698d11d657f3b196c5273c830da00b2b013c5a048d5e6a42",
+     "dest": "models/comfy/diffusion_models/wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors"
+    },
+    {
+     "repo": "Comfy-Org/Wan-2.2",
+     "rev": "5df3a4a3ed0628002308022198249dbbbd045d09",
+     "path": "split_files/diffusion_models/wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors",
+     "size": 14294742832,
+     "sha256": "5471a457b6ac404202a5fbe6c11595a3d5641fc766b00f38763f72303fffc21e",
+     "dest": "models/comfy/diffusion_models/wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors"
+    },
+    {
+     "repo": "lightx2v/Wan2.2-Distill-Loras",
+     "rev": "57adea585d1d21085e2dfc91ce3c7b646cdd9345",
+     "path": "wan2.2_i2v_A14b_high_noise_lora_rank64_lightx2v_4step_1022.safetensors",
+     "size": 634645944,
+     "sha256": "887c3bdeb74e83859c920438e16ca31f39ab18ce189abc5f0e36f8348c5bbb19",
+     "dest": "models/comfy/loras/wan2.2_i2v_A14b_high_noise_lora_rank64_lightx2v_4step_1022.safetensors"
+    },
+    {
+     "repo": "lightx2v/Wan2.2-Distill-Loras",
+     "rev": "57adea585d1d21085e2dfc91ce3c7b646cdd9345",
+     "path": "wan2.2_i2v_A14b_low_noise_lora_rank64_lightx2v_4step_1022.safetensors",
+     "size": 739472104,
+     "sha256": "8833bd4fd7c8eabebf0bc8ee5cfaf47f4f310ce116928a02c1adf8941dd4b0f1",
+     "dest": "models/comfy/loras/wan2.2_i2v_A14b_low_noise_lora_rank64_lightx2v_4step_1022.safetensors"
+    }
+   ],
+   "license": "Apache-2.0 (Wan 2.2 and the lightx2v 4-step LoRAs)"
+  },
+  {
+   "id": "kokoro",
+   "title": "Kokoro (read text aloud)",
+   "kind": "tts",
+   "on_usb": true,
+   "files": [
+    {
+     "repo": "hexgrad/Kokoro-82M",
+     "rev": "f3ff3571791e39611d31c381e3a41a3af07b4987",
+     "path": "kokoro-v1_0.pth",
+     "size": 327212226,
+     "sha256": "496dba118d1a58f5f3db2efc88dbdc216e0483fc89fe6e47ee1f2c53f18ad1e4",
+     "dest": "models/tts/Kokoro-82M/kokoro-v1_0.pth"
+    },
+    {
+     "repo": "hexgrad/Kokoro-82M",
+     "rev": "f3ff3571791e39611d31c381e3a41a3af07b4987",
+     "path": "config.json",
+     "size": 2351,
+     "sha256": null,
+     "dest": "models/tts/Kokoro-82M/config.json"
+    },
+    {
+     "repo": "hexgrad/Kokoro-82M",
+     "rev": "f3ff3571791e39611d31c381e3a41a3af07b4987",
+     "path": "voices/af_heart.pt",
+     "size": 523425,
+     "sha256": "0ab5709b8ffab19bfd849cd11d98f75b60af7733253ad0d67b12382a102cb4ff",
+     "dest": "models/tts/Kokoro-82M/voices/af_heart.pt"
+    },
+    {
+     "repo": "hexgrad/Kokoro-82M",
+     "rev": "f3ff3571791e39611d31c381e3a41a3af07b4987",
+     "path": "voices/af_bella.pt",
+     "size": 523425,
+     "sha256": "8cb64e02fcc8de0327a8e13817e49c76c945ecf0052ceac97d3081480e8e48d6",
+     "dest": "models/tts/Kokoro-82M/voices/af_bella.pt"
+    },
+    {
+     "repo": "hexgrad/Kokoro-82M",
+     "rev": "f3ff3571791e39611d31c381e3a41a3af07b4987",
+     "path": "voices/af_nicole.pt",
+     "size": 523430,
+     "sha256": "c5561808bcf5250fe8c5f5de32caf2d94f27e57e95befdb098c5c85991d4c5da",
+     "dest": "models/tts/Kokoro-82M/voices/af_nicole.pt"
+    },
+    {
+     "repo": "hexgrad/Kokoro-82M",
+     "rev": "f3ff3571791e39611d31c381e3a41a3af07b4987",
+     "path": "voices/af_sarah.pt",
+     "size": 523425,
+     "sha256": "49bd364ea3be9eb3e9685e8f9a15448c4883112a7c0ff7ab139fa4088b08cef9",
+     "dest": "models/tts/Kokoro-82M/voices/af_sarah.pt"
+    },
+    {
+     "repo": "hexgrad/Kokoro-82M",
+     "rev": "f3ff3571791e39611d31c381e3a41a3af07b4987",
+     "path": "voices/af_sky.pt",
+     "size": 523351,
+     "sha256": "c799548aed06e0cb0d655a85a01b48e7f10484d71663f9a3045a5b9362e8512c",
+     "dest": "models/tts/Kokoro-82M/voices/af_sky.pt"
+    },
+    {
+     "repo": "hexgrad/Kokoro-82M",
+     "rev": "f3ff3571791e39611d31c381e3a41a3af07b4987",
+     "path": "voices/am_michael.pt",
+     "size": 523435,
+     "sha256": "9a443b79a4b22489a5b0ab7c651a0bcd1a30bef675c28333f06971abbd47bd37",
+     "dest": "models/tts/Kokoro-82M/voices/am_michael.pt"
+    },
+    {
+     "repo": "hexgrad/Kokoro-82M",
+     "rev": "f3ff3571791e39611d31c381e3a41a3af07b4987",
+     "path": "voices/am_fenrir.pt",
+     "size": 523430,
+     "sha256": "98e507eca1db08230ae3b6232d59c10aec9630022d19accac4f5d12fcec3c37a",
+     "dest": "models/tts/Kokoro-82M/voices/am_fenrir.pt"
+    },
+    {
+     "repo": "hexgrad/Kokoro-82M",
+     "rev": "f3ff3571791e39611d31c381e3a41a3af07b4987",
+     "path": "voices/am_puck.pt",
+     "size": 523420,
+     "sha256": "dd1d8973f4ce4b7d8ae407c77a435f485dabc052081b80ea75c4f30b84f36223",
+     "dest": "models/tts/Kokoro-82M/voices/am_puck.pt"
+    },
+    {
+     "repo": "hexgrad/Kokoro-82M",
+     "rev": "f3ff3571791e39611d31c381e3a41a3af07b4987",
+     "path": "voices/am_echo.pt",
+     "size": 523420,
+     "sha256": "8bcfdc852bc985fb45c396c561e571ffb9183930071f962f1b50df5c97b161e8",
+     "dest": "models/tts/Kokoro-82M/voices/am_echo.pt"
+    },
+    {
+     "repo": "hexgrad/Kokoro-82M",
+     "rev": "f3ff3571791e39611d31c381e3a41a3af07b4987",
+     "path": "voices/bf_emma.pt",
+     "size": 523420,
+     "sha256": "d0a423deabf4a52b4f49318c51742c54e21bb89bbbe9a12141e7758ddb5da701",
+     "dest": "models/tts/Kokoro-82M/voices/bf_emma.pt"
+    },
+    {
+     "repo": "hexgrad/Kokoro-82M",
+     "rev": "f3ff3571791e39611d31c381e3a41a3af07b4987",
+     "path": "voices/bf_isabella.pt",
+     "size": 523440,
+     "sha256": "cdd4c37003805104d1d08fb1e05855c8fb2c68de24ca6e71f264a30aaa59eefd",
+     "dest": "models/tts/Kokoro-82M/voices/bf_isabella.pt"
+    },
+    {
+     "repo": "hexgrad/Kokoro-82M",
+     "rev": "f3ff3571791e39611d31c381e3a41a3af07b4987",
+     "path": "voices/bm_george.pt",
+     "size": 523430,
+     "sha256": "f1bc812213dc59774769e5c80004b13eeb79bd78130b11b2d7f934542dab811b",
+     "dest": "models/tts/Kokoro-82M/voices/bm_george.pt"
+    },
+    {
+     "repo": "hexgrad/Kokoro-82M",
+     "rev": "f3ff3571791e39611d31c381e3a41a3af07b4987",
+     "path": "voices/bm_fable.pt",
+     "size": 523425,
+     "sha256": "d44935f3135257a9064df99f007fc1342ff1aa767552b4a4fa4c3b2e6e59079c",
+     "dest": "models/tts/Kokoro-82M/voices/bm_fable.pt"
+    },
+    {
+     "repo": "hexgrad/Kokoro-82M",
+     "rev": "f3ff3571791e39611d31c381e3a41a3af07b4987",
+     "path": "voices/bm_lewis.pt",
+     "size": 523425,
+     "sha256": "b5204750dcba01029d2ac9cec17aec3b20a6d64073c579d694a23cb40effbd0e",
+     "dest": "models/tts/Kokoro-82M/voices/bm_lewis.pt"
+    }
+   ]
+  },
+  {
+   "id": "chatterbox",
+   "title": "Chatterbox (voice cloning)",
+   "kind": "voiceclone",
+   "on_usb": true,
+   "files": [
+    {
+     "repo": "ResembleAI/chatterbox",
+     "rev": "5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18",
+     "path": "t3_cfg.safetensors",
+     "size": 2129653744,
+     "sha256": "914cb1696f47527fe8852ca8f1fe1fa63cb34f76f9c715e84e067b744dd0da81",
+     "dest": "models/tts/chatterbox/t3_cfg.safetensors"
+    },
+    {
+     "repo": "ResembleAI/chatterbox",
+     "rev": "5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18",
+     "path": "s3gen.safetensors",
+     "size": 1056484620,
+     "sha256": "2b78103c654207393955e4900aac14a12de8ef25f4b09424f1ef91941f161d4e",
+     "dest": "models/tts/chatterbox/s3gen.safetensors"
+    },
+    {
+     "repo": "ResembleAI/chatterbox",
+     "rev": "5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18",
+     "path": "ve.safetensors",
+     "size": 5695784,
+     "sha256": "f0921cab452fa278bc25cd23ffd59d36f816d7dc5181dd1bef9751a7fb61f63c",
+     "dest": "models/tts/chatterbox/ve.safetensors"
+    },
+    {
+     "repo": "ResembleAI/chatterbox",
+     "rev": "5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18",
+     "path": "tokenizer.json",
+     "size": 25470,
+     "sha256": null,
+     "dest": "models/tts/chatterbox/tokenizer.json"
+    },
+    {
+     "repo": "ResembleAI/chatterbox",
+     "rev": "5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18",
+     "path": "conds.pt",
+     "size": 107374,
+     "sha256": "6552d70568833628ba019c6b03459e77fe71ca197d5c560cef9411bee9d87f4e",
+     "dest": "models/tts/chatterbox/conds.pt"
+    }
+   ]
+  },
+  {
+   "id": "glm-ocr",
+   "title": "GLM-OCR 0.9B: careful text reading (tables, layout)",
+   "kind": "ocr",
+   "on_usb": false,
+   "files": [
+    {
+     "repo": "ggml-org/GLM-OCR-GGUF",
+     "rev": "65a42de1148dbed2297e922b5dbc7d9b70c36578",
+     "path": "GLM-OCR-Q8_0.gguf",
+     "size": 950433408,
+     "sha256": "45bc244a6446aff850521dc41f18bc8d7105ad5f0c2c8c28af04e7cc4f4d50b1",
+     "dest": "models/ocr/glm-ocr/GLM-OCR-Q8_0.gguf"
+    },
+    {
+     "repo": "ggml-org/GLM-OCR-GGUF",
+     "rev": "65a42de1148dbed2297e922b5dbc7d9b70c36578",
+     "path": "mmproj-GLM-OCR-Q8_0.gguf",
+     "size": 484403648,
+     "sha256": "9c4b58e33e316ed142eb5dcb41abec3844d3e6e5dc361ffb782c3fa9d175141f",
+     "dest": "models/ocr/glm-ocr/mmproj-GLM-OCR-Q8_0.gguf"
+    }
+   ]
+  },
+  {
+   "id": "whisper-base",
+   "on_usb": true,
+   "files": [
+    {
+     "repo": "ggerganov/whisper.cpp",
+     "rev": "5359861c739e955e79d9a303bcbc70fb988958b1",
+     "path": "ggml-base.bin",
+     "size": 147951465,
+     "sha256": "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe",
+     "dest": "models/whisper/ggml-base.bin"
+    }
+   ],
+   "title": "Whisper base (the Agent's listening check; also voice typing)",
+   "kind": "stt"
+  },
+  {
+   "id": "whisper-small",
+   "on_usb": false,
+   "files": [
+    {
+     "repo": "ggerganov/whisper.cpp",
+     "rev": "5359861c739e955e79d9a303bcbc70fb988958b1",
+     "path": "ggml-small.bin",
+     "size": 487601967,
+     "sha256": "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b",
+     "dest": "models/whisper/ggml-small.bin"
+    }
+   ],
+   "title": "Whisper small (more accurate voice typing, optional)",
+   "kind": "stt"
+  },
+  {
+   "id": "realesrgan-x4",
+   "title": "Real-ESRGAN x4 (make pictures bigger and sharper)",
+   "kind": "tool-model",
+   "on_usb": true,
+   "license": "BSD-3-Clause",
+   "files": [
+    {
+     "url": "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth",
+     "size": 67040989,
+     "sha256": "4fa0d38905f75ac06eb49a7951b426670021be3018265fd191d2125df9d682f1",
+     "dest": "models/comfy/upscale_models/RealESRGAN_x4plus.pth"
+    }
+   ]
+  },
+  {
+   "id": "birefnet-lite",
+   "title": "BiRefNet lite (cut out the background of pictures, on the CPU)",
+   "kind": "tool-model",
+   "on_usb": true,
+   "license": "MIT",
+   "files": [
+    {
+     "repo": "onnx-community/BiRefNet_lite-ONNX",
+     "rev": "de15b22ba131738a16dff04aab8bdf8dc32e3ac1",
+     "path": "onnx/model.onnx",
+     "size": 224005088,
+     "sha256": "5600024376f572a557870a5eb0afb1e5961636bef4e1e22132025467d0f03333",
+     "dest": "models/bgremove/birefnet-lite.onnx"
+    }
+   ]
+  },
+  {
+   "id": "demucs-htdemucs",
+   "title": "Demucs (split a song into vocals, drums, bass and the rest)",
+   "kind": "tool-model",
+   "on_usb": true,
+   "license": "MIT",
+   "files": [
+    {
+     "url": "https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/955717e8-8726e21a.th",
+     "size": 84141911,
+     "sha256": "8726e21a993978c7ba086d3872e7608d7d5bfca646ca4aca459ffda844faa8b4",
+     "dest": "models/stems/955717e8-8726e21a.th"
+    }
+   ]
+  }
+ ],
+ "llms": [
+  {
+   "id": "qwen4-35b",
+   "title": "Qwen4 35B-A3B",
+   "blurb": "Best all-rounder. Fast because it only uses 3B of its 35B parameters per word.",
+   "variants": [
+    {
+     "id": "qwen4-ultra",
+     "title": "Ultra pack",
+     "download": "strata-qwen4-ultra",
+     "strata_family": "qwen4-35b-a3b",
+     "strata_model": "Ultra",
+     "strata_ple": "q4",
+     "engines": [
+      "strata"
+     ],
+     "weights_gb": 39.6,
+     "table_gb": 11.52,
+     "active_gb": 2.48,
+     "moe_layers": 40,
+     "quality": 97.6,
+     "note": "Strata's best pack; at its best on a 32 GB card.",
+     "gpu_base_gb": 4.8
+    },
+    {
+     "id": "qwen4-q4kxl",
+     "title": "UD-Q4_K_XL (GGUF)",
+     "download": "qwen4-35b-ud-q4-k-xl",
+     "gguf": "models/llm/qwen4-35b-a3b/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+     "strata_family": "qwen4-35b-a3b",
+     "strata_model": "UD-Q4_K_XL",
+     "engines": [
+      "llama.cpp"
+     ],
+     "weights_gb": 36.2,
+     "active_gb": 2.2,
+     "moe_layers": 40,
+     "table_gb": 11.52,
+     "quality": 97.7,
+     "note": "Unsloth's 4-bit build. For GTX cards and the CPU (llama.cpp)."
+    },
+    {
+     "id": "qwen4-balanced",
+     "title": "Balanced pack",
+     "download": "strata-qwen4-balanced",
+     "strata_family": "qwen4-35b-a3b",
+     "strata_model": "Balanced",
+     "strata_ple": "q4",
+     "engines": [
+      "strata"
+     ],
+     "weights_gb": 34.16,
+     "table_gb": 11.52,
+     "active_gb": 2.0,
+     "moe_layers": 40,
+     "quality": 96.8,
+     "note": "At its best on a 24 GB card; runs from 6 GB.",
+     "gpu_base_gb": 1.9
+    },
+    {
+     "id": "qwen4-iq4xs",
+     "title": "UD-IQ4_XS (GGUF)",
+     "download": "qwen4-35b-ud-iq4-xs",
+     "gguf": "models/llm/qwen4-35b-a3b/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
+     "strata_family": "qwen4-35b-a3b",
+     "strata_model": "UD-IQ4_XS",
+     "engines": [
+      "llama.cpp"
+     ],
+     "weights_gb": 32.0,
+     "active_gb": 1.9,
+     "moe_layers": 40,
+     "table_gb": 11.52,
+     "quality": null,
+     "note": "Smaller 4-bit build for llama.cpp. Quality not published (a bit below UD-Q4_K_XL).",
+     "rank_quality": 96.0
+    },
+    {
+     "id": "qwen4-iq3xxs",
+     "title": "UD-IQ3_XXS (GGUF)",
+     "download": "qwen4-35b-ud-iq3-xxs",
+     "gguf": "models/llm/qwen4-35b-a3b/Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf",
+     "strata_family": "qwen4-35b-a3b",
+     "strata_model": "UD-IQ3_XXS",
+     "engines": [
+      "llama.cpp"
+     ],
+     "weights_gb": 28.7,
+     "active_gb": 1.6,
+     "moe_layers": 40,
+     "table_gb": 11.52,
+     "quality": null,
+     "note": "3-bit build for llama.cpp when RAM is short. Quality not published (below the 4-bit builds).",
+     "rank_quality": 93.0
+    },
+    {
+     "id": "qwen4-compact",
+     "title": "Compact pack",
+     "download": "strata-qwen4-compact",
+     "strata_family": "qwen4-35b-a3b",
+     "strata_model": "Compact",
+     "strata_ple": "q4",
+     "engines": [
+      "strata"
+     ],
+     "weights_gb": 23.01,
+     "table_gb": 11.52,
+     "active_gb": 1.02,
+     "moe_layers": 40,
+     "quality": 89.3,
+     "note": "Smallest Strata pack: fits fully on a 12 GB card, but gives up quality."
+    }
+   ],
+   "quality_text": "How often it picks the same next word as the full model (published by Strata / Unsloth)."
+  },
+  {
+   "id": "gemma4-26b",
+   "title": "Gemma 4 26B-A4B",
+   "blurb": "Google's model. Good at writing and languages. Runs with llama.cpp.",
+   "variants": [
+    {
+     "id": "gemma4-qat",
+     "title": "4-bit QAT (Google)",
+     "download": "gemma4-26b",
+     "gguf": "models/llm/gemma4-26b-a4b/gemma-4-26B_q4_0-it.gguf",
+     "engines": [
+      "llama.cpp"
+     ],
+     "weights_gb": 14.4,
+     "active_gb": 2.3,
+     "moe_layers": 30
+    }
+   ]
+  },
+  {
+   "id": "qwen3.8-27b",
+   "title": "Qwen3.8 27B",
+   "blurb": "Dense model: careful and strong, but every word uses all 27B, so it needs to fit on the graphics cards.",
+   "variants": [
+    {
+     "id": "qwen38-q4kxl",
+     "title": "4-bit",
+     "download": "qwen3.8-27b",
+     "gguf": "models/llm/qwen3.8-27b/Qwen3.8-27B-UD-Q4_K_XL.gguf",
+     "engines": [
+      "llama.cpp"
+     ],
+     "weights_gb": 17.7,
+     "active_gb": 17.7,
+     "moe_layers": 0,
+     "gpu_only": true
+    },
+    {
+     "id": "qwen38-iq4xs",
+     "title": "small 4-bit",
+     "download": "qwen3.8-27b-iq4xs",
+     "gguf": "models/llm/qwen3.8-27b/Qwen3.8-27B-UD-IQ4_XS.gguf",
+     "engines": [
+      "llama.cpp"
+     ],
+     "weights_gb": 14.4,
+     "active_gb": 14.4,
+     "moe_layers": 0,
+     "gpu_only": true
+    }
+   ]
+  },
+  {
+   "id": "gemma4-small",
+   "title": "Gemma 4 small (E4B / E2B)",
+   "blurb": "For PCs with little RAM (8–16 GB) or no graphics card. Quick, but much weaker than the big models: fine for chat, short texts and simple questions; less reliable for long Agent tasks.",
+   "small": true,
+   "variants": [
+    {
+     "id": "gemma4-e4b",
+     "title": "E4B 4-bit (16 GB PCs)",
+     "download": "gemma4-e4b",
+     "gguf": "models/llm/gemma4-e4b/gemma-4-E4B_q4_0-it.gguf",
+     "engines": [
+      "llama.cpp"
+     ],
+     "weights_gb": 5.2,
+     "active_gb": 2.6,
+     "overhead_gb": 2.1,
+     "rank_quality": 60
+    },
+    {
+     "id": "gemma4-e2b",
+     "title": "E2B 4-bit (8 GB PCs)",
+     "download": "gemma4-e2b",
+     "gguf": "models/llm/gemma4-e2b/gemma-4-E2B_q4_0-it.gguf",
+     "engines": [
+      "llama.cpp"
+     ],
+     "weights_gb": 3.4,
+     "active_gb": 1.5,
+     "overhead_gb": 1.0,
+     "rank_quality": 40
+    }
+   ]
+  }
+ ],
+ "modes": [
+  {
+   "id": "chat",
+   "title": "Agent",
+   "inputs": [
+    "text"
+   ],
+   "output": "text",
+   "needs": [
+    "llm"
+   ],
+   "tip": "Give it any job, big or small: it plans, uses the tools ticked on the left, checks its work and tells you when it is done, even if that takes hours. Or just ask a question.",
+   "presets": [],
+   "flow": "✏️ 📎  →  🖼️ 🎬 🎵 🔊 📄",
+   "subtitle": "Does whole jobs with the tools"
+  },
+  {
+   "id": "code",
+   "title": "Code",
+   "inputs": [
+    "text",
+    "folder"
+   ],
+   "output": "code",
+   "needs": [
+    "llm",
+    "terminal"
+   ],
+   "tool": "opencode",
+   "tip": "OpenCode in a terminal: it reads and changes the code in one project folder and runs its tests, closed off from the rest of your files.",
+   "presets": [],
+   "icon": "💻"
+  },
+  {
+   "id": "research",
+   "title": "Research",
+   "inputs": [
+    "text",
+    "web"
+   ],
+   "output": "text",
+   "needs": [
+    "llm",
+    "searxng",
+    "internet"
+   ],
+   "tool": "research",
+   "tip": "Researches a question in depth: searches, reads pages one by one with a model that cannot be tricked by them, searches again for what is still missing, and writes an answer with sources.",
+   "presets": [],
+   "icon": "🔎"
+  },
+  {
+   "id": "browser",
+   "title": "Browse for me",
+   "inputs": [
+    "text",
+    "web"
+   ],
+   "output": "text",
+   "needs": [
+    "llm",
+    "internet",
+    "display"
+   ],
+   "tool": "kit-browser",
+   "tip": "A browser agent does things on websites for you (look up, compare, fill in forms, collect lists) in its own browser window, which you can watch. It starts without logins; sign in to a site only if you want it to work there for you.",
+   "presets": [],
+   "icon": "🧭",
+   "short": "Browse"
+  },
+  {
+   "id": "read",
+   "title": "Read & hear",
+   "inputs": [
+    "image",
+    "audio"
+   ],
+   "output": "text",
+   "needs": [
+    "llm"
+   ],
+   "tool": "read",
+   "icon": "🔤",
+   "tip": "Gets the words out of things: the text in pictures, scans and PDFs, and what is said or sung in recordings and videos (with subtitles). Both run on the CPU without loading the model. With the model loaded and “See pictures” ticked, it can also describe a picture or answer questions about it.",
+   "presets": []
+  },
+  {
+   "id": "image",
+   "title": "Picture",
+   "inputs": [
+    "text",
+    "image?"
+   ],
+   "output": "image",
+   "needs": [
+    "comfy"
+   ],
+   "tool": "comfy",
+   "model": "flux2-klein-4b",
+   "tip": "FLUX.2 klein makes a picture from your words. Add a picture to edit it instead.",
+   "presets": [
+    {
+     "id": "draft",
+     "title": "Draft (768 px)",
+     "width": 768,
+     "height": 768,
+     "steps": 4
+    },
+    {
+     "id": "std",
+     "title": "Standard (1024 px)",
+     "width": 1024,
+     "height": 1024,
+     "steps": 4
+    },
+    {
+     "id": "wide",
+     "title": "Wide (1344×768)",
+     "width": 1344,
+     "height": 768,
+     "steps": 4
+    }
+   ],
+   "icon": "🖼️",
+   "preset_label": "Quality"
+  },
+  {
+   "id": "video",
+   "title": "Video",
+   "inputs": [
+    "text",
+    "image?"
+   ],
+   "output": "video",
+   "needs": [
+    "comfy"
+   ],
+   "tool": "comfy",
+   "model": "wan22-14b",
+   "tip": "Wan 2.2 14B makes a short clip from words, or brings a picture to life. Minutes per clip.",
+   "presets": [
+    {
+     "id": "preview",
+     "title": "Quick (2 s, 480p)",
+     "width": 832,
+     "height": 480,
+     "frames": 33,
+     "steps": 4,
+     "tip": "A short clip to try an idea before making the full 5 s one."
+    },
+    {
+     "id": "best",
+     "title": "Best (5 s, 480p)",
+     "width": 832,
+     "height": 480,
+     "frames": 81,
+     "steps": 4,
+     "tip": "Wan 2.2 14B with its 4-step speed-up: good motion and detail."
+    },
+    {
+     "id": "night",
+     "title": "Sharp (5 s, 544p; slow)",
+     "width": 960,
+     "height": 544,
+     "frames": 81,
+     "steps": 4,
+     "tip": "As Best at 960x544: sharper, and about 1.6 times as long. Good to leave running."
+    }
+   ],
+   "icon": "🎬",
+   "preset_label": "Quality",
+   "picture_model": "wan22-14b-i2v"
+  },
+  {
+   "id": "music",
+   "title": "Music",
+   "inputs": [
+    "text",
+    "lyrics?"
+   ],
+   "output": "music",
+   "needs": [
+    "comfy"
+   ],
+   "tool": "comfy",
+   "model": "ace-step-15",
+   "tip": "ACE-Step 1.5 writes a song from a style description and optional lyrics.",
+   "presets": [
+    {
+     "id": "30s",
+     "title": "30 seconds",
+     "seconds": 30,
+     "steps": 8
+    },
+    {
+     "id": "2m",
+     "title": "2 minutes",
+     "seconds": 120,
+     "steps": 8
+    }
+   ],
+   "icon": "🎵",
+   "hide_presets": true
+  },
+  {
+   "id": "speak",
+   "title": "Read aloud",
+   "inputs": [
+    "text"
+   ],
+   "output": "audio",
+   "needs": [
+    "speech"
+   ],
+   "tool": "kokoro",
+   "model": "kokoro",
+   "tip": "Kokoro reads text aloud in natural voices (English, plus a few other languages).",
+   "presets": [],
+   "icon": "🔊"
+  },
+  {
+   "id": "clone",
+   "title": "Voice cloning",
+   "inputs": [
+    "text",
+    "mic"
+   ],
+   "output": "audio",
+   "needs": [
+    "speech"
+   ],
+   "tool": "chatterbox",
+   "model": "chatterbox",
+   "tip": "Chatterbox speaks any text in a voice from a short recording (10–20 seconds of clear speech).",
+   "presets": [
+    {
+     "id": "std",
+     "title": "Natural",
+     "exaggeration": 0.5,
+     "cfg": 0.5,
+     "tip": "Calm, close to the recording."
+    },
+    {
+     "id": "lively",
+     "title": "Lively",
+     "exaggeration": 0.8,
+     "cfg": 0.3,
+     "tip": "More expressive."
+    }
+   ],
+   "icon": "🎙️",
+   "preset_label": "Style",
+   "short": "Voice clone"
+  }
+ ]
+}

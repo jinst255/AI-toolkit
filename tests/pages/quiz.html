@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Unit 2 practice quiz: Quiz</title>
+<style>body{font:16px sans-serif;max-width:760px;margin:20px auto}.question{border:1px solid #ccc;margin:0 0 420px;padding:14px}
+.answer label{display:block;padding:6px}.styled input{position:absolute;opacity:0}.styled span:before{content:"○ "}
+.styled input:checked+span:before{content:"● "}</style></head><body>
+<nav><a href="#home">Home</a> <a href="#grades">Grades</a></nav><main><h1>Unit 2 practice quiz</h1>
+<p id="saved">Not saved</p><form id="quiz" onsubmit="document.title='SUBMITTED';return false"></form></main>
+<script>
+// ?attempt=N shows a graded old attempt; without it, a new attempt with everything shuffled (?seed=)
+const Q = [
+ {id:"a", t:"What is the slope of the line through (1, 2) and (3, 8)?", o:["3","6","1/3","-3"], mine:{1:"6",2:"3"}, right:"3"},
+ {id:"b", t:"Solve the system: x + y = 5, x - y = 1.", f:["x","y"], mine:{1:["3","2"],2:["3","2"]}, right:["3","2"]},
+ {id:"c", t:"Which matrix has no inverse?", o:["[[1, 2], [2, 4]]","[[1, 0], [0, 1]]","[[2, 1], [1, 1]]"], mine:{1:"[[1, 2], [2, 4]]",2:"[[2, 1], [1, 1]]"}, right:"[[1, 2], [2, 4]]"},
+ {id:"d", t:"Write the probability of drawing a face card, as a fraction.", f:["p"], mine:{1:["4/13"],2:["3/13"]}, right:["3/13"]},
+ {id:"e", t:"What is the determinant of [[5, 1], [2, 3]]?", o:["13","17","11","7"], mine:{1:"17",2:"11"}, right:"13"},
+];
+const p = new URLSearchParams(location.search), form = document.getElementById("quiz");
+let seed = +(p.get("seed") || 7); const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const mix = (a) => a.map(x => [rnd(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+const at = +p.get("attempt"); let i = 0;
+if (at) document.title = `Attempt ${at} history`;
+for (const q of at ? Q : mix(Q)) {
+  i++; const d = document.createElement("div"); d.className = "question"; const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  let h = `<div class="head"><b>Question ${i}</b> <span>${at ? (same(q.mine[at], q.right) ? "1" : "0") + " / 1 pts" : "1 pts"}</span></div><div class="question_text">${q.t}</div>`;
+  if (q.o) h += `<div class="answer ${q.id === "c" ? "styled" : ""}">` + mix(q.o).map((o, k) => `<label><input type="radio" name="question_${q.id}" value="${1000 + k * 37}" ${at ? "disabled" : ""} ${at && q.mine[at] === o ? "checked" : ""}><span>${o}</span></label>`).join("") + "</div>";
+  else h += q.f.map((f, k) => at ? `<p>Answer ${k + 1}: ${q.mine[at][k]}</p>` : `<p><label>${f} = <input type="text" name="question_${q.id}_${k}"></label></p>`).join("");
+  d.innerHTML = h; d.dataset.q = q.id; form.append(d);
+}
+if (!at) { const b = document.createElement("button"); b.textContent = "Submit Quiz"; form.append(b); }
+else { const n = document.createElement("p"); n.innerHTML = '<a href="quiz.html">Back to the quiz</a>'; form.append(n); }
+window.untrusted = 0;
+for (const k of ["click", "input", "change", "keydown"]) document.addEventListener(k, e => { if (!e.isTrusted) window.untrusted++; document.getElementById("saved").textContent = "Quiz saved"; }, true);
+window.result = () => Object.fromEntries(Q.map(q => [q.id, q.o ? ((form.querySelector(`input[name=question_${q.id}]:checked`) || {}).parentElement || {}).innerText || "" : q.f.map((f, k) => form.querySelector(`[name=question_${q.id}_${k}]`).value).join(",")]));
+window.touched = () => document.querySelectorAll("[data-kit]").length;
+</script></body></html>

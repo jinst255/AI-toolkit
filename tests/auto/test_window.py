@@ -1,0 +1,158 @@
+"""The window's newer parts: the risky switch, the benchmark window, the Updates window."""
+from env import done, ok
+from window import A, answer, bench, dialogs, pump, update, window
+import time
+
+w = window()
+rt = w.runtime
+from aikit import system_ui  # noqa: E402
+
+# ---- Work on my computer: off at start, a warning first, Cancel leaves it off
+ok("the switch starts off", not w.sw_sys.isChecked() and not rt.switches.get("system"))
+shown = []
+
+
+def fake_exec(accept):
+    def run(self):
+        shown.append((self.yes.isEnabled(), self.sure.isChecked()))
+        self.sure.setChecked(True)
+        shown.append(self.yes.isEnabled())
+        return accept
+    return run
+
+
+system_ui.SystemDialog.exec = fake_exec(0)
+w.sw_sys.click()
+pump(0.3)
+ok("Cancel leaves it off", not rt.switches.get("system") and not w.sw_sys.isChecked())
+ok("the button needs the tick", shown[0] == (False, False) and shown[1] is True)
+system_ui.SystemDialog.exec = fake_exec(1)
+w.sw_sys.click()
+pump(0.3)
+ok("accepted: it is on, with a note", rt.switches.get("system") and w.sw_sys.isChecked() and w.sys_note.isVisible())
+w.sw_sys.click()
+pump(0.3)
+ok("off again without a question", not rt.switches.get("system") and not w.sys_note.isVisible())
+
+# ---- the password now, or when a job needs it
+asked = []
+rt.admin.start = lambda *x: asked.append(1) or ""
+for tick in (True, False):
+    def tick_exec(self, tick=tick):
+        self.admin.setChecked(tick)
+        return 1
+    system_ui.SystemDialog.exec = tick_exec
+    w.sw_sys.click()
+    pump(0.3)
+    ok(f"password {'now' if tick else 'later'}", len(asked) == 1 and w.state["system.admin"] is tick)
+    w.sw_sys.click()
+    pump(0.2)
+
+# ---- Auto, Manual, Plan
+from PySide6.QtCore import Qt  # noqa: E402
+from PySide6.QtTest import QTest  # noqa: E402
+
+chat = w.panels["chat"]
+ok("starts in Auto", chat.modeb.text().endswith("Auto"))
+seen = []
+for _ in range(3):
+    QTest.keyClick(chat.input, Qt.Key_Backtab, Qt.ShiftModifier)
+    seen.append((chat.modeb.text().split()[-1], w.state["agent.mode"]))
+ok("Shift+Tab goes round", seen == [("Manual", "manual"), ("Plan", "plan"), ("Auto", "auto")])
+chat.modeb.acts["plan"].trigger()
+ok("the menu too, for every button", {b.text().split()[-1] for b in w.agent_mode_buttons} == {"Plan"} and len(w.agent_mode_buttons) >= 1)
+
+
+class Job:
+    id, data = "t1", {"mode": "plan"}
+
+
+chat.task = Job()
+w.set_agent_mode("manual")
+ok("a running job follows", Job.data["mode"] == "manual")
+chat.task = None
+w.set_agent_mode("auto")
+q = {"role": "assistant", "content": "Here is the plan.", "note": True, "ask": {"card": {"plan": "1. **Look**\n2. <b>Copy</b>"}, "choices": ["Do it", "Keep planning"], "answered": False}}
+html_ = chat.note_html(q)
+ok("the plan card: plan and buttons, no raw HTML from the model", "Its plan" in html_ and html_.count("answer:") == 2 and "<b>Copy</b>" not in html_)
+q["ask"] = {"card": {"why": "Copy the shader", "what": "cp a <b>", "admin": True, "kind": "system", "note": ""}, "choices": ["Allow", "Don't"], "answered": False}
+html_ = chat.note_html(q)
+ok("the command card: exact command, and that a password follows", "cp a &lt;b&gt;" in html_ and "password" in html_ and html_.count("answer:") == 2)
+q["ask"]["answered"] = True
+ok("no buttons once answered", "answer:" not in chat.note_html(q))
+
+# ---- the benchmark window
+w.show_benchmark()
+pump(0.3)
+from aikit.bench_ui import BenchmarkDialog  # noqa: E402
+
+d = w.findChild(BenchmarkDialog)
+ok("it opens with Quick chosen", d is not None and d.kinds[0][0].isChecked() and "about" in d.kinds[0][0].text())
+b = d.kinds[0][1]
+v = b.found[0] if b.found else None
+nums = dict(load_s=9, model="M", size="S", variant=v[1]["id"], engine=v[2], gpus=v[3], context=32768) if v else {}
+b.tests = [bench.Test("chat.load", "chat", "Loading", lambda: (time.sleep(.2), dict(value="9 s", means="Fine.", rating=4, numbers=nums))[1], 1),
+           bench.Test("chat.write", "chat", "Writing", lambda: dict(value="20", means="Fast.", rating=4, numbers=dict(tps=20.0, code_tps=20)), 1),
+           bench.Test("video.clip", "video", "Video", None, 1, "Not downloaded.")]
+d.start()
+ok("the rest of the window knows it is busy", w.benching and "benchmark" in w.busy_with().lower())
+d.timer.timeout.emit()
+ok("it ends with a report", pump(15, lambda: d.rep is not None and d.worker is None))
+pump(0.2)
+ok("headline and buttons", "15 words a second" in d.head.text() and d.files_b.isVisible() and d.copy_b.isVisible() and not w.benching)
+act = next((a["action"] for a in d.rep["advice"] if (a["action"] or {}).get("kind") == "chat"), None)
+if act:
+    w.use_chat_settings(act)
+    s = w.current_settings()
+    ok("Use these settings sets model, size, engine and cards", (s["variant"]["id"], s["engine"], s["gpus"], s["context"]) ==
+       (act["variant"], act["engine"], act["gpus"], act["context"]))
+d.again()
+pump(0.2)
+ok("the last benchmark is offered", d.kinds[0][1].last is not None)
+d.reject()
+pump(0.2)
+
+# ---- the Updates window
+update.check = lambda: {"state": "new", "commit": "a" * 40, "date": "2026-12-30T10:00:00Z", "notes": "## 1.1\n- Faster", "version": "1.1 (30 Dec 2026)"}
+installed = []
+update.apply = lambda info, say: (say("Downloading… 1 MB"), installed.append(info["commit"]), {"setup": False})[2]
+w.show_updates()
+pump(0.2)
+from aikit.update_ui import UpdateDialog  # noqa: E402
+
+u = w.findChild(UpdateDialog)
+ok("it says which version this is", update.version()[:3] in u.text.text() and u.go_b.text() == "Look for updates")
+u.go()
+ok("a new version is found", pump(5, lambda: u.worker is None) and "1.1" in u.head.text() and w.update_btn.text() == "Update ready")
+u.go()
+ok("installed, then Restart", pump(5, lambda: u.worker is None) and installed == ["a" * 40] and u.go_b.text() == "Restart now")
+u.reject()
+pump(0.1)
+
+# ---- by itself: once a day, only while the Internet is allowed
+calls = []
+update.check = lambda: calls.append(1) or {"state": "same", "commit": "b" * 40, "date": "", "notes": "", "version": ""}
+w.state["update.looked"] = 0
+rt.switches.set("internet", False)
+w.updates.tick()
+pump(0.3)
+ok("Internet off: it does not look", not calls)
+rt.switches.set("internet", True)
+w.updates.tick()
+pump(1, lambda: w.updates.worker is None)
+w.updates.tick()
+pump(0.3)
+ok("Internet on: once", len(calls) == 1 and w.update_btn.text() == "Updates")
+
+
+def bad():
+    raise update.UpdateError("private")
+
+
+update.check = bad
+w.state["update.looked"] = 0
+w.updates.tick()
+pump(1, lambda: w.updates.worker is None)
+ok("a page that cannot be reached is not bothered about", not [x for x in dialogs if "update" in x.lower()])
+ok("a reader is offered for a model that has none", hasattr(w, "vision_get") and A is not None and answer["yes"])
+done()

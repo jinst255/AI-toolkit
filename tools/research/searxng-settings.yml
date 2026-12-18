@@ -1,0 +1,44 @@
+# SearXNG for the AI kit: local only, no metrics, every request goes through the kit's
+# "No internet" proxy (so it works only while internet is switched on).
+use_default_settings: true
+general:
+  instance_name: "AI Kit search"
+  enable_metrics: false
+search:
+  safe_search: 1
+  autocomplete: ""
+  formats: [html, json]
+server:
+  port: @PORT@
+  bind_address: "127.0.0.1"
+  secret_key: "@SECRET@"
+  limiter: false
+  public_instance: false
+  image_proxy: false
+  method: "GET"
+valkey:
+  url: false
+outgoing:
+  request_timeout: 3.0         # one search waits this long for its slowest engine (the working ones took 0.5-1.2 s;
+                               # a refusing DuckDuckGo made every search 6 s)
+  max_request_timeout: 12.0
+  proxies:
+    all://:
+      - @PROXY@
+ui:
+  static_use_hash: true
+# Engines: SearXNG's defaults for web search are only DuckDuckGo and Google CSE, and both refused the kit
+# (17 Dec 2026: DuckDuckGo a CAPTCHA, Google "too many requests"), so every search came back empty. Measured
+# the same day, without accounts: Yahoo, Bing and Yandex answered (Yahoo had the most relevant results for a
+# news question; Brave, Qwant, Google and Yep refused). The results of all that answer are merged.
+engines:
+  - name: yahoo
+    disabled: false
+    weight: 1.5
+  - name: bing
+    disabled: false
+  - name: yandex               # (it brings many video and mail.ru pages: its results count half)
+    disabled: false
+    weight: 0.5
+  - name: duckduckgo           # (often refuses by not answering at all: every search then waited the full 3 s for it)
+    timeout: 1.5

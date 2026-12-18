@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Apply: Software Intern, Summer 2027</title>
+<style>body{font:16px sans-serif;max-width:720px;margin:20px auto}label,fieldset{display:block;margin:12px 0}</style></head><body>
+<header><a href="#jobs">All jobs</a> <a href="#login">Sign in</a></header><main><h1>Software Intern, Summer 2027</h1><p>Example Labs · Idaho Falls · fields with * are required</p>
+<form id="f" onsubmit="document.title='APPLICATION SENT';return false">
+<label>First name * <input name="q1" required></label><label>Last name * <input name="q2" required></label>
+<label>Email * <input name="q3" type="email" required></label><p>Phone</p><input name="q4" type="tel">
+<label>State <select name="q5"><option value="">Choose…</option></select></label>
+<fieldset><legend>Are you legally authorized to work in the United States? *</legend><label><input type="radio" name="q6" value="1"> Yes</label><label><input type="radio" name="q6" value="2"> No</label></fieldset>
+<fieldset><legend>Do you have a security clearance?</legend><label><input type="radio" name="q7" value="1"> Yes</label><label><input type="radio" name="q7" value="2"> No</label></fieldset>
+<label>Expected graduation <input name="q8" placeholder="MM/YYYY"></label>
+<p>Resume *</p><button type="button" onclick="document.getElementById('file').click()">Attach resume</button><input id="file" name="q9" type="file" style="display:none" onchange="document.getElementById('fn').textContent=this.files[0].name"><span id="fn">No file</span>
+<label>Why do you want to work here? <textarea name="q10" rows="4"></textarea></label>
+<label><input type="checkbox" name="q11"> Email me about other jobs</label>
+<iframe src="refs.html" title="References" width="640" height="190"></iframe>
+<button>Submit application</button></form></main>
+<script>for (const s of "Alabama Alaska Arizona Arkansas California Colorado Connecticut Delaware Florida Georgia Hawaii Idaho Illinois Indiana Iowa Kansas Kentucky Louisiana Maine Maryland Montana Nevada Ohio Oregon Texas Utah Vermont Virginia Washington Wisconsin Wyoming".split(" ")) document.querySelector("select").add(new Option(s, s.slice(0, 3)));
+window.result = () => ({...Object.fromEntries([...new FormData(document.getElementById("f"))].map(([k, v]) => [k, v.name ?? v])), ref: document.querySelector("iframe").contentDocument.querySelector("input").value});</script></body></html>

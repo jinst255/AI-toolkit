@@ -1,0 +1,18 @@
+# AI Kit: lets exactly three programs create the private namespaces a sandbox needs
+# (Ubuntu 23.10+ blocks that for programs AppArmor does not name). Installed by setup.sh
+# as /etc/apparmor.d/ai-kit; @KIT@ is the kit's folder.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile ai-kit-bwrap /usr/bin/bwrap flags=(unconfined) {
+  userns,
+}
+
+profile ai-kit-chromium @KIT@/envs/ms-playwright/chromium-*/chrome-linux*/chrome flags=(unconfined) {
+  userns,
+}
+
+# the results panel's web view (HTML apps, diagrams, 3D) runs Chromium's renderer through this helper
+profile ai-kit-webengine @KIT@/envs/launcher/lib/python3*/site-packages/PySide6/Qt/libexec/QtWebEngineProcess flags=(unconfined) {
+  userns,
+}

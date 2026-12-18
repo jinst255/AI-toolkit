@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "AI Kit",
+  "version": "1.0",
+  "description": "The AI Kit's browser helper: a chat beside the page. It talks only to the kit's own agent, never to the internet.",
+  "permissions": ["sidePanel", "tabs", "declarativeNetRequest"],
+  "side_panel": {"default_path": "panel.html"},
+  "action": {"default_title": "AI Kit: open the helper", "default_icon": {"32": "icon32.png", "128": "icon128.png"}},
+  "icons": {"32": "icon32.png", "128": "icon128.png"},
+  "background": {"service_worker": "sw.js"},
+  "commands": {"_execute_action": {"suggested_key": {"default": "Alt+K"}, "description": "Open the AI Kit helper"}}
+}

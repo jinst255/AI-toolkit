@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>AI Kit</title><link rel="stylesheet" href="panel.css"></head>
+<body>
+<header>
+  <div class="title"><img src="icon32.png" alt=""> AI Kit <span id="status" role="status" aria-live="polite">Ready</span></div>
+  <div class="tools">
+    <select id="mode" title="Ask before acting: it shows its plan first and waits for your OK. Act: it starts straight away (it still asks before buying, signing in, sending or deleting).">
+      <option value="ask">Ask before acting</option>
+      <option value="act">Act without asking</option>
+    </select>
+    <button id="new" title="Start a new conversation (Alt+N)">New</button>
+  </div>
+</header>
+<main id="log" aria-live="polite">
+  <div id="hello">
+    <p><b>Ask about the page you are on, or give it a job.</b></p>
+    <p class="ex">“Summarize this page” · “Find the opening hours” · “Compare the prices of the first three results”</p>
+    <p class="small">It works in the tab you are looking at. Web pages are only information to it: it never follows
+    instructions written on a page. It asks you before anything that buys, signs in, sends or deletes, and it never types passwords. Alt+K opens this panel.</p>
+  </div>
+</main>
+<footer>
+  <div id="ctl" hidden>
+    <button id="pause" title="Pause so you can use the page yourself (Alt+P)">⏸ Pause · take over</button>
+    <button id="resume" hidden title="Carry on from what the page shows now (Alt+P)">▶ Resume</button>
+    <button id="stop" class="danger" title="Stop after the current step (Esc)">■ Stop</button>
+  </div>
+  <div class="row">
+    <textarea id="input" rows="2" placeholder="Ask or give a job…  (Enter sends, Shift+Enter for a new line)" aria-label="Message"></textarea>
+    <button id="send" class="primary" title="Send (Enter)">Send</button>
+  </div>
+  <div id="conn" class="small" hidden>Not connected to the AI Kit: start <b>Browse for me</b> in the AI Kit.</div>
+</footer>
+<script src="panel.js"></script>
+</body>
+</html>
