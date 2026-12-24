@@ -1,7 +1,7 @@
 {
  "kit": "ai-kit",
- "serial": 1798148887,
- "version": "1.2 (24 Dec 2026)",
+ "serial": 1798152227,
+ "version": "1.2.1 (24 Dec 2026)",
  "files": {
   ".gitignore": [
    "644",
@@ -10,8 +10,8 @@
   ],
   "CHANGES.md": [
    "644",
-   4776,
-   "522f08e87245706c2ebb2d86aca71a66ab672288644833ebc8ca81d89767361f"
+   4885,
+   "7b51e61cd7c0b3cc098d892751ac25353d3396392a39c079224e8e62eec20f51"
   ],
   "DISCLAIMER.md": [
    "644",
@@ -990,8 +990,8 @@
   ],
   "launcher/aikit/update.py": [
    "644",
-   22972,
-   "15cdc72c6f49fb7a592e5520e0d8455c43ec730b849bf63c1f4073d74945eca9"
+   23262,
+   "5bda1f705a19db4cb52f4df9f528060cf6bccf8ed6039042e1eef7177e11bf46"
   ],
   "launcher/aikit/update_ui.py": [
    "644",
@@ -1170,8 +1170,8 @@
   ],
   "tests/auto/run.sh": [
    "644",
-   745,
-   "0532d52e2b574b57ed5030e2e28af405d1a5283a9c8616d9be0e389824c5160b"
+   845,
+   "6ddcd58b0e740dd2c4a6ee55539e4b9fb3c5687308e5158bb7b71545c1c2b20e"
   ],
   "tests/auto/test_agent.py": [
    "644",
@@ -1265,8 +1265,8 @@
   ],
   "tests/auto/test_update.py": [
    "644",
-   15550,
-   "57494c56ecc350cffc3be302b0744cdcd8d558075cc2246b9e82364f10ddcc1e"
+   16475,
+   "9f97b6ce70b7cc0978125bbd8376e13603d4d8847ed6d3ab39335ec2fe2cc8d4"
   ],
   "tests/auto/test_vmtest.py": [
    "644",
@@ -1500,8 +1500,8 @@
   ],
   "tools/release.py": [
    "644",
-   4318,
-   "71540bc80b594d32a9e1b3bee25ecc0ff6b5295b66d0f163ff270ccd4d340fb2"
+   5969,
+   "732cadfffa127503e074be08490a366458f1e8453b261312e3b9dbb37c36801b"
   ],
   "tools/research/page_reader.py": [
    "644",
