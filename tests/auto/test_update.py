@@ -238,6 +238,7 @@ def push(sha):
 
 push(head)
 cl = lambda what: run("python3", "launcher/aikit/update.py", what, at=clone)     # noqa: E731
+ok("release.py: the reminder says where things stand", "Nothing changed since" in run("python3", "tools/release.py", "--remind"))
 ok("a clone sees it", "on GitHub: 7.0 (6 Jan 2027)" in cl("check"))
 # a commit on top that git has but GitHub's archive leaves out: git's own files are the ones that are compared
 (maker / ".gitattributes").write_text("launcher/aikit/evil.py export-ignore\n.gitattributes export-ignore\n")

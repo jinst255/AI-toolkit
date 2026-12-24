@@ -13,4 +13,6 @@ for t in $tests; do
   if [[ "$(cat "$OUT/$t.code")" == 0 ]]; then echo "ok      $t ($(grep -c ^PASS "$OUT/$t.log") checks)"
   else bad=1; echo "FAILED  $t"; grep -v ^PASS "$OUT/$t.log" | tail -15; fi
 done
-rm -rf "$OUT"; exit $bad
+rm -rf "$OUT"
+python3 "$KIT/tools/release.py" --remind          # how a change gets to the people who have the kit
+exit $bad

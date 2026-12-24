@@ -51,10 +51,39 @@ def files() -> dict[str, list]:
     return out
 
 
+STEPS = """How a change reaches the people who have the kit:
+  1. CHANGES.md: a new "## 1.3 (date)" at the top, with one short line for each change under ### New, ### Better or ### Fixed.
+     People read exactly this list before they press Install, so write it for them.
+  2. bash tests/auto/run.sh      everything has to say ok
+  3. git commit                  all of it
+  4. python3 tools/release.py    signs this version (kits refuse anything that is not signed)
+  5. git push
+Pushing without step 4 is fine for unfinished work: nobody is offered it. Agents: do steps 4 and 5 only when the user asks for a release."""
+
+
+def remind() -> None:
+    """The steps, and where things stand (tests/auto/run.sh ends with this)."""
+    if not (KIT / ".git").exists():
+        return                                           # an installed copy: nothing to publish
+    print("\n" + STEPS)
+    try:
+        old = json.loads((KIT / U.RELEASE).read_text())
+        now = files()
+        n = sum(old["files"].get(f) != now.get(f) for f in old["files"].keys() | now.keys())
+        dirty = len(git("status", "--porcelain").splitlines())
+        print(f"Now: the last release is {old['version']}. " + (f"{n} files changed since then, not released yet." if n else "Nothing changed since then.") +
+              (f" {dirty} files are not committed." if dirty else ""))
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+        print("Now: there is no release yet.")
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--new-key", action="store_true", help="make the key that signs releases (once)")
+    p.add_argument("--remind", action="store_true", help="only show the steps, and what is not released yet")
     a = p.parse_args()
+    if a.remind:
+        return remind()
     if a.new_key:
         return new_key()
     if not PRIVATE.exists():
@@ -63,13 +92,13 @@ def main() -> None:
     if git("branch", "--show-current").strip() != branch:
         sys.exit(f"Releases are made from {branch}.")
     if git("status", "--porcelain").strip():
-        sys.exit("There are changes that are not committed. Commit them first.")
+        sys.exit("There are changes that are not committed. Commit them first.\n\n" + STEPS)
     listed = files()
     before = json.loads((KIT / U.RELEASE).read_text()) if (KIT / U.RELEASE).exists() else {"serial": 0, "files": {}}
     if listed == before["files"]:
         sys.exit("Nothing changed since the last release.")
     if listed.get("CHANGES.md") == before["files"].get("CHANGES.md"):
-        sys.exit("CHANGES.md says nothing new. Write down what changed (people see that list before they install), commit, and run this again.")
+        sys.exit("CHANGES.md says nothing new. Write down what changed (people see that list before they install), commit, and run this again.\n\n" + STEPS)
     data = json.dumps({"kit": U.WHO, "serial": max(before["serial"] + 1, int(time.time())), "version": U.version(), "files": listed}, indent=1).encode() + b"\n"
     sig = subprocess.run(["ssh-keygen", "-q", "-Y", "sign", "-f", str(PRIVATE), "-n", U.PURPOSE], input=data, stdout=subprocess.PIPE, check=True).stdout
     try:
