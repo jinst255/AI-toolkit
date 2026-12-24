@@ -9,6 +9,7 @@ import os
 import random
 import socket
 import struct
+import threading
 import time
 import urllib.request
 import uuid
@@ -16,7 +17,22 @@ from pathlib import Path
 
 from . import KIT, OUTPUTS, PORTS, peek, workflows
 
-BASE = f"http://127.0.0.1:{PORTS['comfy']}"
+_here = threading.local()
+
+
+def port() -> int:
+    """The ComfyUI this thread talks to: the main one, or a helper on another graphics card (use)."""
+    return getattr(_here, "port", None) or PORTS["comfy"]
+
+
+def use(p: int | None) -> None:
+    _here.port = p
+
+
+def base() -> str:
+    return f"http://127.0.0.1:{port()}"
+
+
 CATALOG = json.loads((KIT / "catalog" / "catalog.json").read_text())
 PRESETS = {m["id"]: {p["id"]: p for p in m["presets"]} for m in CATALOG["modes"]}
 WAN_NEG = ("色调艳丽，过曝，静态，细节模糊不清，字幕，风格，作品，画作，画面，静止，整体发灰，最差质量，低质量，JPEG压缩残留，丑陋的，"
@@ -33,7 +49,7 @@ def upload(path: str) -> str:
     body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"image\"; filename=\"{name}\"\r\n"
             f"Content-Type: application/octet-stream\r\n\r\n").encode() + data + \
         f"\r\n--{boundary}\r\nContent-Disposition: form-data; name=\"overwrite\"\r\n\r\ntrue\r\n--{boundary}--\r\n".encode()
-    req = urllib.request.Request(BASE + "/upload/image", data=body,
+    req = urllib.request.Request(base() + "/upload/image", data=body,
                                  headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
     with urllib.request.urlopen(req, timeout=60) as r:
         return json.load(r)["name"]
@@ -287,7 +303,7 @@ def build(job: dict) -> dict:
 
 # ---------------------------------------------------------------- tiny websocket client (progress)
 def _ws_connect(path: str) -> socket.socket:
-    s = socket.create_connection(("127.0.0.1", PORTS["comfy"]), timeout=5)
+    s = socket.create_connection(("127.0.0.1", port()), timeout=5)
     key = base64.b64encode(os.urandom(16)).decode()
     s.sendall((f"GET {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                f"Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n").encode())
@@ -372,6 +388,10 @@ def run_job(job: dict, emit, worker) -> None:
     emit("step", "Preparing")
     graph = build(job)
     missing_models(graph)
+    if port() != PORTS["comfy"]:                 # several number their files in one folder: never the same name twice
+        for node in graph.values():
+            if "filename_prefix" in node.get("inputs", {}):
+                node["inputs"]["filename_prefix"] += f"_c{port() % 100}"
     if job.get("note"):
         emit("step", job["note"])
     cid = uuid.uuid4().hex
@@ -380,7 +400,7 @@ def run_job(job: dict, emit, worker) -> None:
         ws = _ws_connect(f"/ws?clientId={cid}")
     except OSError:
         pass
-    req = urllib.request.Request(BASE + "/prompt", data=json.dumps({"prompt": graph, "client_id": cid}).encode(),
+    req = urllib.request.Request(base() + "/prompt", data=json.dumps({"prompt": graph, "client_id": cid}).encode(),
                                  headers={"Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=60) as r:
@@ -391,7 +411,7 @@ def run_job(job: dict, emit, worker) -> None:
     t_last, stepped = 0.0, False
     while True:
         if worker.cancelled:
-            urllib.request.urlopen(urllib.request.Request(BASE + "/interrupt", data=b"", method="POST"), timeout=10)
+            urllib.request.urlopen(urllib.request.Request(base() + "/interrupt", data=b"", method="POST"), timeout=10)
             raise RuntimeError("stopped")
         if ws:
             try:
@@ -425,7 +445,7 @@ def run_job(job: dict, emit, worker) -> None:
             peek.sound("music", -1, "writing the song")
         if time.time() - t_last > 2:
             t_last = time.time()
-            with urllib.request.urlopen(f"{BASE}/history/{pid}", timeout=10) as r:
+            with urllib.request.urlopen(f"{base()}/history/{pid}", timeout=10) as r:
                 h = json.load(r).get(pid)
             if h and h.get("status", {}).get("completed") is not None or (h and h.get("outputs")):
                 st = h.get("status", {})

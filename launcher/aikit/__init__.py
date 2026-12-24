@@ -25,6 +25,9 @@ PORTS = {
     "proxy": 47128,      # the "No internet" switch proxy
     "opencode": 47773,   # OpenCode client <-> its own server (inside the sandbox only)
     "comfy": 47188,      # ComfyUI (pictures, video, music)
+    "comfy2": 47191,     # ... more of it, each on a graphics card of its own (several pictures at the same time)
+    "comfy3": 47192,
+    "comfy4": 47193,
     "speech": 47190,     # Kokoro / Chatterbox worker
     "searxng": 47888,    # SearXNG search
     "pages": 47771,      # research's hidden page reader (tools/research/page_reader.py)

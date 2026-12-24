@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# AI Kit: set up from the USB stick or a GitHub clone.     bash setup.sh [FOLDER]   (stick: default ~/ai-kit)
+# AI Kit: set up from the USB stick or a GitHub clone, then open it.     bash setup.sh [FOLDER]   (stick: default ~/ai-kit)
 #
-# 1. installs a few system packages (asks for your password once)
-# 2. lets the sandbox work (an AppArmor rule for bubblewrap and the kit's Chromium)
+# 1. installs the system packages that are missing (asks for your password once): apt, dnf, pacman, zypper or xbps
+# 2. lets the sandbox work (an AppArmor rule for bubblewrap and the kit's Chromium), and lets you use boards on a USB port
 # 3. stick: checks and unpacks the kit to your disk, and points its Python environments at the new folder;
 #    clone: builds them in place (tools/build.sh)
-# 4. adds "AI Kit" to the app menu
+# 4. adds "AI Kit" to the app menu and opens it (NO_START=1: not)
 set -euo pipefail
 SRC="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 PACKED=0; [[ -f "$SRC/packed/LIST" ]] && PACKED=1        # a stick made by tools/make_usb.py
@@ -13,35 +13,40 @@ CLONE=0; ((PACKED)) || [[ -d "$SRC/envs/launcher" ]] || CLONE=1        # no read
 DEST="$(readlink -m "${1:-$( ((CLONE)) && echo "$SRC" || echo "$HOME/ai-kit")}")"
 say() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 
+source "$SRC/tools/system.sh"          # which distribution, which packages
+
 say "Checks"
-[[ "$(uname -m)" == x86_64 ]] || { echo "Needs a 64-bit PC (x86_64)."; exit 1; }
-command -v apt-get >/dev/null || { echo "This script expects Ubuntu, Mint, Pop!_OS or Debian (apt)."; exit 1; }
+check_system                            # 64-bit, glibc; stops with the reason when the kit cannot run here
 GPU=0; AMD=0
-if command -v nvidia-smi >/dev/null; then nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader; GPU=1; fi
+if command -v nvidia-smi >/dev/null && nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader; then GPU=1; fi
 for d in /sys/class/drm/card[0-9]*/device; do       # AMD cards (amdgpu driver): used through Vulkan
   [[ "$(cat "$d/vendor" 2>/dev/null)" == 0x1002 && -e "$d/mem_info_vram_total" ]] || continue
   echo "AMD graphics card, $(( $(cat "$d/mem_info_vram_total") / 1024**3 )) GB"; GPU=1; AMD=1
 done
-((GPU)) || echo "No graphics card driver found: everything still works on the processor, just slower."
+((GPU)) || echo "No graphics card is ready to use: everything still works on the processor, just slower."
+driver_advice
 
 say "System packages"
-PKGS=(bubblewrap zstd rsync curl git ffmpeg pipewire-bin libvulkan1 mesa-vulkan-drivers python3-venv python3-gi python3-gi-cairo gir1.2-gtk-3.0
-      gir1.2-ibus-1.0 gir1.2-ayatanaappindicator3-0.1 libportaudio2 xdotool wtype xclip wl-clipboard)
-((AMD)) && ((CLONE)) && PKGS+=(cmake g++ glslc libvulkan-dev)   # to build acestep.cpp (songs on AMD cards)
-MISSING=(); for p in "${PKGS[@]}"; do dpkg -s "$p" >/dev/null 2>&1 || MISSING+=("$p"); done
-if ((${#MISSING[@]})); then
-  echo "Installing: ${MISSING[*]}"
-  sudo apt-get update -qq && sudo apt-get install -y "${MISSING[@]}"
-else echo "All there."; fi
+((AMD)) && ((CLONE)) && export NEED_AMD_BUILD=1       # to build acestep.cpp (songs on AMD cards)
+install_missing
 
 say "Sandbox permission (AppArmor)"
 # Ubuntu 23.10+ stops programs from making the private "rooms" (user namespaces) a sandbox needs,
 # unless AppArmor names them. This names exactly three programs: bubblewrap, the kit's own Chromium and
 # the results panel's web view (Qt WebEngine).
 if [[ -d /etc/apparmor.d ]] && [[ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null)" == 1 ]]; then
-  sed "s#@KIT@#$DEST#" "$SRC/sandbox/apparmor-ai-kit.in" | sudo tee /etc/apparmor.d/ai-kit >/dev/null
-  sudo apparmor_parser -r /etc/apparmor.d/ai-kit && echo "Added /etc/apparmor.d/ai-kit."
+  if sed "s#@KIT@#$DEST#" "$SRC/sandbox/apparmor-ai-kit.in" | as_root tee /etc/apparmor.d/ai-kit >/dev/null &&
+    as_root apparmor_parser -r /etc/apparmor.d/ai-kit; then echo "Added /etc/apparmor.d/ai-kit."
+  else echo "It could not be set. The kit starts, but its sandbox is weaker until this works: run setup.sh again."; fi
 else echo "Not needed on this system."; fi
+
+say "Boards on a USB port (Arduino, ESP32, Pico…)"
+# whoever sits at this computer may open the serial port of a plugged-in board, without being in a special group
+if [[ -d /etc/udev/rules.d ]] && ! cmp -s "$SRC/sandbox/70-ai-kit-boards.rules" /etc/udev/rules.d/70-ai-kit-boards.rules; then
+  if as_root cp "$SRC/sandbox/70-ai-kit-boards.rules" /etc/udev/rules.d/; then
+    as_root udevadm control --reload 2>/dev/null || true; echo "Allowed. (A board that is plugged in now: unplug it and plug it in again.)"
+  else echo "Skipped."; fi
+else echo "All there."; fi
 
 if ((CLONE)); then
   [[ "$SRC" == "$DEST" ]] || { git clone -q "$SRC" "$DEST"; }
@@ -105,4 +110,9 @@ else echo "Bubblewrap cannot start here, so the kit falls back to a weaker sandb
      echo "unless you trust the job. To fix it: install bubblewrap, and on Ubuntu 23.10+ run this script again"
      echo "and allow the AppArmor rule (it names only bubblewrap and the kit's own browsers)."; fi
 
-echo "Done. Open \"AI Kit\" from the app menu, or run: $DEST/start.sh"
+say "Done"
+echo "\"AI Kit\" is in the app menu now (or run: $DEST/start.sh)."
+if [[ -z "${NO_START:-}" && -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]; then
+  echo "Opening it…"
+  setsid -f "$DEST/start.sh" >/dev/null 2>&1 </dev/null
+fi

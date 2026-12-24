@@ -25,14 +25,14 @@ def tree(to, change=None):
         change(to)
 
 
-def publish(name, change):
+def publish(name, change, date="2027-01-05T10:00:00Z"):
     """A new "commit" on the pretend GitHub."""
     sha = hashlib.sha1(name.encode()).hexdigest()
     src = SCRATCH / f"src-{name}" / f"AI-toolkit-{sha}"
     tree(src, change)
     for d in (f"repos/{REPO}/commits", f"{REPO}/tar.gz", f"{REPO}/{sha}"):
         (site / d).mkdir(parents=True, exist_ok=True)
-    (site / f"repos/{REPO}/commits/main").write_text(json.dumps({"sha": sha, "commit": {"committer": {"date": "2027-01-05T10:00:00Z"}}}))
+    (site / f"repos/{REPO}/commits/main").write_text(json.dumps({"sha": sha, "commit": {"committer": {"date": date}}}))
     with tarfile.open(site / f"{REPO}/tar.gz/{sha}", "w:gz") as t:
         t.add(src, src.name)
     shutil.copy(src / "CHANGES.md", site / f"{REPO}/{sha}/CHANGES.md")
@@ -71,6 +71,8 @@ def v2(d):
     (d / "launcher/aikit/tips.py").unlink()
 
 
+publish("old", v2, "2026-12-01T00:00:00Z")
+ok("an older published version is not an update", "up to date" in upd("check"))
 sha2 = publish("two", v2)
 ok("sees the new version", "on GitHub: 1.1 (5 Jan 2027)" in upd("check"))
 r = upd("apply")

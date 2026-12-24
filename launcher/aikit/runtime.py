@@ -41,6 +41,22 @@ def wait_http(url: str, proc: subprocess.Popen | None, timeout: float, what: str
         time.sleep(1)
 
 
+def sweep_tmp(days: float = 1) -> int:
+    """Folders that browsers and the picture reader left in the kit's temporary folder when they were stopped."""
+    old, n = time.time() - days * 86400, 0
+    for pattern in ("playwright-artifacts-*", "org.chromium.Chromium.*", "strata-vision-*"):
+        for d in (KIT / "home/tmp").glob(pattern):
+            if not d.is_symlink() and d.is_dir() and d.stat().st_mtime < old:
+                shutil.rmtree(d, ignore_errors=True)
+                n += 1
+    for f in (KIT / "home/slots").glob("*-*-*.bin"):               # conversations put aside (kept-PID-…, task-PID-…) by a kit that is gone: 300 MB each
+        pid = f.name.split("-")[1]
+        if f.name.startswith(("kept-", "task-")) and pid.isdigit() and not os.path.exists(f"/proc/{pid}"):
+            f.unlink(missing_ok=True)
+            n += 1
+    return n
+
+
 def stop_leftovers() -> list[str]:
     """After a crash: stop the kit's servers the crashed launcher left running (they hold the ports and
     the graphics memory). Only called when the launcher lock was left by a dead process, so nothing
@@ -151,7 +167,7 @@ def media_card_ok(g, svc: str = "comfy") -> bool:
     if g.kind == "amd":
         from . import vkmedia
         return svc == "comfy" and vkmedia.sd_ok()
-    return g.kind == "rtx" or (g.kind == "gtx" and (ENVS / "comfy-gtx" / "bin" / "python").exists())
+    return g.kind == "rtx" or (g.kind == "gtx" and not g.no_cuda and (ENVS / "comfy-gtx" / "bin" / "python").exists())
 
 
 class Runtime:
@@ -276,23 +292,28 @@ class Runtime:
                                f"{keep:.1f} GB kept for the desktop). Close other programs, pick a "
                                "smaller size or shorter chat memory, or tick a graphics card")
 
-    def start_comfy(self, gpus: list[int], offload: str, on_line) -> None:
+    def start_comfy(self, gpus: list[int], offload: str, on_line, helper: int = 0) -> int:
+        """Gives the port it answers on. helper 1, 2, 3: another one beside the first, on a graphics card of its own, so that several pictures are made
+        at the same time (NVIDIA cards)."""
         from . import comfy, hw
+        name = f"comfy{helper + 1}" if helper else "comfy"
+        port = PORTS[name]
         amd = [g for g in hw.gpus() if g.index in gpus and g.is_amd]
         # an AMD card: its jobs go to vkmedia through Vulkan; ComfyUI itself runs on the processor (idle helpers)
-        comfy.VULKAN = (hw.vulkan_names(amd) or [None])[0] if amd else None
+        if not helper:
+            comfy.VULKAN = (hw.vulkan_names(amd) or [None])[0] if amd else None
         if amd:
             gpus = []
         env_dir = comfy_env(gpus)
         key = (tuple(gpus), offload, env_dir.name)
-        if self.running("comfy") and self.keys.get("comfy") == key:   # pictures -> music: keep it loaded
-            return
+        if self.running(name) and self.keys.get(name) == key:   # pictures -> music: keep it loaded
+            return port
         out = OUTPUTS / "media"
-        user = HOME / "comfy"
+        user = HOME / name
         for d in (out, user / "input", user / "user", user / "temp", user / "triton"):
             d.mkdir(parents=True, exist_ok=True)
         cmd = [str(env_dir / "bin" / "python"), str(KIT / "apps" / "ComfyUI" / "main.py"),
-               "--listen", "127.0.0.1", "--port", str(PORTS["comfy"]), "--disable-auto-launch", "--offline",
+               "--listen", "127.0.0.1", "--port", str(port), "--disable-auto-launch", "--offline",
                "--output-directory", str(out), "--input-directory", str(user / "input"),
                "--user-directory", str(user / "user"), "--temp-directory", str(user / "temp"),
                "--models-directory", str(KIT / "models" / "comfy"),
@@ -310,13 +331,21 @@ class Runtime:
             cmd += ["--lowvram"]
         elif offload == "none":
             cmd += ["--novram"]
-        spec = Spec("comfy", cmd, in_ports=[PORTS["comfy"]], rw=[str(out), str(user)], gpu=True,
+        spec = Spec(name, cmd, in_ports=[port], rw=[str(out), str(user)], gpu=True,
                     gate_shells=False, cwd=str(user), env={"TRITON_CACHE_DIR": str(user / "triton")})
-        p = self._spawn("comfy", spec)
-        wait_http(f"http://127.0.0.1:{PORTS['comfy']}/system_stats", p, 300, "ComfyUI", on_line)
-        self.keys["comfy"] = key
+        p = self._spawn(name, spec)
+        wait_http(f"http://127.0.0.1:{port}/system_stats", p, 300, "ComfyUI", on_line)
+        self.keys[name] = key
+        return port
+
+    def stop_helpers(self) -> None:
+        for name in ("comfy2", "comfy3", "comfy4"):
+            if name in self.procs:
+                self._kill(name)
+            self.keys.pop(name, None)
 
     def stop_comfy(self) -> None:
+        self.stop_helpers()
         self._kill("comfy")
         self.keys.pop("comfy", None)
 
@@ -481,6 +510,7 @@ class Runtime:
         for name in ("browser", "opencode", "searxng", "pages", "comfy", "speech"):
             if name not in keep:
                 self._kill(name)
+        self.stop_helpers()
         if not keep_llm:
             self.llm.stop()
         self.current = None

@@ -151,7 +151,7 @@ class Keyboard:
         if pane.isVisible() and b is not None and b.isVisible() and b.isEnabled():
             b.showMenu()
         else:
-            self.win.status.setText("✨ Improve works on a picture, sound or video open in the results panel.")
+            self.win.status.setText("Improve works on a picture, sound or video open in the results panel.")
 
     def actions(self) -> list[tuple[str, str, object]]:
         w = self.win
@@ -174,7 +174,7 @@ class Keyboard:
             ("Past chats (history)", "Ctrl+H", lambda: (w.select_mode("chat"), chat.past.showMenu())),
             ("Type a message", "Ctrl+L", lambda: (w.select_mode("chat"), chat.input.setFocus())),
             ("Show the results panel", "Ctrl+R", lambda: (w.select_mode("chat"), chat.show_results())),
-            ("✨ Improve the open result (bigger, cut out, split, subtitles…)", "Alt+I", self.improve),
+            ("Improve the open result (bigger, cut out, split, subtitles…)", "Alt+I", self.improve),
             ("Open a file in the results panel", "Ctrl+O", lambda: (w.select_mode("chat"), chat.pane.pick_file())),
             ("Scheduled jobs", "Ctrl+Shift+J", lambda: (w.select_mode("chat"), chat.manage_schedules())),
             ("Memory: what the Agent remembers", "Ctrl+Shift+M", lambda: (w.select_mode("chat"), chat.manage_memory())),

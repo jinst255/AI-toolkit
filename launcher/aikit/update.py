@@ -107,7 +107,8 @@ def check() -> dict:
     now = installed()
     if sha == now.get("commit"):
         return {"state": "same", "commit": sha, "date": date, "notes": "", "version": version()}
-    if now.get("date") and _when(date) <= _when(now["date"]) and is_clone():
+    # what is published is older than this copy (a stick made before the maker published it): never "update" backwards
+    if now.get("date") and (_when(date) < _when(now["date"]) or is_clone() and _when(date) == _when(now["date"])):
         return {"state": "same", "commit": sha, "date": date, "notes": "", "version": version()}
     notes, ver = "", ""
     try:

@@ -6,7 +6,7 @@ from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QHBoxLayout, QInputDia
                                QListWidgetItem, QMessageBox, QPlainTextEdit, QPushButton, QSplitter, QVBoxLayout,
                                QWidget)
 
-from . import desk, skills
+from . import desk, icons, skills
 
 
 class SkillsDialog(QDialog):
@@ -54,7 +54,7 @@ class SkillsDialog(QDialog):
         split.setSizes([260, 560])
         lay.addWidget(split, 1)
         bottom = QHBoxLayout()
-        newb = QPushButton("＋ New skill")
+        newb = icons.put(QPushButton("New skill"), "plus")
         folder = QPushButton("Open my skills folder")
         folder.setToolTip(f"{skills.MINE}: a folder with a SKILL.md per skill (the same format other AI tools use, "
                           "so skills from elsewhere can be copied in).")

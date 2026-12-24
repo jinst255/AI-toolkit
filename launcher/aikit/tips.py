@@ -1,14 +1,14 @@
 """Guided tips: a short tour that points at parts of the window. Shown on first start and
-replayable any time with the ? button. Every control also has its own hover tip."""
+replayable any time from Help. Every control also has its own hover tip."""
 from __future__ import annotations
 
 import json
 
 from PySide6.QtCore import QEvent, QObject, QPoint, QRect, Qt
-from PySide6.QtGui import QColor, QPainter, QPainterPath
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget
 
-from . import KIT
+from . import KIT, theme
 
 SEEN = KIT / "home" / "launcher-tips-seen.json"
 
@@ -22,7 +22,7 @@ class Tour(QWidget):
         self.setAttribute(Qt.WA_TransparentForMouseEvents, False)
         self.card = QWidget(self)
         self.card.setObjectName("tipCard")
-        self.card.setStyleSheet("#tipCard{background:palette(window);border:2px solid #3b82f6;border-radius:10px;}")
+        self.card.setStyleSheet(f"#tipCard{{background:{theme.C['surface']};border:2px solid {theme.C['accent']};border-radius:14px;}}")
         lay = QVBoxLayout(self.card)
         self.title = QLabel()
         self.title.setStyleSheet("font-weight:bold;font-size:14px;")
@@ -34,6 +34,7 @@ class Tour(QWidget):
         self.back = QPushButton("Back")
         self.next = QPushButton("Next")
         self.next.setDefault(True)
+        self.next.setProperty("primary", True)
         for b in (self.skip, self.back, self.next):
             nav.addWidget(b)
         nav.insertWidget(1, self.count, 1)
@@ -65,7 +66,12 @@ class Tour(QWidget):
         if i >= len(self.steps):
             return self.finish()
         self.i = max(0, i)
-        _, title, text = self.steps[self.i]
+        target, title, text = self.steps[self.i]
+        up = target.parentWidget()
+        while up is not None and up is not self.window_:      # on a short screen the side bar scrolls
+            if isinstance(up, QScrollArea):
+                up.ensureWidgetVisible(target, 0, 10)
+            up = up.parentWidget()
         self.title.setText(title)
         self.body.setText(text)
         self.count.setText(f"{self.i + 1} / {len(self.steps)}")
@@ -87,10 +93,10 @@ class Tour(QWidget):
         path = QPainterPath()
         path.addRect(self.rect())
         hole = QPainterPath()
-        hole.addRoundedRect(self.target_rect(), 8, 8)
+        hole.addRoundedRect(self.target_rect(), 12, 12)
         p.fillPath(path.subtracted(hole), QColor(0, 0, 0, 150))
-        p.setPen(QColor("#3b82f6"))
-        p.drawRoundedRect(self.target_rect(), 8, 8)
+        p.setPen(QPen(QColor(theme.C["accent"]), 2))
+        p.drawRoundedRect(self.target_rect(), 12, 12)
 
     def keyPressEvent(self, e) -> None:
         if e.key() == Qt.Key_Escape:

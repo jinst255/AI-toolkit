@@ -8,12 +8,12 @@ import shutil
 import time
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QSize
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QHBoxLayout, QLabel, QLineEdit, QListWidget,
                                QListWidgetItem, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton,
                                QVBoxLayout, QWidget)
 
-from .. import OUTPUTS, REAL_HOME, audio, desk
+from .. import OUTPUTS, REAL_HOME, audio, desk, icons
 from ..audioview import AudioView, clock
 from ..comfy import KEYS
 from ..widgets import Elided, Splitter
@@ -182,6 +182,7 @@ class MusicPanel(Panel):
         ml.addLayout(tools)
         # --- your songs
         self.recent = QListWidget()
+        self.recent.setIconSize(QSize(16, 16))
         self.recent.setViewMode(QListWidget.ListMode)
         self.recent.setFlow(QListWidget.LeftToRight)
         self.recent.setWrapping(True)
@@ -252,7 +253,7 @@ class MusicPanel(Panel):
         self.recent.clear()
         for f in files:
             h = hist.get(str(f), {})
-            it = QListWidgetItem("🎵 " + f.stem.replace("_", " ").strip())
+            it = QListWidgetItem(icons.icon("music", icons.tool_color("music")[1]), f.stem.replace("_", " ").strip())
             it.setData(Qt.UserRole, str(f))
             tip = WHAT.get(h.get("op", "make"), "") if h else f.name
             if h.get("prompt"):

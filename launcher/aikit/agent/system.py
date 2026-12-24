@@ -21,6 +21,7 @@ from __future__ import annotations
 import difflib
 import glob
 import itertools
+import json
 import os
 import re
 import shlex
@@ -417,7 +418,11 @@ class Change:
                 continue                                          # (root's files: undone with the undo command)
 
     def after(self, ok: bool) -> dict:
-        self.e["ok"] = ok
+        self.e["ok"], self.e["end"] = ok, time.time()
+        try:
+            self.dir.mkdir(parents=True, exist_ok=True, mode=0o700)       # (also marks that there is something to list: changes())
+        except OSError:
+            pass
         self.e["new"] = [p for p in self.absent if os.path.lexists(p)]
         for d, had in self.names.items():
             try:
@@ -487,6 +492,15 @@ def restore(e: dict) -> list[str]:
     """Put the saved files of a change back, and move what it made new out of the way (kept beside the copies)."""
     done = []
     bin_ = Path(e["saved"][0][1]).parent / "undone" if e["saved"] else BACKUPS / "undone" / str(int(e["t"]))
+    for i, (p, copy) in enumerate(e["saved"]):         # what is there now is kept too: it may have been changed again since
+        if os.path.lexists(copy) and os.path.lexists(p) and _size(Path(p), MAX_BACKUP) <= MAX_BACKUP:
+            bin_.mkdir(parents=True, exist_ok=True, mode=0o700)
+            keep = bin_ / f"before-undo-{i}-{os.path.basename(p)}"
+            if os.path.isdir(p) and not os.path.islink(p):
+                shutil.copytree(p, keep, symlinks=True, dirs_exist_ok=True)
+            else:
+                keep.unlink(missing_ok=True)
+                shutil.copy2(p, keep, follow_symlinks=False)
     for p in reversed(e["new"]):
         if os.path.lexists(p) and not any(p.startswith(q + "/") for q, _ in e["saved"] if not os.path.isdir(q)):
             bin_.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -504,6 +518,63 @@ def restore(e: dict) -> list[str]:
             shutil.copy2(src, tmp, follow_symlinks=False)
             os.replace(tmp, dst)
         done.append(f"put back {p}")
+    return done
+
+
+def any_changes() -> bool:
+    """Is there anything for the list of changes? (cheap: asked by the side bar)"""
+    try:
+        return any(d.is_dir() and not d.name.startswith(".") and d.name != "undone" for d in BACKUPS.iterdir())
+    except OSError:
+        return False
+
+
+def changes(live=None) -> list[dict]:
+    """Every change to this computer that is still remembered, newest first: {"e": the change, "tasks": the jobs that list it}.
+    A follow-up job repeats the changes before it, so one change can stand in several. live: the job open in the window."""
+    from . import store
+    seen: dict[tuple, dict] = {}
+    for f in sorted(store.TASKS.glob("*.json"), reverse=True) if store.TASKS.is_dir() else []:
+        try:
+            text = f.read_text()
+            if '"system_changes"' not in text:
+                continue
+            task = live if live is not None and live.path == f else store.Task(json.loads(text), f)
+        except (OSError, ValueError):
+            continue
+        for e in task.data.get("system_changes") or []:
+            row = seen.setdefault((e["t"], e["what"]), {"e": e, "tasks": [], "twins": []})
+            row["tasks"].append(task)
+            row["twins"].append(e)
+    return sorted(seen.values(), key=lambda r: -r["e"]["t"])
+
+
+def can_undo(e: dict) -> bool:
+    """Can the kit put this back by itself? (an administrator's change needs its undo command)"""
+    return not e.get("undone") and not e["admin"] and bool(e["new"] or any(os.path.lexists(c) for _p, c in e["saved"]))
+
+
+def changed_since(e: dict) -> list[str]:
+    """Files of this change that something changed again afterwards."""
+    out = []
+    for p, _c in e["saved"]:
+        try:
+            if not os.path.isdir(p) and os.stat(p).st_mtime > e.get("end", e["t"] + 600) + 2:
+                out.append(p)
+        except OSError:
+            pass
+    return out
+
+
+def undo_row(row: dict) -> list[str]:
+    """Undo one change from the list, by the user's own click, and note it in every job that lists it."""
+    done = restore(row["e"])
+    if done:
+        for task, e in zip(row["tasks"], row["twins"]):
+            e["undone"] = True
+            task.save()
+            if task.workspace.is_dir():
+                write_record(task)
     return done
 
 

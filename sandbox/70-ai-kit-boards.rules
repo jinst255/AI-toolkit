@@ -1,0 +1,4 @@
+# AI Kit: the person at this computer may use microcontroller boards on a USB port (programming and serial messages).
+SUBSYSTEM=="tty", ENV{ID_BUS}=="usb", ATTRS{idVendor}=="303a|10c4|1a86|0403|2341|2a03|2e8a|0483|239a|16c0|067b|1366|0d28", TAG+="uaccess", ENV{ID_MM_DEVICE_IGNORE}="1"
+# the same boards in their "send me a program" mode, and debug probes
+SUBSYSTEM=="usb", ATTR{idVendor}=="303a|2341|2a03|2e8a|0483|239a|16c0|1366|0d28", TAG+="uaccess"

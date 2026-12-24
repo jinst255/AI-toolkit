@@ -6,7 +6,7 @@ from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFrame, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QPlainTextEdit,
                                QPushButton, QRadioButton, QVBoxLayout)
 
-from . import own_chrome
+from . import icons, own_chrome
 from .panels.base import Worker
 
 
@@ -33,7 +33,8 @@ class ChromeButton(QPushButton):
 
     def refresh(self) -> None:
         on = self.own.connected
-        self.setText(f"{'🟢' if on else '⚪'} My Chrome: {said(self.own)}")
+        self.setText(f"My Chrome: {said(self.own)}")
+        icons.put(self, "globe", "on" if on else "muted", 14 if self.objectName() == "smallButton" else 16)
         self.setToolTip("Connected: browser jobs can use the Chrome you have open, within the limits you set.\nClick to change them or to disconnect."
                         if on else "Not connected: the kit uses its own empty browser.\nClick to let it use the Chrome you have open, for sites that "
                         "refuse other browsers or where you are signed in.")

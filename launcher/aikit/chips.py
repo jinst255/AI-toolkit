@@ -9,6 +9,7 @@ from pathlib import Path
 from PySide6.QtCore import QPoint, QRect, QSize, Qt, Signal
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QLayout, QToolButton, QWidget
 
+from . import icons
 from .audioview import clock1
 
 ICONS = {"range": "🎵", "video": "🎬", "quote": "📝", "file": "📄", "picture": "🖼", "attach": "📎"}
@@ -137,7 +138,7 @@ class ChipView(QFrame):
         lay.setSpacing(4)
         lab = QLabel(f"{chip.icon()}  {chip.label()}")
         lay.addWidget(lab)
-        x = QToolButton(text="✕")
+        x = icons.put(QToolButton(), "x", "muted", 13)
         x.setObjectName("chipX")
         x.setToolTip("Remove it from the message (Ctrl+Z brings it back).")
         x.clicked.connect(lambda: self.removed.emit(self.chip))

@@ -1,0 +1,203 @@
+#!/usr/bin/env python3
+"""vmtest: try a kernel module (a driver) in a small virtual machine, so that a mistake cannot take this computer down.
+
+    vmtest mydriver.ko                                       load it, unload it, show what the kernel said
+    vmtest mydriver.ko --run 'cat /dev/mydev; lspci -nn'     and run commands while it is loaded
+    vmtest a.ko b.ko --param 'b debug=1' --device edu        several modules, options, an emulated PCI card
+    vmtest --run 'uname -a'                                  just boot
+    vmtest --devices                                         the emulated cards there are (old graphics cards too: ati-vga, cirrus-vga, VGA)
+
+It boots the same kernel version this computer runs (--release for another one that is installed), with the tools of this computer and
+nothing of its disks. Modules the driver depends on come along. Exit code: 0 fine; 1 a module did not load or a command failed; 2 the kernel reported a bug;
+3 no virtual machine. Needs qemu-system-x86_64; much faster with /dev/kvm."""
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+TOOLS = ("bash cat ls dmesg insmod rmmod lsmod modinfo mount umount mkdir lspci lsusb sleep grep head tail uname mknod chmod dd od hexdump stat find sed awk "
+         "wc sort cut tr printf timeout seq xxd readlink basename id kill ps env test stty").split()
+CACHE = Path(os.environ.get("TOOLCHAINS") or Path.home() / ".cache") / "kernels"
+
+
+def sh(*a: str, **k) -> subprocess.CompletedProcess:
+    return subprocess.run(a, capture_output=True, text=True, **k)
+
+
+def stop(text: str, code: int = 3) -> None:
+    print("vmtest:", text)
+    sys.exit(code)
+
+
+def kernel(rel: str) -> Path:
+    """The kernel image of a release: as installed, else (Debian and Ubuntu let only root read it) from the distribution's own package."""
+    for p in (Path(f"/usr/lib/modules/{rel}/vmlinuz"), Path(f"/boot/vmlinuz-{rel}"), CACHE / f"vmlinuz-{rel}"):
+        if os.access(p, os.R_OK):
+            return p
+    if not shutil.which("apt-get"):
+        stop(f"no readable kernel image for {rel}. Give one with --kernel FILE (the distribution's kernel package holds it)")
+    print(f"Getting the kernel {rel} from the distribution (once)…", flush=True)
+    with tempfile.TemporaryDirectory() as t:
+        for d in ("lists/partial", "cache/archives/partial"):
+            Path(t, d).mkdir(parents=True)
+        opt = ["-o", f"Dir::State={t}", "-o", "Dir::State::status=/dev/null", "-o", f"Dir::State::Lists={t}/lists", "-o", f"Dir::Cache={t}/cache",
+               "-o", "APT::Sandbox::User=", "-o", "Acquire::Languages=none", "-o", "Debug::NoLocking=1"]
+        up = sh("apt-get", *opt, "update")
+        for name in (f"linux-image-unsigned-{rel}", f"linux-image-{rel}"):
+            sh("apt-get", *opt, "download", name, cwd=t)
+            for deb in Path(t).glob("linux-image*.deb"):
+                sh("dpkg-deb", "-x", str(deb), f"{t}/x")
+                for img in Path(t, "x").rglob(f"vmlinuz-{rel}"):
+                    CACHE.mkdir(parents=True, exist_ok=True)
+                    shutil.copy(img, CACHE / img.name)
+                    return CACHE / img.name
+        stop(f"could not get the kernel package for {rel} (is Internet allowed?). {up.stderr.strip()[-300:]}")
+
+
+def cpio(files: dict[str, tuple[int, bytes]]) -> bytes:
+    """An initramfs (cpio "newc") from {path: (mode, content)}."""
+    out, n = [], 1
+    for name, (mode, data) in [*files.items(), ("TRAILER!!!", (0, b""))]:
+        raw = name.encode() + b"\0"
+        head = b"070701" + b"".join(b"%08X" % x for x in (n, mode, 0, 0, 1, 0, len(data), 0, 0, 0, 0, len(raw), 0)) + raw
+        out += [head, b"\0" * (-len(head) % 4), data, b"\0" * (-len(data) % 4)]
+        n += 1
+    return b"".join(out)
+
+
+def pack(release: str, mods: list[Path], script: str) -> bytes:
+    files: dict[str, tuple[int, bytes]] = {}
+
+    def folder(p: str) -> None:
+        parts = Path(p).parts
+        for i in range(1, len(parts) + 1):
+            files.setdefault("/".join(parts[:i]), (0o040755, b""))
+
+    def add(dst: str, src: Path | None = None, data: bytes = b"", mode: int = 0o100755) -> None:
+        folder(os.path.dirname(dst) or ".")
+        files[dst] = (mode, src.read_bytes() if src else data)
+
+    libs: set[str] = set()
+    for t in TOOLS:
+        p = shutil.which(t, path=os.environ.get("REAL_TOOLS", "") + ":/usr/sbin:/usr/bin:/sbin:/bin")
+        if t in ("bash", "sh") and os.path.exists("/run/aikit/real/bash"):      # inside the kit's sandbox the shells are stand-ins
+            p = "/run/aikit/real/bash"
+        if not p:
+            continue
+        add(f"bin/{t}", Path(os.path.realpath(p)))
+        libs |= set(re.findall(r"(/\S+\.so\S*)", sh("ldd", os.path.realpath(p)).stdout))
+    for x in libs:
+        add(x.lstrip("/"), Path(os.path.realpath(x)))
+    for ids in ("/usr/share/misc/pci.ids", "/usr/share/hwdata/pci.ids"):
+        if os.path.exists(ids):
+            add(ids.lstrip("/"), Path(os.path.realpath(ids)), mode=0o100644)
+    order = []
+    for m in mods:
+        for dep in filter(None, sh("modinfo", "-F", "depends", str(m)).stdout.strip().split(",")):
+            for ln in sh("modprobe", "-S", release, "--show-depends", dep).stdout.splitlines():
+                if ln.startswith("insmod ") and (f := Path(ln.split()[1])).exists() and f.name not in order:
+                    add(f"mod/{f.name}", f)
+                    order.append(f.name)
+        add(f"mod/{m.name}", m)
+        order.append(m.name)
+    for d in ("proc", "sys", "dev", "tmp", "root", "run"):
+        folder(d)
+    add("sbin/modprobe", data=b"#!/bin/bash\nexit 1\n")
+    add("init", data=script.replace("@MODS@", " ".join(order)).encode())
+    files["bin/sh"] = files["bin/bash"]
+    return cpio(files)
+
+
+INIT = r"""#!/bin/bash
+export PATH=/bin:/sbin HOME=/root TERM=dumb
+mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev 2>/dev/null; mount -t debugfs d /sys/kernel/debug 2>/dev/null
+[ -e /dev/fd ] || { /bin/bash -c 'cd /dev'; }
+echo 7 > /proc/sys/kernel/printk
+echo "@@BOOT $(uname -r)"
+bad=0
+declare -A P
+@PARAMS@
+for m in @MODS@; do
+  n=${m%%.ko*}; echo "@@LOAD $m ${P[$n]}"
+  insmod /mod/$m ${P[$n]} || { echo "@@FAILED to load $m"; bad=1; }
+done
+@RUN@
+echo "@@UNLOAD"
+L="@MODS@"; for m in $(for x in $L; do echo $x; done | sed '1!G;h;$!d'); do n=${m%%.ko*}; n=${n//-/_}; grep -q "^$n " /proc/modules && { rmmod $n || bad=1; }; done
+sleep 0.3
+echo "@@END $bad"
+echo o > /proc/sysrq-trigger; sleep 5
+"""
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("modules", nargs="*", type=Path)
+    ap.add_argument("--run", action="append", default=[], help="shell commands, run in the machine after loading (may be given several times)")
+    ap.add_argument("--param", action="append", default=[], help="'MODULE name=value …'")
+    ap.add_argument("--device", action="append", default=[], help="an emulated device, as qemu names it")
+    ap.add_argument("--release", default=os.uname().release)
+    ap.add_argument("--kernel", type=Path)
+    ap.add_argument("--mem", default="512", help="MB")
+    ap.add_argument("--time", type=int, default=60, help="seconds before it is stopped")
+    ap.add_argument("--append", default="", help="more kernel options")
+    ap.add_argument("--devices", action="store_true")
+    a = ap.parse_args()
+    qemu = shutil.which("qemu-system-x86_64") or shutil.which("qemu-kvm", path="/usr/libexec:" + os.environ["PATH"])
+    if not qemu:
+        stop("qemu-system-x86_64 is not installed. The user can add it: apt install qemu-system-x86 (Debian, Ubuntu), dnf install qemu-system-x86-core "
+             "(Fedora), pacman -S qemu-base (Arch), zypper install qemu-x86 (openSUSE)")
+    if a.devices:
+        print("\n".join(x for x in sh(qemu, "-device", "help").stdout.splitlines() if "bus PCI" in x or "bus usb" in x))
+        return
+    for m in a.modules:
+        if not m.is_file():
+            stop(f"{m} is not there", 1)
+        magic = sh("modinfo", "-F", "vermagic", str(m)).stdout.split()
+        if magic and magic[0] != a.release:
+            stop(f"{m.name} was built for kernel {magic[0]}, not for {a.release}. Build it for this one, or give --release", 1)
+    params = "\n".join(f"P[{p.split()[0].removesuffix('.ko')}]={subprocess.list2cmdline([' '.join(p.split()[1:])])!s}" if " " not in " ".join(p.split()[1:])
+                       else f"P[{p.split()[0].removesuffix('.ko')}]='{' '.join(p.split()[1:])}'" for p in a.param if len(p.split()) > 1)
+    run = "\n".join(f"echo '@@RUN'\n( {c}\n) || bad=1" for c in a.run)
+    img = a.kernel or kernel(a.release)
+    with tempfile.TemporaryDirectory() as t:
+        rd = Path(t, "initrd")
+        rd.write_bytes(pack(a.release, a.modules, INIT.replace("@PARAMS@", params).replace("@RUN@", run)))
+        kvm = os.access("/dev/kvm", os.R_OK | os.W_OK)
+        cmd = [qemu, "-M", "q35", "-m", a.mem, "-smp", "2", "-accel", "kvm" if kvm else "tcg", "-cpu", "host" if kvm else "max", "-nodefaults", "-no-reboot", "-display", "none",
+               "-serial", "stdio", "-kernel", str(img), "-initrd", str(rd), "-append", f"console=ttyS0 panic=-1 oops=panic quiet loglevel=4 {a.append}"]
+        for d in a.device:
+            cmd += ["-device", d]
+        t0 = time.time()
+        limit = a.time if kvm else a.time * 4
+        try:
+            r = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, timeout=limit)
+            out, err, late = r.stdout, r.stderr, False
+        except subprocess.TimeoutExpired as e:
+            out, err, late = e.stdout or b"", e.stderr or b"", True
+    text = re.sub(r"\x1b\[[0-9;?]*[a-zA-Z]|\r", "", out.decode(errors="replace"))
+    show = text[text.find("@@BOOT"):] if "@@BOOT" in text else text[-3000:]
+    show = "\n".join(ln for ln in show.splitlines() if not re.search(r"\]  \? |\] (R(?!IP)[0-9A-Z]{2}|[CDFE]S|CR[0-9]|Code): |RIP: 0033", ln))       # (guesses and registers)
+    print(show.replace("@@", "== ").strip())
+    if "@@BOOT" not in text:
+        stop("the machine did not start. " + err.decode(errors="replace").strip()[-600:])
+    hit = re.search(r"BUG:|Oops|general protection|Kernel panic|WARNING: |KASAN|unable to handle|soft lockup|possible recursive locking", show)
+    print(f"vmtest: {time.time() - t0:.1f} s" + ("" if kvm else ", without KVM (slow)") + ".", end=" ")
+    if hit:
+        where = re.search(r"RIP: 0010:(\S+)", show[hit.start():])
+        print(f"THE KERNEL REPORTED A PROBLEM: {show[hit.start():].splitlines()[0][:200]}" + (f", in {where[1]}" if where else ""))
+        sys.exit(2)
+    if late:
+        print(f"Stopped after {limit} s: something hangs.")
+        sys.exit(2)
+    end = re.search(r"@@END (\d)", text)
+    print("Fine: nothing bad in the kernel log." if end and end[1] == "0" else "A module or a command failed (see above).")
+    sys.exit(0 if end and end[1] == "0" else 1)
+
+
+main()

@@ -94,7 +94,7 @@ class DownloadsDialog(QDialog):
             have, total = item_status(it)
             extra = sum(item_status(self.items[n])[1] - item_status(self.items[n])[0] for n in parts_of(it))
             from PySide6.QtWidgets import QTableWidgetItem
-            name = QTableWidgetItem(it["title"] + ("  · on the USB" if it.get("on_usb") else ""))
+            name = QTableWidgetItem(it["title"])
             name.setToolTip(", ".join(f.get("repo", "") for f in it["files"]))
             self.table.setItem(r, 0, name)
             self.table.setItem(r, 1, QTableWidgetItem(KIND.get(it["kind"], it["kind"])))

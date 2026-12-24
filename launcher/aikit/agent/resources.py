@@ -21,6 +21,7 @@ from ..engines import LlmChoice, slot_dir
 # peak graphics memory / RAM in GB (catalog/measured.json, RTX 2070); speech: Kokoro + Chatterbox loaded
 GPU_NEED = {"comfy": 6.6, "speech": 3.2}
 RAM_NEED = {"comfy": 19.5, "speech": 5.0}
+HELPER_RAM = 12.0          # GB of RAM for each further picture tool on another card (it reads the picture model once more)
 SIDE_MARGIN = 0.4          # GB kept free on a shared card
 MIN_NOVRAM = 1.2           # GB ComfyUI needs on the card with its weights in RAM
 
@@ -46,6 +47,7 @@ class Resources:
         if self.llm_up():
             return
         t0 = time.time()
+        self.rt.stop_helpers()
         for svc in ("comfy", "speech"):            # the chat model's cards must be empty for it to load as measured
             cards, where = self.placed.get(svc, ([], ""))
             if where == "cpu" or (svc == "speech" and self.rt.keys.get("speech") == ()):
@@ -210,8 +212,34 @@ class Resources:
         best = max(gpus, key=lambda g: (g.is_rtx, g.free_gb))
         return [best.index], "auto"
 
+    def helpers(self, jobs: int) -> list[int]:
+        """Several pictures to make: start the picture tool on further free NVIDIA cards too. Gives the ports to use, the main one first."""
+        from .. import PORTS
+        from ..runtime import media_card_ok
+        ports, busy = [PORTS["comfy"]], set(self.choice.gpus) if self.rt.llm.ready() else set()
+        for cards, _ in self.placed.values():
+            busy |= set(cards)
+        main = self.rt.keys.get("comfy") or ((),)
+        if jobs < 2 or not main[0]:                 # (on an AMD card or the processor: one after another)
+            return ports
+        busy |= set(main[0])
+        for g in sorted(hw.gpus(), key=lambda g: (not g.is_rtx, -g.free_gb)):
+            n = len(ports)
+            if n >= min(jobs, 4) or hw.machine().ram_free_gb < HELPER_RAM + 2:
+                break
+            if g.is_amd or g.index in busy or g.free_gb < GPU_NEED["comfy"] or not media_card_ok(g):
+                continue
+            try:
+                self.say(f"Using {g.name} as well…")
+                ports.append(self.rt.start_comfy([g.index], "auto", lambda line: self.say(line), helper=n))
+            except Exception as e:  # noqa: BLE001 - the main one does the work alone then
+                self.say(f"{g.name} could not help ({str(e)[:80]}).")
+                break
+        return ports
+
     def release(self) -> None:
         """The task is over: stop the tools it started (the chat model stays loaded for the chat)."""
+        self.rt.stop_helpers()
         for svc in ("comfy", "speech", "browser", "searxng"):
             if svc in self.started and self.rt.running(svc):
                 self.rt._kill(svc)

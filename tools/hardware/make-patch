@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""make-patch [FILE or FOLDER …] > NAME.patch: what this job changed, against the user's files as they were when it began (the kit kept a copy). It applies with
+patch -p1 in the task folder. Files that only a build made are left out."""
+import difflib
+import os
+import sys
+from pathlib import Path
+
+BUILT = {".o", ".ko", ".mod", ".a", ".so", ".pyc", ".cmd", ".order", ".symvers", ".patch", ".diff", ".d", ".elf", ".bin", ".hex"}
+old = Path(os.environ.get("ORIGINALS") or "")
+ws = Path(os.environ.get("TASK_FOLDER") or ".").resolve()
+if not os.environ.get("ORIGINALS") or not old.is_dir():
+    sys.exit("make-patch: no copy of the first state was kept (the job began without files)")
+only = [(Path.cwd() / a).resolve() for a in sys.argv[1:]]
+
+
+def files(root: Path) -> set[str]:
+    return {str(p.relative_to(root)) for p in root.rglob("*") if p.is_file() and p.suffix.lower() not in BUILT and not p.name.endswith((".mod.c", ".symvers"))
+            and not any(x.startswith(".") for x in p.relative_to(root).parts)}
+
+
+def text(p: Path) -> list[str] | None:
+    try:
+        return p.read_text().splitlines(keepends=True) if p.is_file() else []
+    except (UnicodeDecodeError, OSError):
+        return None
+
+
+n = 0
+before = files(old)
+for f in sorted(before | files(ws)):
+    if only and not any((ws / f) == o or o in (ws / f).parents for o in only):
+        continue
+    if f not in before and not only:            # (new results of the job are no change of the user's files; name them to have them in)
+        continue
+    a, b = text(old / f), text(ws / f)
+    if a is None or b is None or a == b:
+        continue
+    n += 1
+    for line in difflib.unified_diff(a, b, f"a/{f}" if a else "/dev/null", f"b/{f}" if b else "/dev/null"):
+        sys.stdout.write(line if line.endswith("\n") else line + "\n\\ No newline at end of file\n")
+print(f"make-patch: {n} file(s) changed", file=sys.stderr)
+sys.exit(0 if n else 1)

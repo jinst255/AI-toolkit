@@ -48,7 +48,7 @@ def all_skills(state: dict | None = None) -> list[dict]:
                 continue
             seen.add(name)
             out.append({"name": name, "description": head.get("description", body.strip().split("\n")[0][:200]),
-                        "path": f, "builtin": builtin, "on": name not in off})
+                        "path": f, "builtin": builtin, "on": name not in off, "think": head.get("think", "").strip().lower() == "yes"})
     return out
 
 
@@ -67,6 +67,20 @@ def body(s: dict) -> str:
     return text
 
 
+def renames(names: list[str], text: str, most: int = 12) -> str:
+    """The rows of these skills' tables (| old | new |) whose old name stands in this text: the right hint at the moment it is needed."""
+    rows = []
+    for n in names:
+        s = get(n)
+        for old, new in re.findall(r"^\s*\|(.+?)\|(.+)\|\s*$", body(s) if s else "", re.M):
+            found = {w for code in re.findall(r"`([^`]+)`", old) for w in re.findall(r"[A-Za-z_]\w{4,}", code)}
+            # names that only the new side explains ("it was called from_timer before 6.16")
+            found |= {w for code in re.findall(r"(?:was called|until|formerly) `([^`]+)`", new) for w in re.findall(r"[A-Za-z_]\w{4,}", code)}
+            if any(re.search(rf"(?<!\w){re.escape(w)}(?!\w)", text) for w in found):
+                rows.append(f"- {old.strip()} → {new.strip()}")
+    return "\n".join(rows[:most])
+
+
 def listing(state: dict | None = None) -> str:
     """For the system prompt: the switched-on skills, one line each."""
     on = [s for s in all_skills(state) if s["on"]]
@@ -74,6 +88,22 @@ def listing(state: dict | None = None) -> str:
         return ""
     return ("Skills (ready-made know-how; when a job fits one, call use_skill with its name first and follow it):\n"
             + "\n".join(f"- {s['name']}: {s['description']}" for s in on))
+
+
+def question(request: str, state: dict | None = None) -> list[dict]:
+    """Which skill was made for this job? Asked in a few words before the work starts: a model busy with a job rarely looks at the list."""
+    on = [s for s in all_skills(state) if s["on"]]
+    if not on:
+        return []
+    return [{"role": "user", "content": "Skills:\n" + "\n".join(f"- {s['name']}: {s['description']}" for s in on) + "\n- none: no skill is made for this job\n\n"
+             f"Job:\n\"\"\"\n{request.strip()[:3000]}\n\"\"\"\n\nWhich one skill was made for a job like this? A skill on a loosely related subject does not count: "
+             "then it is none. Reply with only its name."}]
+
+
+def answer(reply: str, state: dict | None = None) -> str:
+    """The skill's name in the reply, or ""."""
+    said = reply.strip().strip("`*\"'. ").lower()
+    return next((s["name"] for s in all_skills(state) if s["on"] and s["name"] == said), "")
 
 
 def save(name: str, description: str, instructions: str) -> Path:

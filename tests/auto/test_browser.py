@@ -29,7 +29,7 @@ PG = {
         f"<div style='height:60px'><a href='/t{i}'>Thing number {i} is here</a> <b>${100 - i}</b></div>" for i in range(1, 91)
     )
     + "</main>",
-    "/spec": "<title>Spec</title><main><table><tr><th rowspan=2>Model</th><th colspan=2>Clock</th><th rowspan=2>TDP[i]</th></tr><tr><th>Base</th><th>Boost</th></tr><tr><td>GTX 1080</td><td>1607</td><td>1733</td><td rowspan=2>180</td></tr><tr><td>GTX 1070</td><td>1506</td><td>1683</td></tr></table></main>",
+    "/spec": "<title>Spec</title><main><table><tr><th rowspan=2>Model</th><th colspan=2>Clock</th><th rowspan=2>TDP[i]</th></tr><tr><th>Base</th><th>Boost</th></tr><tr><td>GTX 1070</td><td>1607</td><td>1733</td><td rowspan=2>180</td></tr><tr><td>GTX 1070</td><td>1506</td><td>1683</td></tr></table></main>",
     "/wall": "<title>Hold on</title><body>Verify you are human. Security check</body>",
     "/popup": "<title>Popup</title><main><a href=/p1>The first product</a></main><div id=m style='position:fixed;inset:0;"
     "background:#0008'><div role=dialog style='background:#fff;margin:9em'>Join to see more <button>Join now</button><button "
@@ -215,7 +215,7 @@ try:
     ok("page changed: old numbers not used", "Skipped: the page changed" in last(), last()[:300])
     e = job([[("open_url", {"url": W + "/p1"}), ("open_url", {"url": W + "/spec"}), ("open_url", {"url": W + "/list"})]])
     seen = [str(m["content"]) for m in SEEN[-1] if m["role"] == "tool"]
-    ok("three pages opened in one turn: all three are shown", len(seen) == 3 and "plain page text" in seen[0] and "GTX 1080" in seen[1] and "Product number 8" in seen[2], seen)
+    ok("three pages opened in one turn: all three are shown", len(seen) == 3 and "plain page text" in seen[0] and "GTX 1070" in seen[1] and "Product number 8" in seen[2], seen)
     e = job([[("find_text", {"text": "zz"})]] * 3)
     ok("told off for repeating", "exactly this 3 times" in last(), last()[:300])
     e = job([[("open_url", {"url": W + "/p1"}), ("done", {"answer": "early"})]])

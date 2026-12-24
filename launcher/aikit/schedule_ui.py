@@ -7,7 +7,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
                                QPushButton, QVBoxLayout)
 
-from . import scheduler
+from . import icons, scheduler
 
 
 class ScheduleDialog(QDialog):
@@ -31,7 +31,7 @@ class ScheduleDialog(QDialog):
         self.free.setObjectName("muted")
         lay.addWidget(self.free)
         row = QHBoxLayout()
-        self.nowb = QPushButton("▶ Run now")
+        self.nowb = icons.put(QPushButton("Run now"), "play", "text", 14)
         self.pauseb = QPushButton("Pause")
         self.delb = QPushButton("Cancel job")
         self.clearb = QPushButton("Remove finished")

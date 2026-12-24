@@ -9,7 +9,7 @@ from PySide6.QtGui import QTextCursor
 from PySide6.QtWidgets import (QApplication, QCheckBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit,
                                QPushButton)
 
-from .. import KIT, OUTPUTS, REAL_HOME
+from .. import KIT, OUTPUTS, REAL_HOME, icons
 from .base import Panel, Worker, pick, saved_link, show_link, stamp
 
 PICTURES = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tif", ".tiff")
@@ -36,6 +36,7 @@ class Drop(QFrame):
         self.label = QLabel("Drop a picture, scan, PDF, recording or video here, or")
         self.label.setWordWrap(True)
         self.openb = QPushButton("Open a file…")
+        self.openb.setToolTip("A picture, scan, PDF, recording or video on this computer.")
         self.openb.clicked.connect(panel.choose)
         lay.addWidget(self.label, 1)
         lay.addWidget(self.openb)
@@ -64,7 +65,7 @@ class ReadPanel(Panel):
         self.readb.setToolTip("Pictures and PDFs: the text in them. Recordings and videos: what is said or sung, "
                               "with times (Ctrl+Enter).")
         self.careful = QCheckBox("Careful")
-        self.describeb = QPushButton("👁 Describe")
+        self.describeb = icons.put(QPushButton("Describe"), "eye")
         self.question = QLineEdit()
         self.question.setPlaceholderText("Ask about the picture (optional), e.g. “what breed is the dog?”")
         self.stopb = QPushButton("Stop")
@@ -81,6 +82,8 @@ class ReadPanel(Panel):
         bottom = QHBoxLayout()
         self.copyb = QPushButton("Copy")
         self.saveb = QPushButton("Save as file")
+        self.copyb.setToolTip("Copy all the words.")
+        self.saveb.setToolTip("Save the words as a text file.")
         self.srtb = QPushButton("Save subtitles (.srt)")
         self.srtb.setToolTip("Subtitles with times, next to the video in My files → read (most players load a .srt "
                              "with the same name).")

@@ -258,7 +258,7 @@
    "id": "gemma4-26b",
    "title": "Gemma 4 26B A4B (Google QAT 4-bit)",
    "kind": "llm",
-   "on_usb": true,
+   "on_usb": false,
    "files": [
     {
      "repo": "google/gemma-4-26B-A4B-it-qat-q4_0-gguf",
@@ -334,7 +334,7 @@
    "id": "gemma4-26b-vision",
    "title": "Gemma 4 26B picture reader (llama.cpp)",
    "kind": "llm-part",
-   "on_usb": true,
+   "on_usb": false,
    "files": [
     {
      "repo": "google/gemma-4-26B-A4B-it-qat-q4_0-gguf",

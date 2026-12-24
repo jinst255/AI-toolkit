@@ -12,6 +12,7 @@ from PySide6.QtCore import QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QImage, QImageReader, QPainter
 
 from .. import theme
+from ..widgets import RoundedView
 
 DRAWINGS = (".svg", ".svgz")
 PICTURES = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp") + DRAWINGS
@@ -33,11 +34,10 @@ def took(seconds: float) -> str:
 
 
 def button(href: str, label: str, color: str = "", tip: str = "") -> str:
-    """A small button in the text: a tinted block with bold text (Qt's rich text has no rounded corners or borders,
-    so a tinted span is the closest)."""
+    """A small button in the text (widgets.RoundedView rounds it)."""
     c = theme.C
     return (f"<a href='{html.escape(href, quote=True)}' style='text-decoration:none'" + (f" title='{tip}'" if tip else "") +
-            f"><span style='background-color:{c['chip']};color:{color or c['accent']};font-weight:600;"
+            f"><span style='background-color:{RoundedView.bubble(c['chip'], RoundedView.PILL)};color:{color or c['accent']};font-weight:600;"
             f"font-size:medium'>&nbsp;&nbsp;{label}&nbsp;&nbsp;</span></a>")
 
 
@@ -155,7 +155,7 @@ def chip(href: str, icon: str, name: str) -> str:
     """A file as a small tinted chip."""
     c = theme.C
     return (f"<a href='{href}' style='text-decoration:none;color:{c['text']}'>"
-            f"<span style='background-color:{c['chip']}'>&nbsp;{icon}&nbsp;{html.escape(name)}&nbsp;</span></a>")
+            f"<span style='background-color:{RoundedView.bubble(c['chip'], RoundedView.PILL)}'>&nbsp;{icon}&nbsp;{html.escape(name)}&nbsp;</span></a>")
 
 
 def file_html(ws: Path, rel: str) -> str:
@@ -385,7 +385,7 @@ def steps_html(log: list[dict], ws: Path, last: int | None = None, tid: str = ""
                 f"<span style='color:{c['muted']};font-size:large'>&nbsp;{'▾' if key(x) in opened else '▸'}</span></a>")
 
     def box(text: str) -> str:
-        return (f"<table width='100%' cellspacing='0' cellpadding='8' bgcolor='{c['code']}' style='margin:4px 0 6px 0'>"
+        return (f"<table width='100%' cellspacing='0' cellpadding='9' bgcolor='{RoundedView.bubble(c['code'])}' style='margin:4px 0 6px 0'>"
                 f"<tr><td style='font-size:small;white-space:pre-wrap'>{e(text)}</td></tr></table>")
 
     out = []

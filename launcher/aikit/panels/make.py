@@ -11,7 +11,7 @@ from PySide6.QtGui import QIcon, QPixmap
 from PySide6.QtWidgets import (QDialog, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox,
                                QPlainTextEdit, QProgressBar, QPushButton, QToolButton, QVBoxLayout, QWidget)
 
-from .. import OUTPUTS, REAL_HOME, desk
+from .. import OUTPUTS, REAL_HOME, desk, icons
 from ..audioview import AudioView
 from ..widgets import Splitter
 from .base import Panel, Worker, pick
@@ -65,7 +65,7 @@ class StartPicture(QWidget):
         lay = QHBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(6)
-        self.add = QPushButton("＋ Start from a picture…" if kind == "image" else "＋ Animate a picture…")
+        self.add = icons.put(QPushButton("Start from a picture…" if kind == "image" else "Animate a picture…"), "plus")
         self.add.setToolTip(("Edit an existing picture instead of making a new one: choose it, then describe the "
                              "change." if kind == "image" else "Make the clip move this picture instead of starting "
                              "from nothing (needs “Wan 2.2 14B from a picture” from Downloads).") +
@@ -73,7 +73,7 @@ class StartPicture(QWidget):
         self.thumb = QLabel()
         self.name = QLabel()
         self.name.setObjectName("note")
-        self.clear = QToolButton(text="✕")
+        self.clear = icons.put(QToolButton(), "x", "muted", 14)
         self.clear.setToolTip("Don't start from a picture.")
         self.clear.clicked.connect(lambda: self.set(""))
         for w in (self.add, self.thumb, self.name, self.clear):
@@ -90,7 +90,7 @@ class StartPicture(QWidget):
             self.thumb.setToolTip(self.path)
         for w in (self.thumb, self.name, self.clear):
             w.setVisible(on)
-        self.add.setText(("Change picture…" if on else "＋ Start from a picture…"))
+        self.add.setText(("Change picture…" if on else "Start from a picture…"))
         self.changed.emit()
 
     def text(self) -> str:
@@ -309,7 +309,7 @@ class MediaPanel(Panel):
             elif self.kind == "video" and (thumb := video_thumb(f)):
                 it = QListWidgetItem(QIcon(QPixmap(str(thumb))), "")
             else:
-                it = QListWidgetItem(("🎬 " if self.kind == "video" else "🎵 ") + f.stem.replace("_", " ").strip())
+                it = QListWidgetItem(icons.icon("clapperboard" if self.kind == "video" else "music", icons.tool_color(self.kind)[1]), f.stem.replace("_", " ").strip())
             it.setData(Qt.UserRole, str(f))
             h = hist.get(str(f))
             it.setToolTip((h["prompt"] + f"\n(seed {h['seed']})") if h else f.name)

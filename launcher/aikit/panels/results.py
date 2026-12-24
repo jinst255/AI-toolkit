@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (QApplication, QFileDialog, QFrame, QHBoxLayout, Q
                                QPushButton, QSizePolicy, QStackedWidget, QTabBar, QTextBrowser, QToolButton,
                                QVBoxLayout, QWidget)
 
-from .. import desk
+from .. import desk, icons
 from .. import viewers as V
 from ..audioview import AudioView
 from ..chips import Chip, FlowLayout
@@ -93,7 +93,7 @@ class ResultPane(QFrame):
         self.files_b.setToolTip("Open another file from this conversation (Ctrl+O). Caches and libraries are left "
                                 "out unless you ask for them.")
         self.files_b.clicked.connect(self.pick_file)
-        self.close_b = QToolButton(text="✕")
+        self.close_b = icons.put(QToolButton(), "x", "muted")
         self.close_b.setToolTip("Close the results panel.")
         top.addWidget(self.tabs, 1)
         top.addWidget(self.files_b)
@@ -182,7 +182,7 @@ class ResultPane(QFrame):
         more.addAction("Export as ZIP…", self.export_zip)
         more.addAction("Copy the file's path", lambda: self.path and QApplication.clipboard().setText(str(self.path)))
         self.more_b.setMenu(more)
-        self.fx_b = QToolButton(text="✨ Improve")
+        self.fx_b = icons.put(QToolButton(text="Improve"), "wand-sparkles", "accent")
         self.fx_b.setToolTip("Quick jobs on this file, done by the Agent in this folder (the original stays).")
         self.fx_b.setPopupMode(QToolButton.InstantPopup)
         self.fx_menu = QMenu(self.fx_b)

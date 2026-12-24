@@ -16,6 +16,7 @@ import shutil
 import signal
 import subprocess
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -23,7 +24,7 @@ import urllib.request
 from pathlib import Path
 
 from .. import KIT, PORTS, REAL_HOME, accounts, audio, comfy, peek, research, sums, workflows
-from . import checks, modes, system
+from . import builds, checks, modes, system
 from .store import Task, slug
 
 MAX_RESULT = 6000            # characters of a tool result the model sees (the rest is saved to a file)
@@ -135,7 +136,7 @@ def _specs() -> list[dict]:
             "spaces) by new text. Much faster than writing the whole file again; use it for fixes in code and "
             "documents, also in Word files (.docx: words inside one paragraph; the look stays). The piece must appear exactly once (add lines around it to make it unique), or set "
             "all=true to replace every copy.",
-            {"path": _s("the file in the task folder"), "old": _s("the exact text now in the file"),
+            {"path": _s("the file in the task folder"), "old": _s("the exact text now in the file, as short as possible: usually only the one line that changes"),
              "new": _s("what to put instead"), "all": {"type": "boolean", "description": "replace every copy"}},
             ["path", "old", "new"]),
         _fn("find_in_files", "Search the text files in the task folder (or a folder in it) for words or a regular "
@@ -370,7 +371,9 @@ def _specs() -> list[dict]:
             "share_on_wifi. Only works while the user allows running commands.",
             {"command": _s("bash command"),
              "about": _s("what this does, for the user, in 3 to 8 plain words, past tense, e.g. 'Drew the price charts'"),
-             "timeout": {"type": "integer", "description": "seconds (default 600)"}},
+             "timeout": {"type": "integer", "description": "seconds (default 600, at most 3600: a big build)"},
+             "port": _s("only for a microcontroller board on USB: its serial port, or 'auto' (the command finds it in $BOARD_PORT); the user is "
+                        "asked once")},
             ["command"]),
         _fn("find_projects", "Find something made earlier in another conversation (an app, a story, a video, a report): "
             "its folder, what was asked and what it holds. Use it before saying that something does not exist, and when "
@@ -639,6 +642,45 @@ def _comfy(ctx: Ctx, job: dict) -> Path:
     return Path(box["f"])
 
 
+def _comfy_many(ctx: Ctx, jobs: list[dict]) -> list[Path]:
+    """Make several pictures: at the same time on every free graphics card, else one after another."""
+    ports = ctx.res.helpers(len(jobs))
+    made: list = [None] * len(jobs)
+    todo = list(range(len(jobs)))
+    lock, errors = threading.Lock(), []
+
+    def work(port: int) -> None:
+        comfy.use(port)
+        try:
+            while not errors:
+                with lock:
+                    if not todo:
+                        return
+                    i = todo.pop(0)
+                ctx.say(f"Making picture {i + 1} of {len(jobs)}…" if len(jobs) > 1 else "Making a picture…")
+                try:
+                    made[i] = _comfy(ctx, jobs[i])
+                except Exception as e:  # noqa: BLE001
+                    if port != ports[0] and not isinstance(e, Stopped):       # a helper that fails hands its picture back
+                        with lock:
+                            todo.insert(0, i)
+                        return
+                    errors.append(e)
+        finally:
+            comfy.use(None)
+    others = [threading.Thread(target=work, args=(p,), daemon=True) for p in ports[1:]]
+    for t in others:
+        t.start()
+    work(ports[0])
+    for t in others:
+        t.join()
+    if todo and not errors:                    # given back at the very end
+        work(ports[0])
+    if errors:
+        raise errors[0]
+    return made
+
+
 def _media_log(entry: dict) -> None:
     """Also list the result on the Picture / Video / Music page."""
     try:
@@ -679,10 +721,9 @@ def make_picture(ctx: Ctx, prompt: str, shape: str = "square", count: int = 1, f
     count = max(1, min(4, int(count or 1)))
     mine = _added("image", bool(img))
     files = []
-    for i in range(count):
-        ctx.say(f"Making picture {i + 1} of {count}…" if count > 1 else "Making a picture…")
-        job = dict(mode="image", preset="std", prompt=prompt, image=img, width=w, height=h, seed=None, lyrics="", workflow=mine and mine["id"])
-        src = _comfy(ctx, job)
+    jobs = [dict(mode="image", preset="std", prompt=prompt, image=img, width=w, height=h, seed=None, lyrics="", workflow=mine and mine["id"])
+            for _ in range(count)]
+    for i, (job, src) in enumerate(zip(jobs, _comfy_many(ctx, jobs))):
         _media_log({"file": str(src), "mode": "image", "prompt": prompt, "lyrics": "", "image": img, "preset": "std",
                     "seed": job.get("seed_used"), "task": ctx.task.id})
         files.append(ctx.keep(src, name if count == 1 else (f"{name}-{i + 1}" if name else ""),
@@ -1377,10 +1418,27 @@ def write_file(ctx: Ctx, path: str, content: str, append: bool = False):
         n = _write_notebook(p, content, append)
         ctx.task.add_files([r])
         return f"Wrote the notebook {r}: {n} cells" + (", not run yet." if n else "."), [r]
+    try:
+        before = p.read_text() if p.is_file() and not append and p.stat().st_size < 200_000 else ""
+    except (OSError, UnicodeDecodeError):
+        before = ""
     with p.open("a" if append else "w") as f:
         f.write(content)
     ctx.task.add_files([r])
+    if (n := small_change(before, content)):
+        return (f"Wrote {r}. Only {n} of its {content.count(chr(10)) + 1} lines are different now. Next time use edit_file with just those lines: it takes seconds, not minutes.", [r])
     return f"{'Added' if append else 'Wrote'} {len(content):,} characters to {r} (now {p.stat().st_size:,} bytes).", [r]
+
+
+def small_change(before: str, after: str) -> int:
+    """How many lines differ when a long file was written again for a small change; 0 when that was worth it."""
+    import difflib
+    a, b = before.splitlines(), after.splitlines()
+    if len(a) < 60:
+        return 0
+    same = sum(m.size for m in difflib.SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks()) if len(a) < 4000 and len(b) < 4000 else 0
+    n = max(len(a), len(b)) - same
+    return n if 0 < n < len(b) * 0.25 else 0
 
 
 def _write_notebook(p: Path, content: str, append: bool = False) -> int:
@@ -1487,6 +1545,17 @@ def make_document(ctx: Ctx, file: str, to: str = "pdf"):
     return f"Made {rel}{more}, {dst.stat().st_size:,} bytes.", [rel]
 
 
+NUMBER = {w: i for i, w in enumerate("- one two three four five six seven eight nine ten".split())} | {"single": 1, "a": 1}
+
+
+def pages_wanted(request: str) -> int:
+    """"a one-page resume", "fits on two pages" -> 1, 2 (the most that is named; 0: nothing said)."""
+    n = r"(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|single|a)"
+    got = re.findall(rf"\b{n}[- ](?:a4 |letter )?page(?:r)?\b(?!s)", request, re.I) + \
+        re.findall(rf"\b(?:on|in|into|to|at most|maximum|max|no more than|within) {n} (?:a4 |letter |single )?(?:page|side)s?\b", request, re.I)
+    return max((NUMBER.get(g.lower()) or int(g) for g in got if g.lower() != "a" or len(got) == 1), default=0)
+
+
 def _pdf(ctx: Ctx, p: Path, dst: Path) -> str:
     from . import office
     tmp = ctx.ws / ".checks"
@@ -1501,13 +1570,15 @@ def _pdf(ctx: Ctx, p: Path, dst: Path) -> str:
         page.write_text(words)
     dst.unlink(missing_ok=True)
     r = subprocess.run([str(KIT / "envs/browser/bin/python"), str(KIT / "tools/check/to_pdf.py"), str(page), str(p.parent), str(dst),
-                        "Letter" if re.match(r"(en|es)_(US|CA|MX|PH)", os.environ.get("LC_PAPER") or os.environ.get("LANG") or "") else "A4"],
-                       capture_output=True, text=True, timeout=180)
+                        "Letter" if re.match(r"(en|es)_(US|CA|MX|PH)", os.environ.get("LC_PAPER") or os.environ.get("LANG") or "") else "A4",
+                        str(want := pages_wanted(ctx.task.data.get("request", "")))], capture_output=True, text=True, timeout=180)
     if page != p:
         page.unlink(missing_ok=True)
     if r.returncode or not dst.is_file():
         raise ToolError("the PDF could not be made: " + r.stderr.strip()[-300:])
-    return f": {r.stdout.strip()} page(s)"
+    n, scale = r.stdout.split()[:2]
+    return f": {n} page(s)" + (f", printed at {float(scale):.0%} so that it fits" if float(scale) < 1 else
+                               f" (the request asks for {want}, and even at 65% it does not fit: take out text or make the pictures smaller)" if want and int(n) > want else "")
 
 
 BULKY = {"node_modules", "__pycache__", "site-packages", "venv", "env"}   # installed things, not the work
@@ -1580,7 +1651,84 @@ def _media_in(ws: Path) -> dict[str, int]:
 OWN_PDF = re.compile(r"weasyprint|wkhtmltopdf|pdfkit|nbconvert\b[^|;&]*--to[ =]\W?(web)?pdf|pandoc\b[^|;&]*\.pdf", re.I)
 
 
-def run_command(ctx: Ctx, command: str, timeout: int = 600, about: str = ""):
+def toolchains() -> tuple[Path, dict[str, str]]:
+    """One folder for compilers and package caches that every job shares: a chip's toolchain is gigabytes, and was fetched again for
+    each job. Only the Agent's sandboxed commands use it."""
+    d = KIT / "home" / "toolchains"
+    (d / "bin").mkdir(parents=True, exist_ok=True)
+    return d, {"PLATFORMIO_CORE_DIR": f"{d}/platformio", "PLATFORMIO_SETTING_ENABLE_TELEMETRY": "No", "ARDUINO_DIRECTORIES_DATA": f"{d}/arduino",
+               "ARDUINO_DIRECTORIES_DOWNLOADS": f"{d}/arduino/staging", "IDF_TOOLS_PATH": f"{d}/espressif", "CARGO_HOME": f"{d}/cargo",
+               "RUSTUP_HOME": f"{d}/rustup", "GOPATH": f"{d}/go", "CCACHE_DIR": f"{d}/ccache", "TOOLCHAINS": str(d),
+               # what get-tools installed (tools/hardware): libraries with their headers
+               "PKG_CONFIG_PATH": f"{d}/packages/lib/pkgconfig:{d}/packages/share/pkgconfig", "CMAKE_PREFIX_PATH": f"{d}/packages"}
+
+
+ORIGINALS = ".original"
+
+
+def keep_originals(ws: Path) -> None:
+    """The user's text files as they are before the job starts, for a patch at the end (make-patch). A model saved them too late: after its changes."""
+    dst = ws / ORIGINALS
+    shutil.rmtree(dst, ignore_errors=True)
+    total = 0
+    for p in sorted(ws.rglob("*")):
+        rel = p.relative_to(ws)
+        if any(x.startswith(".") or x in NOISE_DIRS for x in rel.parts) or p.is_symlink() or not p.is_file() or p.stat().st_size > 2_000_000:
+            continue
+        total += p.stat().st_size
+        if total > 60_000_000:                       # (a huge source tree: that has git)
+            shutil.rmtree(dst, ignore_errors=True)
+            return
+        (dst / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(p, dst / rel)
+
+
+def _board(ctx: Ctx, port: str) -> str:
+    """The serial port a command may use; asks the user once per job (in every mode: it writes to a real thing)."""
+    from . import boards
+    try:
+        b = boards.pick(port)
+    except ValueError as e:
+        raise ToolError(str(e)) from None
+    allowed = ctx.task.data.setdefault("boards", [])
+    if b["port"] not in allowed:
+        modes.ask(ctx, "board", boards.text(b), "Use the board on your USB port: put programs on it and read what it says")
+        allowed.append(b["port"])
+    return b["port"]
+
+
+# "pio run | grep error | head": head leaves after its lines, and PlatformIO (and some other build tools) then waits for ever.
+# So for builds these two read on to the end.
+BUILDS = re.compile(r"\b(pio|platformio|idf\.py|arduino-cli|west|make|ninja|cmake|meson|cargo|scons|gradlew?|npm|npx|pip3?)\b[^\n;]*\|\s*(head|grep)\b")
+READ_ON = r"""_on() { [ -p /dev/stdin ] && [ ! -e "${@: -1}" ] && command head -c 300000000 >/dev/null; }
+head() { command head "$@"; local r=$?; _on "$@"; return $r; }
+grep() { command grep "$@"; local r=$?; case " $* " in *" -m"*|*" -q"*) _on "$@";; esac; return $r; }
+"""
+SILENT = 240                 # seconds without output, processor time or data: the command waits for something that never comes
+
+
+def _busy(pid: int) -> int:
+    """A number that grows while a command and the programs it started do anything (processor ticks, data read and written)."""
+    n, todo = 0, [pid]
+    if not os.path.exists(f"/proc/{pid}/task/{pid}/children"):      # (a kernel that cannot tell: never call it silent)
+        return int(time.time() * 100)
+    while todo:
+        i = todo.pop()
+        try:
+            f = Path(f"/proc/{i}/stat").read_text().rpartition(")")[2].split()
+            n += sum(map(int, f[11:15]))
+            for t in os.listdir(f"/proc/{i}/task"):
+                todo += map(int, Path(f"/proc/{i}/task/{t}/children").read_text().split())
+        except (OSError, ValueError, IndexError):
+            continue
+        try:
+            n += sum(int(x.split()[1]) for x in Path(f"/proc/{i}/io").read_text().splitlines()[:2]) // 100_000
+        except (OSError, ValueError, IndexError):
+            pass
+    return n
+
+
+def run_command(ctx: Ctx, command: str, timeout: int = 600, about: str = "", port: str = ""):
     if not ctx.rt.switches.get("commands"):
         raise ToolError("running commands is blocked by the user (the Run commands permission is off). Do this step "
                         "another way, or skip it and say so.")
@@ -1589,9 +1737,18 @@ def run_command(ctx: Ctx, command: str, timeout: int = 600, about: str = ""):
         ctx.own_pdf = True
         raise ToolError("Not run: make_document(file, 'pdf') makes the PDF, is already installed and keeps wide lines and pictures on the page "
                         "(.html, .md, .ipynb with its results, .csv). Use it. Only if you really need this program, run the command again.")
+    devices = [_board(ctx, str(port))] if str(port or "").strip() else []
+    if os.access("/dev/kvm", os.R_OK | os.W_OK):
+        devices.append("/dev/kvm")             # virtual machines at full speed (they still see only the sandbox)
+    chain, chain_env = toolchains()
     pylib = ctx.ws / ".python-packages"        # pip install goes here: kept for the next command of this task
-    env = {"PYTHONUSERBASE": str(pylib), "PIP_USER": "1", "PIP_BREAK_SYSTEM_PACKAGES": "1",
-           "PATH": f"{pylib}/bin:" + os.environ.get("PATH", "/usr/bin:/bin")}
+    who = {f"GIT_{x}_{k}": v for x in ("AUTHOR", "COMMITTER") for k, v in (("NAME", "AI Kit"), ("EMAIL", "ai-kit@localhost"))}      # (git commit wants a name)
+    if (ctx.ws / ORIGINALS).is_dir():
+        who |= {"ORIGINALS": str(ctx.ws / ORIGINALS), "TASK_FOLDER": str(ctx.ws)}           # (tools/hardware/make-patch)
+    env = {**who, "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "init.defaultBranch", "GIT_CONFIG_VALUE_0": "main", "PYTHONUSERBASE": str(pylib), "PIP_USER": "1", "PIP_BREAK_SYSTEM_PACKAGES": "1",
+           "PATH": f"{pylib}/bin:{chain}/bin:{chain}/cargo/bin:{KIT}/tools/hardware:" + os.environ.get("PATH", "/usr/bin:/bin") + f":/usr/sbin:/sbin:{chain}/packages/bin", **chain_env}
+    if devices and port:
+        env["BOARD_PORT"] = devices[0]
     # a home folder it can write to, kept between this task's commands: programs that find none stop (Jupyter), or print a
     # warning that ends up in the user's notebook (matplotlib)
     boxed = ctx.rt.sandboxes.mode == "bwrap"
@@ -1599,8 +1756,9 @@ def run_command(ctx: Ctx, command: str, timeout: int = 600, about: str = ""):
     home.mkdir(parents=True, exist_ok=True)
     env["HOME"] = h = "/tmp/home" if boxed else str(home)
     env.update(XDG_CONFIG_HOME=h + "/.config", XDG_CACHE_HOME=h + "/.cache", XDG_DATA_HOME=h + "/.local/share", XDG_STATE_HOME=h + "/.local/state")
-    spec = Spec("task-command", ["bash", "-c", command], out_ports=[PORTS["proxy"]],
-                rw=[str(ctx.ws)] + [str(f) for f in ctx.folders if f.is_dir()], cwd=str(ctx.ws), gate_shells=True,
+    spec = Spec("task-command", ["bash", "-c", (READ_ON if BUILDS.search(command) else "") + command], out_ports=[PORTS["proxy"]],
+                rw=[str(ctx.ws), str(chain)] + [str(f) for f in ctx.folders if f.is_dir()], cwd=str(ctx.ws), gate_shells=True,
+                devices=devices,
                 env=env, tmp=str(task_tmp(ctx.task)))     # /tmp is kept between this task's commands (a venv there)
     argv, env = ctx.rt.sandboxes.command(spec)
     log = ctx.ws / ".command-output.txt"
@@ -1612,9 +1770,18 @@ def run_command(ctx: Ctx, command: str, timeout: int = 600, about: str = ""):
                                                          stdin=subprocess.DEVNULL, cwd=str(ctx.ws),
                                                          start_new_session=True))
         t0, why = time.time(), ""
+        seen, since, looked = (-99, 0), t0, t0
         while p.poll() is None:
-            if ctx.cancelled or time.time() - t0 > timeout:
-                why = "stopped" if ctx.cancelled else f"timed out after {timeout} s"
+            if time.time() - looked > 5:
+                looked = time.time()
+                now = _busy(p.pid), log.stat().st_size
+                if abs(now[0] - seen[0]) > 30 or now[1] != seen[1] or "sleep" in command or devices[:1] != ["/dev/kvm"] and devices:
+                    seen, since = now, looked
+            silent = time.time() - since > SILENT
+            if ctx.cancelled or silent or time.time() - t0 > timeout:
+                why = ("stopped" if ctx.cancelled else f"timed out after {timeout} s" if not silent else
+                       f"stopped: it did nothing at all for {SILENT // 60} minutes. It was waiting for something that does not come: an answer on the keyboard, "
+                       "a connection, or a program that ended before it. A server must run in the background (… & with its output in a file)")
                 try:
                     os.killpg(p.pid, signal.SIGKILL)
                 except ProcessLookupError:
@@ -1629,17 +1796,22 @@ def run_command(ctx: Ctx, command: str, timeout: int = 600, about: str = ""):
     # the sandbox's own start-up warning is not the command's output
     out = re.sub(r"^\S*inside\.py:\d+: DeprecationWarning:.*\n\s*pid = os\.fork\(\)\n", "", out, flags=re.M)
     if len(out) > MAX_RESULT:
-        out = out[:1500] + f"\n…[{len(out) - 5500:,} characters left out]…\n" + out[-4000:]
+        errors = builds.errors(out)               # (they stand in the middle, which is what gets cut)
+        out = (errors + "\n\nThe output:\n" if errors else "") + out[:1500] + f"\n…[{len(out) - 5500:,} characters left out]…\n" + out[-4000:]
     head = f"exit code {p.returncode}" + (f" ({why})" if why else "")
     # charts and other results a command made are the task's results too: shown with the step
     made = [f for f, t in sorted(_media_in(ctx.ws).items(), key=lambda x: x[1]) if before.get(f) != t]
     if len(made) > 12:                         # (a whole site or a package was unpacked: not results to show)
         made = []
     ctx.task.add_files(made)
+    if re.search(r"(cat|tee)\b[^\n]*<<", command) and command.count("\n") > 60:
+        out += "\n\n[Do not write long files inside a command. write_file makes them, and edit_file changes single lines in seconds.]"
+    if tip := builds.missing(command, out):
+        out += f"\n\n[{tip}]"
     return f"{head}\n{out}".strip(), made
 
 
-NOISE_DIRS = {"__pycache__", ".git", "node_modules", ".venv", "venv", ".mypy_cache", ".pytest_cache", ".ruff_cache",
+NOISE_DIRS = {"__pycache__", ".original", ".git", "node_modules", ".venv", "venv", ".mypy_cache", ".pytest_cache", ".ruff_cache",
               ".cache", ".idea", ".vscode", ".tox", ".checks"}
 NOISE_SUFFIXES = {".pyc", ".pyo"}
 
@@ -1926,6 +2098,8 @@ def edit_file(ctx: Ctx, path: str, old: str, new: str, all: bool = False):  # no
     p = ctx.path(path, write=True)
     if not p.is_file():
         raise ToolError(f"{path} does not exist (write_file makes new files)")
+    if old == new and old:               # (it said "Edited" once: the model took that for a fix, three times in a row)
+        raise ToolError("old and new are the same text, so nothing would change. Think again about what is wrong there, and write the changed text as new")
     if p.suffix.lower() == ".docx":
         from . import office
         n = office.edit_docx(p, old, new, bool(all)) if old else 0
@@ -1958,7 +2132,7 @@ def edit_file(ctx: Ctx, path: str, old: str, new: str, all: bool = False):  # no
             save(text)
             ctx.task.add_files([ctx.rel(p)])
             return f"Edited {ctx.rel(p)} (matched with different spacing).", [ctx.rel(p)]
-        raise ToolError(f"that text is not in {path}. read_file it again and copy the piece exactly")
+        raise ToolError(f"that text is not in {path}." + nearest(text, old))
     if n > 1 and not all:
         raise ToolError(f"that text is in {path} {n} times: add the lines around it so it is unique, or all=true")
     text = text.replace(old, new) if all else text.replace(old, new, 1)
@@ -1967,6 +2141,32 @@ def edit_file(ctx: Ctx, path: str, old: str, new: str, all: bool = False):  # no
     line = text[:text.find(new)].count("\n") + 1 if new and new in text else 0
     return f"Edited {ctx.rel(p)}: {n if all else 1} place(s) changed" + (f", at line {line}." if line else "."), \
         [ctx.rel(p)]
+
+
+def nearest(text: str, old: str) -> str:
+    """What the file really says at the place a failed edit meant. "Copy it exactly" did not help a model that had overlooked one word."""
+    import difflib
+    have, want = text.split("\n"), old.strip("\n").split("\n")
+    if len(have) > 20000 or not old.strip():
+        return " read_file it again and copy the piece exactly"
+    keys = [(i, w.strip()) for i, w in enumerate(want) if len(w.strip()) > 3]
+    if not keys:
+        return " read_file it again and copy the piece exactly"
+    score: dict[int, float] = {}
+    for i, w in keys[:12]:
+        for k, h in enumerate(have):
+            r = 1.0 if h.strip() == w else 0.0
+            if not r and h.strip() and abs(len(h.strip()) - len(w)) < 40:
+                m = difflib.SequenceMatcher(None, h.strip(), w)
+                r = m.ratio() if m.quick_ratio() > 0.6 else 0.0
+            if r > 0.6:
+                score[k - i] = score.get(k - i, 0) + r
+    if not score:
+        return " Nothing in it looks like it. read_file it again"
+    at = max(max(score, key=lambda k: score[k]), 0)
+    real = have[at:at + len(want)]
+    diff = [d for d in difflib.ndiff(want, real) if d[0] in "+-"][:12]
+    return f" The nearest place is line {at + 1}. Lines with - are yours, with + are really there:\n" + "\n".join(diff) + "\nUse the lines that are really there; one line is enough"
 
 
 def find_in_files(ctx: Ctx, pattern: str, path: str = "", regex: bool = False):

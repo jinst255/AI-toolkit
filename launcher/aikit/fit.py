@@ -8,6 +8,7 @@ this PC's own numbers to home/measured.json; they come first.
 """
 from __future__ import annotations
 
+import itertools
 import json
 from dataclasses import dataclass
 
@@ -112,7 +113,7 @@ def engines_allowed(v: dict, gpus: list[int], machine: Machine) -> list[str]:
     cards = [g for g in machine.gpus if g.index in gpus]
     out = []
     for e in v["engines"]:
-        if e == "strata" and (not cards or any(not g.is_rtx for g in cards)):
+        if e == "strata" and (not cards or any(not g.is_rtx for g in cards) or not machine.avx2):
             continue
         out.append(e)
     return out
@@ -126,6 +127,9 @@ def llm_fit(model: dict, variant: dict, context: int, gpus: list[int], machine: 
         return Fit("no", "Strata needs NVIDIA cards",
                    "Strata runs on NVIDIA cards only. On the AMD card the kit uses llama.cpp (through Vulkan): pick "
                    "a GGUF size, or llama.cpp under Advanced.")
+    if engine == "strata" and not machine.avx2:
+        return Fit("no", "Strata needs a newer processor",
+                   "Strata's engine uses processor instructions (AVX2) this one does not have. Pick a GGUF size: llama.cpp runs on any processor.")
     gtx = engine == "strata" and cards and any(not g.is_rtx for g in cards)
     r = _llm_fit(model, variant, context, gpus, machine, engine, ram_ok, allow_gtx=bool(gtx))
     if gtx and r.level != "no":
@@ -270,6 +274,40 @@ def recommend(model: dict, context: int, gpus: list[int], machine: Machine, have
         return max(much_faster, key=lambda c: c[2].est_tps or 0) if much_faster else best
     allc = ranked(model, context, gpus, machine, ram_ok)
     return pick(allc), pick([c for c in allc if have(c[0])])
+
+
+MEDIA_CARD_GB = 7.4        # a card with this much makes pictures, songs and video by itself (measured: 6.6 GB at most)
+SHARE_SPEED = 0.7          # the chat model may lose this much of its speed when that leaves a card free for everything else
+FAST_ENOUGH = 25.0         # ...or more, when it stays at least this fast (faster than one reads)
+
+
+def share(model: dict, context: int, machine: Machine, media_ok=lambda g: True) -> tuple[list[int], list[int]]:
+    """How to divide several graphics cards: (the chat model's, the ones for pictures, video, music and voices). The chat model gets the cards it needs to
+    be good and fast; if one can stay free without hurting it much, pictures and songs run beside it and nothing is loaded and unloaded in turn.
+    Nothing to divide with one card: both use it."""
+    every = [g.index for g in machine.gpus]
+    media = lambda left: [g.index for g in sorted((g for g in machine.gpus if g.index in left and media_ok(g)),  # noqa: E731
+                                                   key=lambda g: (not g.is_rtx, -g.total_gb, g.index))]
+    if len(every) < 2:
+        return every, media(every)
+    tries = []
+    for n in range(1, len(every) + 1):
+        for cards in itertools.combinations(every, n):
+            best, _ = recommend(model, context, list(cards), machine, lambda v: False)
+            if best and best[2].est_tps:
+                left = [g for g in machine.gpus if g.index not in cards and media_ok(g) and g.total_gb >= MEDIA_CARD_GB]
+                tries.append((list(cards), quality(best[0]), best[2].est_tps, left))
+    if not tries:
+        return every, media(every)
+    good = [t for t in tries if t[2] >= GOOD_TPS] or tries
+    top = max(t[1] for t in good)
+    good = [t for t in good if t[1] >= top - NEAR_QUALITY]
+    fastest = max(t[2] for t in good)
+    able = [t for t in good if t[2] >= min(SHARE_SPEED * fastest, FAST_ENOUGH)]
+    # a free card first (a fast one before a slow one); then the faster chat, then fewer cards
+    best = max(able, key=lambda t: (bool(t[3]), t[2] >= SHARE_SPEED * fastest, any(g.is_rtx for g in t[3]), round(t[2], 1), -len(t[0])))
+    left = [i for i in every if i not in best[0]]
+    return best[0], media(left) or media(every)
 
 
 def media_gb(mode_id: str, preset_id: str) -> dict | None:

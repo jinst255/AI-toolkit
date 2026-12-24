@@ -18,11 +18,11 @@ def card(i, name, gb, cc, bw, vendor="nvidia"):
     return Gpu(i, name, gb, gb - 0.4, 0.4, 0, cc, 40, bw, vendor)
 
 
-A3060, B3060 = card(0, "NVIDIA GeForce RTX 3060 Ti", 8, (8, 6), 448), card(1, "NVIDIA GeForce RTX 3060 Ti", 8, (8, 6), 448)
-G1080 = card(2, "NVIDIA GeForce GTX 1080", 8, (6, 1), 320)
+CARD_A, CARD_B = card(0, "NVIDIA GeForce RTX 4060", 8, (8, 9), 272), card(1, "NVIDIA GeForce RTX 4060", 8, (8, 9), 272)
+CARD_C = card(2, "NVIDIA GeForce GTX 1070", 8, (6, 1), 256)
 PCS = {
-    "three cards": Machine([A3060, B3060, G1080], 64, 60, "i7", 8, 0, 8.0),
-    "GTX only": Machine([card(0, "NVIDIA GeForce GTX 1080", 8, (6, 1), 320)], 32, 28, "i5", 4, 0, 9.0),
+    "three cards": Machine([CARD_A, CARD_B, CARD_C], 64, 60, "i7", 8, 0, 14.0),
+    "GTX only": Machine([card(0, "NVIDIA GeForce GTX 1070", 8, (6, 1), 256)], 32, 28, "i5", 4, 0, 9.0),
     "AMD": Machine([card(0, "AMD Radeon RX 580", 8, (0, 0), 0, "amd")], 16, 13, "r5", 12, 0, 18.0),
     "no card 16 GB": Machine([], 16, 12, "i5", 4, 0, 12.0),
     "no card 8 GB": Machine([], 8, 5.5, "i3", 4, 0, 9.0),
@@ -74,7 +74,7 @@ for name, m in PCS.items():
         ok(f"{name}: no video, with the reason", any(t.id == "video.clip" and t.skip for t in b.tests) or m.gpus and m.gpus[0].is_amd)
     if name == "three cards":
         ok("three cards: other cards are tried by themselves", sum(i.startswith("models.pictures.") for i in ids) == 2)
-        ok("three cards: the main model is also tried on single cards", any("RTX 3060 Ti (0)" in t.title for t in b.tests if t.group == "models"))
+        ok("three cards: the main model is also tried on single cards", any("RTX 4060 (0)" in t.title for t in b.tests if t.group == "models"))
         ok("three cards: Strata is not planned on the GTX", all(not (c[2] == "strata" and 2 in c[3]) for c in b.found))
 ok("nothing downloaded: every feature says so", all(t.skip for t in make(PCS["GTX only"], have=lambda v: False, got=lambda d: False).tests
                                                     if t.group in ("chat", "agent", "pictures", "music", "video", "listen")))
@@ -115,7 +115,7 @@ text = " ".join(a["text"] for a in rep["advice"])
 ok("advice: heat, slot, slow drive, RAM", all(w in text for w in ("91 °C", "only 1 PCIe lane", "slow hard disk")))
 ok("advice: use these settings on the two RTX cards", any((a["action"] or {}).get("kind") == "chat" and a["action"]["gpus"] == [0, 1]
                                                           for a in rep["advice"]))
-ok("advice: the free card makes pictures", "GTX 1080 stays free" in text)
+ok("advice: the free card makes pictures", "GTX 1070 stays free" in text)
 ok("problems come first", rep["advice"][0]["level"] == "warn")
 md = bench.as_text(rep)
 ok("the report names no person or folder", "/home/" not in md.replace(str(SCRATCH), "") and "Did not work" in md)

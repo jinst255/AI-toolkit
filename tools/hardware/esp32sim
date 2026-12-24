@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""esp32sim: run ESP32 firmware on this computer, without a board, and show what it writes to its serial port.
+
+    esp32sim PROJECT                a PlatformIO project that was built (pio run): takes its newest build
+    esp32sim build/merged.bin       or a whole flash image (esptool merge_bin)
+    esp32sim PROJECT --time 30 --expect 'sensor missing' --type 'help\\n'
+
+It is Espressif's own emulator (QEMU), fetched once (about 15 MB; needs Internet that time). It has the processor, memory, flash, timers and serial port of an ESP32,
+ESP32-S3 or ESP32-C3, and a wired network card. It has no sensors (I2C and SPI answer nothing: a good test of what happens when one is missing) and NO RADIO: a program that starts WiFi or Bluetooth stops there.
+Build a variant without it: in platformio.ini  [env:emulator]  extends = env:esp32dev  build_flags = -D EMULATOR   and in the code  #ifndef EMULATOR … #endif  around the
+WiFi start; then  esp32sim PROJECT --env emulator.  Exit code: 0 fine (and --expect was seen); 1 it was not seen; 2 the program crashed or restarts all the time;
+3 it could not be started, or it needs the radio."""
+import argparse
+import hashlib
+import os
+import re
+import subprocess
+import sys
+import tarfile
+import time
+import urllib.request
+from pathlib import Path
+
+HOME = Path(os.environ.get("TOOLCHAINS") or Path.home() / ".cache") / "esp-qemu"
+URL = "https://github.com/espressif/qemu/releases/download/esp-develop-9.2.2-20261109/qemu-{}-softmmu-esp_develop_9.2.2_20261109-x86_64-linux-gnu.tar.xz"
+SUM = {"xtensa": "fbc3bffa9fa71192847969a627a584aabe2e86d85bed4902a096ff06c2b8a815", "riscv32": "afa59465495295b8aa4f804768983fa30b0bbf33d0f68a047f9caa436b9164c0"}
+
+
+def stop(text: str, code: int = 3) -> None:
+    print("esp32sim:", text)
+    sys.exit(code)
+
+
+def emulator(arch: str) -> Path:
+    exe = HOME / arch / "qemu" / "bin" / f"qemu-system-{arch}"
+    if exe.exists():
+        return exe
+    print("Getting Espressif's emulator (once)…", flush=True)
+    HOME.mkdir(parents=True, exist_ok=True)
+    f = HOME / f"{arch}.tar.xz"
+    try:
+        with urllib.request.urlopen(URL.format(arch), timeout=60) as r:
+            data = r.read()
+    except OSError as e:
+        stop(f"could not get it ({e}). Is Internet allowed?")
+    if hashlib.sha256(data).hexdigest() != SUM[arch]:
+        stop("the download is damaged (checksum)")
+    f.write_bytes(data)
+    with tarfile.open(f) as t:
+        t.extractall(HOME / arch, filter="data")
+    f.unlink()
+    return exe
+
+
+def image(project: Path, out: Path, env: str = "*") -> str:
+    """The flash as it would be on the chip, from PlatformIO's build. Returns the chip."""
+    builds = sorted(project.glob(f".pio/build/{env}/firmware.bin"), key=lambda p: p.stat().st_mtime)
+    if not builds:
+        stop(f"no firmware.bin in {project}/.pio/build/{env}: build it first (pio run{'' if env == '*' else ' -e ' + env})")
+    d = builds[-1].parent
+    app = builds[-1].read_bytes()
+    chip = {0: "esp32", 5: "esp32c3", 9: "esp32s3"}.get(int.from_bytes(app[12:14], "little"))
+    if not chip:
+        stop("only ESP32, ESP32-S3 and ESP32-C3 can be emulated. Test the logic on this computer instead (pio test -e native)")
+    parts = [(0x1000 if chip == "esp32" else 0, d / "bootloader.bin"), (0x8000, d / "partitions.bin"), (0x10000, builds[-1])]
+    core = Path(os.environ.get("PLATFORMIO_CORE_DIR") or Path.home() / ".platformio")
+    for boot in core.glob("packages/framework-arduinoespressif32*/tools/partitions/boot_app0.bin"):
+        parts.append((0xE000, boot))
+        break
+    flash = bytearray(b"\xff" * (4 << 20))
+    if 0x10000 + len(app) > len(flash):
+        flash = bytearray(b"\xff" * (16 << 20))
+    for at, f in parts:
+        if not f.exists():
+            stop(f"{f} is missing: build it again (pio run -t clean; pio run)")
+        flash[at:at + f.stat().st_size] = f.read_bytes()
+    out.write_bytes(flash)
+    print(f"{chip}, {d.name}, {len(app) // 1024} KB", flush=True)
+    return chip
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("what", type=Path)
+    ap.add_argument("--chip", choices=["esp32", "esp32s3", "esp32c3"], default="esp32", help="for a flash image")
+    ap.add_argument("--env", default="*", help="which of the project's builds (default: the newest)")
+    ap.add_argument("--time", type=float, default=15)
+    ap.add_argument("--expect", action="append", default=[], help="text (a regular expression) that must appear; stops when all did")
+    ap.add_argument("--type", default="", help="sent to its serial port after it started")
+    a = ap.parse_args()
+    work = HOME / "run"
+    work.mkdir(parents=True, exist_ok=True)
+    flash = work / f"flash-{os.getpid()}.bin"
+    try:
+        if a.what.is_dir():
+            chip = image(a.what, flash, a.env)
+        elif a.what.is_file():
+            data, chip = a.what.read_bytes(), a.chip
+            size = next(s << 20 for s in (4, 8, 16) if len(data) <= s << 20)
+            flash.write_bytes(data + b"\xff" * (size - len(data)))
+        else:
+            stop(f"{a.what} is not there")
+        exe = emulator("riscv32" if chip == "esp32c3" else "xtensa")
+        p = subprocess.Popen([str(exe), "-nographic", "-machine", chip, "-snapshot", "-drive", f"file={flash},if=mtd,format=raw", "-nic", "user,model=open_eth",
+                              "-monitor", "none", "-serial", "stdio"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        os.set_blocking(p.stdout.fileno(), False)
+        got, t0, sent = b"", time.time(), not a.type
+        while time.time() - t0 < a.time and p.poll() is None:
+            got += p.stdout.read() or b""
+            text = got.decode(errors="replace")
+            if not sent and time.time() - t0 > min(5, a.time / 3):
+                p.stdin.write(a.type.encode().decode("unicode_escape").encode())
+                p.stdin.flush()
+                sent = True
+            if a.expect and all(re.search(x, text) for x in a.expect) and sent:
+                break
+            if len(re.findall(r"rst:0x", text)) > 4:
+                break
+            time.sleep(0.1)
+        p.kill()
+        got += p.stdout.read() or b""
+        text = re.sub(r"\x1b\[[0-9;]*m|\r", "", got.decode(errors="replace"))
+    finally:
+        flash.unlink(missing_ok=True)
+    if not text.strip() or "rst:0x" not in text and "ESP-ROM" not in text and "boot" not in text:
+        stop("the emulator gave no output. " + text.strip()[-500:])
+    lines = text.strip().splitlines()
+    start = next((i for i, x in enumerate(lines) if x.startswith("entry 0x")), -1) + 1
+    lines = lines[start:]
+    print("\n".join(lines if len(lines) <= 120 else [*lines[:70], f"… {len(lines) - 110} lines …", *lines[-40:]]))
+    crash = re.search(r"Guru Meditation.*|abort\(\) was called.*|assert failed.*|Stack smashing.*|Backtrace:.*", text)
+    if crash and re.search(r"phy_init|esp_phy|esp_wifi|wifi_init|btdm|bt_controller|coex_", text):
+        stop("the program started WiFi or Bluetooth, and the emulator has no radio. THIS IS NOT A FAULT OF THE PROGRAM; what came before it is real. To test the rest, build "
+             "it without the radio: [env:emulator] in platformio.ini with build_flags = -D EMULATOR, #ifndef EMULATOR around the WiFi start, then: esp32sim PROJECT --env emulator")
+    if crash or len(re.findall(r"rst:0x", text)) > 3:
+        stop(f"THE PROGRAM CRASHED: {crash[0][:200] if crash else 'it restarts again and again'}", 2)
+    miss = [x for x in a.expect if not re.search(x, text)]
+    if miss:
+        stop(f"ran {time.time() - t0:.0f} s, but this never appeared: {'; '.join(miss)}", 1)
+    print(f"esp32sim: ran {time.time() - t0:.0f} s without a crash" + (", and showed what was expected." if a.expect else "."))
+
+
+main()

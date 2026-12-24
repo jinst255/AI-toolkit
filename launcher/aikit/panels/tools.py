@@ -13,12 +13,13 @@ import urllib.request
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QTextCursor
 from PySide6.QtWidgets import (QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMenu, QMessageBox, QPlainTextEdit, QPushButton,
-                               QTextBrowser, QToolButton)
+                               QToolButton)
 
-from .. import KIT, OUTPUTS, PORTS, REAL_HOME, accounts, desk, peek
+from .. import KIT, OUTPUTS, PORTS, REAL_HOME, accounts, desk, icons, peek
 from ..mode_ui import AgentModeButton, now as mode_now
 from ..chrome_ui import ChromeButton
 from ..sandbox import HIDDEN, NO_CHECKS
+from ..widgets import RoundedView
 from .base import Panel, Worker, pick
 
 
@@ -30,6 +31,7 @@ class CodePanel(Panel):
         self.folder.setToolTip("OpenCode can read and change files only inside this folder.")
         self.folder.returnPressed.connect(self.launch)
         pick = QPushButton("Choose folder…")
+        pick.setToolTip("The project to work on. OpenCode can read and change this folder only.")
         pick.clicked.connect(self.choose)
         self.recent = QToolButton(text="Recent")
         self.recent.setToolTip("Project folders you opened before.")
@@ -129,8 +131,8 @@ class WindowButton(QToolButton):
         m = QMenu(self)
         m.setToolTipsVisible(True)
         self.setMenu(m)
-        self.show_a = m.addAction("👁 Show the browser window", lambda: switches.set(HIDDEN, False))
-        self.hide_a = m.addAction("🙈 Work hidden (headless)", lambda: switches.set(HIDDEN, True))
+        self.show_a = m.addAction("Show the browser window", lambda: switches.set(HIDDEN, False))
+        self.hide_a = m.addAction("Work hidden (headless)", lambda: switches.set(HIDDEN, True))
         for a in (self.show_a, self.hide_a):
             a.setCheckable(True)
         self.hide_a.setToolTip("No window. Some sites refuse a hidden browser: for those the window appears until the job is done.")
@@ -146,7 +148,8 @@ class WindowButton(QToolButton):
 
     def refresh(self) -> None:
         hidden = self.switches.get(HIDDEN)
-        self.setText("🙈 Hidden" if hidden else "👁 Window")
+        self.setText("Hidden" if hidden else "Window")
+        icons.put(self, "eye-off" if hidden else "eye")
         self.setToolTip(("The browser works without a window." if hidden else "The browser works in a window you can watch.") +
                         "\nClick to change it, also in the middle of a job.")
         self.show_a.setChecked(not hidden)
@@ -160,7 +163,7 @@ class BrowserPanel(Panel):
 
     def __init__(self, win, mode: dict) -> None:
         super().__init__(win, mode)
-        self.view = QTextBrowser()
+        self.view = RoundedView()
         self.view.setOpenExternalLinks(True)
         self.view.setObjectName("chatView")
         self.input = QPlainTextEdit()
@@ -169,20 +172,21 @@ class BrowserPanel(Panel):
         self.input.setPlaceholderText("What should it do on the web? e.g. \"Find the 3 cheapest working 16 GB "
                                       "graphics cards on ebay.com and give me their prices and links\" · Enter sends")
         self.input.installEventFilter(self)
-        self.send = QPushButton("Send")
+        self.send = icons.put(QPushButton("Send"), "arrow-up", "#ffffff")
+        self.send.setToolTip("Give it the job (Enter). Shift+Enter makes a new line.")
         self.send.setProperty("primary", True)
-        self.stopb = QPushButton("Stop")
+        self.stopb = icons.put(QPushButton("Stop"), "square", "danger", 14)
         self.stopb.setToolTip("Stop what it is doing (Esc). The conversation and its browser stay.")
-        self.newb = QPushButton("＋ New chat")
+        self.newb = icons.put(QPushButton("New chat"), "plus")
         self.newb.setToolTip("Forget this conversation (its browser window stays open).")
         self.signed_in = self.mouse_only = False
         self.files: list[Path] = []
-        self.accounts_b = QToolButton(text="🔑 Sign-ins")
+        self.accounts_b = icons.put(QToolButton(text="Sign-ins"), "key-round")
         self.accounts_b.setPopupMode(QToolButton.InstantPopup)
         self.accounts_b.setMenu(QMenu(self.accounts_b))
         self.accounts_b.menu().setToolTipsVisible(True)
         self.accounts_b.menu().aboutToShow.connect(self.fill_accounts)
-        self.files_b = QToolButton(text="📎 Files")
+        self.files_b = icons.put(QToolButton(text="Files"), "paperclip")
         self.files_b.setPopupMode(QToolButton.InstantPopup)
         self.files_b.setMenu(QMenu(self.files_b))
         self.files_b.setToolTip("Files it may attach to a page, such as a resume for an application form. It asks before "
@@ -221,11 +225,11 @@ class BrowserPanel(Panel):
     def show_kind(self) -> None:
         """What the next job uses, always in sight: the browser with the sign-ins, and the files."""
         names = accounts.sites()
-        self.accounts_b.setText("🔑 Signed in: on" if self.signed_in else "🔑 Sign-ins")
+        self.accounts_b.setText("Signed in: on" if self.signed_in else "Sign-ins")
         self.accounts_b.setToolTip(
             "On: it works in the browser with your sign-ins, and opens only " + ", ".join(names) + "." if self.signed_in else
             "Off: it works in an empty browser. Turn this on for jobs behind your own login (course pages, a job site).")
-        self.files_b.setText(f"📎 Files ({len(self.files)})" if self.files else "📎 Files")
+        self.files_b.setText(f"Files ({len(self.files)})" if self.files else "Files")
 
     def fill_accounts(self) -> None:
         m = self.accounts_b.menu()
@@ -360,7 +364,7 @@ class BrowserPanel(Panel):
             k, t = ev["kind"], ev["text"]
             if k == "user":
                 parts.append(f"<table width='100%' cellspacing='0' cellpadding='0' style='margin:4px 0 10px 0'><tr>"
-                             f"<td width='18%'></td><td><table width='100%' cellpadding='10' bgcolor='{c['user']}'>"
+                             f"<td width='18%'></td><td><table width='100%' cellspacing='0' cellpadding='11' bgcolor='{RoundedView.bubble(c['user'])}'>"
                              f"<tr><td>{e(t)}</td></tr></table></td></tr></table>")
             elif k == "step":
                 parts.append(f"<p style='color:{c['muted']};font-family:monospace;font-size:small;margin:1px 0'>"

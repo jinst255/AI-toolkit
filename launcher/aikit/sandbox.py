@@ -234,6 +234,7 @@ class Spec:
     cwd: str | None = None
     gate_shells: bool = True       # obey "Can't run commands"
     own_ports: list[int] = field(default_factory=list)   # ports used only inside the tool (Landlock must allow them)
+    devices: list[str] = field(default_factory=list)     # e.g. a board's serial port, /dev/kvm
     tmp: str | None = None         # a folder that is /tmp inside (kept between commands); None: an empty /tmp each time
 
 
@@ -338,6 +339,8 @@ class Sandboxes:
             for dev in glob.glob("/dev/nvidia*") + ["/dev/dri"]:
                 if os.path.exists(dev):
                     a += ["--dev-bind", dev, dev]
+        for dev in spec.devices:
+            a += ["--dev-bind-try", dev, dev]
         if spec.display:
             a += ["--ro-bind-try", "/tmp/.X11-unix", "/tmp/.X11-unix"]
             if env.get("XAUTHORITY"):

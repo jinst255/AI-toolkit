@@ -31,13 +31,13 @@ from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox,
                                QProgressBar, QPushButton, QScrollArea, QStackedWidget, QTextEdit,
                                QToolButton, QVBoxLayout, QWidget)
 
-from . import KIT, OUTPUTS, desk, fit, hw, theme, vkmedia
+from . import KIT, OUTPUTS, desk, fit, hw, icons, theme, vkmedia
 from .downloads import files_for, load_catalog
 from .engines import LiveNumbers, LlmChoice, vision_file
 from . import workflows
 from .mode_ui import now as mode_now
 from .panels import PANELS, Worker
-from .runtime import Runtime
+from .runtime import Runtime, sweep_tmp
 from .tips import Tour, should_show
 from .widgets import Badge, Elided, ModeButton, Splitter, Switch
 
@@ -206,7 +206,7 @@ class Main(QMainWindow):
         self.winId()
         self.windowHandle().installEventFilter(self)
         if should_show():
-            QTimer.singleShot(600, self.show_tips)
+            QTimer.singleShot(600, self.first_start)
 
     # ------------------------------------------------------------------ layout
     def _build(self) -> None:
@@ -220,7 +220,8 @@ class Main(QMainWindow):
         top = QHBoxLayout(self.header)
         top.setContentsMargins(4, 0, 4, 0)
         top.setSpacing(6)
-        self.side_btn = QToolButton(text="☰")
+        self.side_btn = icons.put(QToolButton(), "panel-left", "muted", 18)
+        self.side_btn.setAccessibleName("Side bar")
         self.side_btn.setToolTip("Hide or show the side bar (Ctrl+B).")
         self.side_btn.clicked.connect(self.toggle_sidebar)
         logo = QLabel()
@@ -231,17 +232,17 @@ class Main(QMainWindow):
         top.addWidget(logo)
         top.addWidget(title)
         top.addStretch(1)
-        self.dl_btn = QPushButton("Downloads")
+        self.dl_btn = icons.put(QPushButton("Downloads"), "download", "muted")
         self.dl_btn.setToolTip("Get more models, see their sizes and the free space.")
         self.dl_btn.clicked.connect(self.open_downloads)
-        self.files_btn = QPushButton("My files")
+        self.files_btn = icons.put(QPushButton("My files"), "folder-open", "muted")
         self.files_btn.setToolTip("Open the folder with everything you made: pictures, videos, songs, speech, "
                                   "saved chats, research and the Agent's tasks.")
         self.files_btn.clicked.connect(lambda: (OUTPUTS.mkdir(exist_ok=True), desk.open_path(OUTPUTS)))
-        self.help_btn = QPushButton("Help")
+        self.help_btn = icons.put(QPushButton("Help"), "circle-help", "muted")
         self.help_btn.setToolTip("trust me bro; it gonna work")
         self.help_btn.clicked.connect(self.show_help)
-        self.feedback_btn = QPushButton("Feedback")
+        self.feedback_btn = icons.put(QPushButton("Feedback"), "message-square-plus", "muted")
         self.feedback_btn.setToolTip("Report a problem, suggest an idea or say what was confusing (it becomes an "
                                      "issue on the kit's GitHub page; you see it all before it is sent).")
         self.feedback_btn.clicked.connect(self.show_feedback)
@@ -249,7 +250,7 @@ class Main(QMainWindow):
         self.dark_sw.setToolTip("Switch between the dark and the light look.")
         self.dark_sw.set_now(theme.C["dark"])
         self.dark_sw.toggled.connect(self.set_dark)
-        self.update_btn = QPushButton("Updates")
+        self.update_btn = icons.put(QPushButton("Updates"), "refresh-cw", "muted")
         self.update_btn.clicked.connect(self.show_updates)
         self.show_update_button(False)
         for w in (self.dl_btn, self.files_btn, self.help_btn, self.feedback_btn, self.update_btn):
@@ -258,7 +259,7 @@ class Main(QMainWindow):
         top.addWidget(self.dark_sw)
         outer.addWidget(self.header)
 
-        self.body = Splitter(Qt.Horizontal, self.state, "body", default=[236, None], grow=1)
+        self.body = Splitter(Qt.Horizontal, self.state, "body", default=[252, None], grow=1)
         self.body.add(self._sidebar(), self._main_area())
         self.body.setCollapsible(0, True)    # the side bar can be dragged (or ☰) out of the way
         outer.addWidget(self.body, 1)
@@ -277,7 +278,7 @@ class Main(QMainWindow):
         self.mode_buttons: dict[str, ModeButton] = {}
         for m in self.cat["modes"]:
             if m["id"] == "code":
-                ml.addSpacing(12)
+                ml.addSpacing(4)
                 sec = QLabel("SINGLE TOOLS")
                 sec.setObjectName("section")
                 sec.setToolTip("Each tool on its own page, to use it yourself. Results the Agent made can be "
@@ -300,18 +301,18 @@ class Main(QMainWindow):
             if m["id"] == "chat":                 # the Agent's tools, right under it
                 self.agent_tools = AgentTools(self.state, self.runtime.switches, self.runtime.own)
                 ml.addWidget(self.agent_tools)
-        ml.addSpacing(14)
+        ml.addSpacing(4)
         sec = QLabel("PERFORMANCE")
         sec.setObjectName("section")
         sec.setToolTip("How fast the model writes and how busy the graphics cards, RAM and CPU are. Click a VRAM or "
                        "RAM bar for what is using it.")
-        self.bench_btn = QPushButton("Benchmark")
+        self.bench_btn = icons.put(QPushButton("Benchmark"), "gauge", "text", 13)
         self.bench_btn.setObjectName("smallButton")
         self.bench_btn.setToolTip("Benchmark this PC: tries every feature for real, times it, checks the results, and says what this "
                                   "PC is good at and which settings suit it best. Quick: a few minutes.")
         self.bench_btn.clicked.connect(self.show_benchmark)
         row = QHBoxLayout()
-        row.setContentsMargins(0, 0, 8, 0)
+        row.setContentsMargins(0, 0, 2, 0)
         row.addWidget(sec)
         row.addStretch(1)
         row.addWidget(self.bench_btn)
@@ -362,6 +363,12 @@ class Main(QMainWindow):
         self.sys_note.setWordWrap(True)
         self.sys_note.hide()
         pl.addWidget(self.sys_note)
+        self.changes_btn = icons.put(QPushButton("Changes it made"), "undo-2", "text", 13)
+        self.changes_btn.setObjectName("smallButton")
+        self.changes_btn.setToolTip("Everything the Agent changed on this computer in the last 60 days, with Undo.")
+        self.changes_btn.clicked.connect(self.show_changes)
+        self.changes_btn.hide()                       # (only when there is something to show: tick)
+        pl.addWidget(self.changes_btn)
         mode = self.runtime.sandboxes.mode
         if mode != "bwrap":                       # the switches promise less here: say so where they are
             weak = QLabel("⚠ Commands are only partly sandboxed on this PC" if mode == "landlock" else
@@ -437,6 +444,11 @@ class Main(QMainWindow):
             return
         self.runtime.switches.set("system", on)
 
+    def show_changes(self) -> None:
+        from .system_ui import ChangesDialog
+        self.changes_dlg = ChangesDialog(self)
+        self.changes_dlg.show()
+
     def set_agent_mode(self, mode: str) -> None:
         """Auto, Manual or Plan (agent/modes.py), for the next jobs and the one that is running."""
         self.state["agent.mode"] = mode
@@ -453,10 +465,13 @@ class Main(QMainWindow):
         self.set_agent_mode(ids[(ids.index(mode_now(self.state)) + 1) % len(ids)])
 
     def _sync_switches(self) -> None:
+        from .agent import modes, system
         on = bool(self.runtime.switches.get("system"))
+        self.changes_btn.setVisible(system.any_changes())
+        small = modes.weak(self.runtime)
         self.sys_note.setStyleSheet(f"color: {theme.C['warn']}; font-size: 12px;")
         self.sys_note.setText("⚠ The Agent can change this computer" + (" as administrator" if self.runtime.admin.up() else "") + ". " + {
-            "auto": "Auto: it works alone.", "manual": "Manual: it asks you first.", "plan": "Plan: only after you approve its plan."}[mode_now(self.state)])
+            "auto": "Auto, but it asks you first: this model is too small to judge by itself." if small else "Auto: it works alone.", "manual": "Manual: it asks you first.", "plan": "Plan: only after you approve its plan."}[mode_now(self.state)])
         self.sys_note.setVisible(on)
         for sw, key in ((self.sw_net, "internet"), (self.sw_cmd, "commands"), (self.sw_sys, "system")):
             on = bool(self.runtime.switches.get(key))
@@ -524,7 +539,7 @@ class Main(QMainWindow):
         right.setSpacing(8)
         # page title (with a way back when a result brought you here)
         self.head_box = QWidget()
-        hb = QVBoxLayout(self.head_box)
+        hb = QVBoxLayout()
         hb.setContentsMargins(0, 0, 0, 0)
         hb.setSpacing(0)
         trow = QHBoxLayout()
@@ -543,6 +558,14 @@ class Main(QMainWindow):
         self.head.setWordWrap(True)
         hb.addLayout(trow)
         hb.addWidget(self.head)
+        self.head_tile = QLabel()                    # the tool's own colour and icon
+        self.head_tile.setFixedWidth(42)
+        head_row = QHBoxLayout()
+        head_row.setContentsMargins(2, 0, 0, 0)
+        head_row.setSpacing(12)
+        head_row.addWidget(self.head_tile, 0, Qt.AlignTop)
+        head_row.addLayout(hb, 1)
+        self.head_box.setLayout(head_row)
         right.addWidget(self.head_box)
         right.addWidget(self._card())
         self.stack = QStackedWidget()
@@ -578,7 +601,7 @@ class Main(QMainWindow):
         self.summary.mousePressEvent = lambda e: self.fold_settings(self.card.open_)
         self.badge = Badge()
         self.badge.setToolTip("Whether your choice fits in the memory of the ticked devices.")
-        self.adv_btn = QToolButton(text="Advanced")
+        self.adv_btn = icons.put(QToolButton(text="Advanced"), "sliders-horizontal")
         self.adv_btn.setCheckable(True)
         self.adv_btn.setToolTip("Engine, memory placement and offload. Each choice shows its measured size.")
         self.start_btn = QPushButton("Start")
@@ -590,7 +613,7 @@ class Main(QMainWindow):
         hl.addWidget(self.badge)
         hl.addWidget(self.adv_btn)
         hl.addWidget(self.start_btn)
-        self.top_btn = QToolButton(text="⌃")
+        self.top_btn = icons.put(QToolButton(), "chevron-up")
         self.top_btn.setObjectName("cardFold")
         self.top_btn.setToolTip("Hide the top bar and the page title, for more room (Ctrl+Shift+F).")
         self.top_btn.clicked.connect(lambda: self.set_focus_mode(not self.state.get("focus", False)))
@@ -632,7 +655,7 @@ class Main(QMainWindow):
         self.lbl_preset, self.lbl_ctx = QLabel("Preset"), QLabel("Memory")
         g.addWidget(self.lbl_model, 0, 0)
         g.addWidget(self.model_cb, 0, 1, 1, 2)
-        self.add_model_btn = QPushButton("+ Add a model…")
+        self.add_model_btn = icons.put(QPushButton("Add a model…"), "plus")
         self.add_model_btn.setToolTip("Use another open model: paste a Hugging Face link or choose a .gguf file on "
                                       "this computer. It runs with llama.cpp on any card or the processor.")
         self.add_model_btn.clicked.connect(self.add_model)
@@ -669,7 +692,7 @@ class Main(QMainWindow):
         self.dev_checks: dict[int, QCheckBox] = {}
         for gp in self.machine.gpus:
             from .runtime import media_card_ok
-            tag = {"rtx": "", "gtx": " (GTX)", "amd": " (AMD)"}[gp.kind]
+            tag = {"rtx": "", "gtx": " (GTX)", "amd": " (AMD)" if gp.vendor == "amd" else " (Vulkan)"}[gp.kind]
             cb = QCheckBox(f"{short_gpu(gp.name)} · {gp.total_gb:.0f} GB" + tag)
             cb.setToolTip(f"Graphics card {gp.index}." + (
                 "" if gp.is_rtx else
@@ -683,8 +706,7 @@ class Main(QMainWindow):
                 if media_card_ok(gp) else
                 " An older card without tensor cores: the language model runs on it with llama.cpp. Pictures, "
                 "video and music need an RTX card here (the GTX build of their tools is not installed)."))
-            cb.setChecked(gp.is_rtx or not any(x.is_rtx for x in self.machine.gpus))
-            cb.toggled.connect(self.refresh_fit)
+            cb.toggled.connect(self._cards_ticked)
             self.dev_checks[gp.index] = cb
             self.dev_row.addWidget(cb)
         self.cpu_cb = QCheckBox(f"CPU + RAM ({self.machine.ram_total_gb:.0f} GB)")
@@ -765,7 +787,7 @@ class Main(QMainWindow):
             self.state["sidebar_w"] = sizes[0]
             self.body._apply([0, None])
         else:
-            self.body._apply([self.state.get("sidebar_w", 236), None])
+            self.body._apply([self.state.get("sidebar_w", 252), None])
         self.body._moved()
 
     def set_focus_mode(self, on: bool) -> None:
@@ -773,7 +795,7 @@ class Main(QMainWindow):
         self.state["focus"] = on
         self.header.setVisible(not on)
         self.head_box.setVisible(not on)
-        self.top_btn.setText("⌄" if on else "⌃")
+        icons.put(self.top_btn, "chevron-down" if on else "chevron-up")
         self.top_btn.setToolTip(("Show" if on else "Hide") + " the top bar and the page title (Ctrl+Shift+F).")
 
     # ------------------------------------------------------------------ mode + settings
@@ -798,6 +820,7 @@ class Main(QMainWindow):
         self.mode_buttons[mid].setChecked(True)
         self.stack.setCurrentWidget(self.boxes[mid])
         self.head_title.setText(self.mode["title"])
+        self.head_tile.setPixmap(icons.tile(mid, 42, self.devicePixelRatioF()))
         self.head.setText(self.mode["tip"])
         llm = g == "llm"
         comfy = g == "comfy"
@@ -820,6 +843,8 @@ class Main(QMainWindow):
         self.add_model_btn.setToolTip("Use another open model: paste a Hugging Face link or choose a .gguf file on this computer. It runs "
                                       "with llama.cpp on any card or the processor." if llm else
                                       "Get another open model for pictures, video or music: newly released ones too.")
+        if old_group is None or (old_group == "llm") != llm:
+            self.tick_cards()
         if not (old_group == g == "llm"):          # the shared model settings stay as they are
             self.model_cb.blockSignals(True)
             self.model_cb.clear()
@@ -921,8 +946,14 @@ class Main(QMainWindow):
                              self.have, self.cpu_cb.isChecked())
 
     def first_model(self) -> str:
-        """The model shown the first time: Qwen4 35B-A3B (on the stick), unless it cannot run on this PC (little
-        RAM, no graphics card) and another one can, such as the small Gemma for 8-16 GB PCs."""
+        """The model shown the first time: one that is here already and runs well (from the stick); else Qwen4 35B-A3B, unless it
+        cannot run on this PC (little RAM, no graphics card) and another one can, such as the small Gemma for 8-16 GB PCs."""
+        for small in (False, True):
+            for mid, m in self.llms.items():
+                if bool(m.get("small")) == small and any(self.have(v) for v in m["variants"]):
+                    b = fit.recommend(m, 32768, self.chosen_gpus(), self.machine, self.have, True)[1]
+                    if b and b[2].usable:
+                        return mid
         m = self.llms.get("qwen4-35b")
         if m and fit.recommend(m, 32768, self.chosen_gpus(), self.machine, self.have, True)[0]:
             return "qwen4-35b"
@@ -1019,6 +1050,8 @@ class Main(QMainWindow):
             self.fill_presets()
             self.apply_preset()
         else:
+            self.state["llm.model"] = self.model_cb.currentData()
+            self.tick_cards()                             # (another model may need more cards, or fewer)
             self.fill_sizes()
 
     def choose_media_models(self) -> None:
@@ -1090,6 +1123,36 @@ class Main(QMainWindow):
             m.ram_free_gb = min(m.ram_total_gb, m.ram_free_gb + rss / 2**30)
         return m
 
+    def _cards_ticked(self) -> None:
+        """The chat model and the picture, video, music and voice tools each keep their own ticks (for these cards)."""
+        self.state[f"cards.{'llm' if group_of(self.mode) == 'llm' else 'media'}"] = [self._cards_key(), self.chosen_gpus()]
+        self.refresh_fit()
+
+    def _cards_key(self) -> str:
+        return "|".join(g.name for g in self.machine.gpus)
+
+    def tick_cards(self) -> None:
+        """This page's cards: as you left them, else shared out so that a card stays free for the tools when there are several (fit.share)."""
+        if not self.dev_checks:
+            return
+        kind = "llm" if group_of(self.mode) == "llm" else "media"
+        key, saved = (self.state.get(f"cards.{kind}") or ["", []])[:2]
+        if key != self._cards_key():
+            from .runtime import media_card_ok
+            mid = self.state.get("llm.model")
+            if mid not in self.llms:
+                self._tick(list(self.dev_checks))       # (the first start: which model it will be, with all cards to choose from)
+                mid = self.first_model()
+            m = self.llms.get(mid) or next(iter(self.llms.values()))
+            saved = fit.share(m, self.state.get("llm.context", 32768), self.machine, media_card_ok)[0 if kind == "llm" else 1]
+        self._tick(saved)
+
+    def _tick(self, cards: list[int]) -> None:
+        for i, cb in self.dev_checks.items():
+            cb.blockSignals(True)
+            cb.setChecked(i in cards)
+            cb.blockSignals(False)
+
     def chosen_gpus(self) -> list[int]:
         return [i for i, cb in self.dev_checks.items() if cb.isChecked()]
 
@@ -1123,7 +1186,7 @@ class Main(QMainWindow):
         self._fold_icon()
 
     def _fold_icon(self) -> None:
-        self.fold_btn.setText("▾" if self.card.open_ else "▸")
+        icons.put(self.fold_btn, "chevron-down" if self.card.open_ else "chevron-right")
 
     def update_summary(self) -> None:
         g = group_of(self.mode)
@@ -1711,6 +1774,8 @@ class Main(QMainWindow):
         self._ticks = getattr(self, "_ticks", 0) + 1
         if self._ticks % 60 == 20:
             self.updates.tick()
+        if self._ticks % 5 == 1:
+            self._sync_switches()                 # (the note depends on the loaded model; the list of changes grows)
         if self._ticks % 15 == 0 and self.busy is None and not self.benching:          # scheduled jobs: every 15 s, when nothing loads
             try:
                 self.panels["chat"].schedule_tick()
@@ -1821,6 +1886,7 @@ class Main(QMainWindow):
         self.update_btn.setToolTip("A new version of the AI Kit is ready: see what is new and install it." if new else
                                    "Which version this is, what is new, and look for a newer one.")
         theme.set_prop(self.update_btn, "primary", new)
+        icons.put(self.update_btn, "refresh-cw", "#ffffff" if new else "muted")
 
     def show_updates(self) -> None:
         from .update_ui import UpdateDialog
@@ -1889,20 +1955,42 @@ class Main(QMainWindow):
         self.help_dlg.raise_()
         self.help_dlg.activateWindow()
 
+    def first_start(self) -> None:
+        """The very first time: the tour, and behind it the best chat model that came with the kit loads by itself."""
+        self.show_tips()
+        v = self.current_settings().get("variant") if self.group() == "llm" else None
+        if v and self.have(v) and self.badge.level in ("gpu", "split", "slow") and not self.running and self.busy is None:
+            self.start_or_stop(auto=True)
+
     def show_tips(self) -> None:
+        if self.mode["id"] != "chat":
+            self.select_mode("chat")                  # (some steps point at the Agent's page)
+        if not self.body.sizes()[0]:
+            self.toggle_sidebar()
+        if self.state.get("focus"):
+            self.set_focus_mode(False)
+        have = any(self.have(v) for m in self.cat["llms"] for v in m["variants"])
         Tour(self, [
             (self.mode_buttons["chat"], "The Agent", "Tell it what you want, big or small: \"make a picture book "
              "about…\", \"research … and write a report\". It plans, uses the tools, checks its work and tells you "
              "when it is done. You can leave it running for hours."),
-            (self.agent_tools, "What it may use", "Untick a tool and the Agent will not use it, even mid-job. "
-             "None ticked = a plain chat. ⛔ means a permission below blocks that tool."),
+            (self.dl_btn, "First: a chat model" if not have else "Downloads", "Everything needs a chat model. Get the one marked ★ "
+             "(best for this PC), then press Load model." if not have else "More models: chat, pictures, songs, video. Each says its size; "
+             "★ marks the best chat model for this PC."),
+            (self.card, "Model settings", "Which model, and whether it fits on your cards. Click the line to fold it. "
+             "The Agent, Code, Research and Browse for me share one model."),
             (self.sw_net, "Permissions", "Internet and Run commands start blocked. Switch them on when a job needs "
              "them; they apply at once, also mid-task. “Work on my computer” lets the Agent install and fix things on "
              "the real system: read its warning first."),
-            (self.card, "Model settings", "What runs and whether it fits on your cards. Click the line to fold it. "
-             "The Agent, Code, Research and Browse for me share one model."),
+            (self.panels["chat"].modeb, "How much it asks", "Auto works alone. Manual asks before each change. Plan shows you a plan first. "
+             "Shift+Tab switches, also while it works."),
+            (self.agent_tools, "What it may use", "Untick a tool and the Agent will not use it, even mid-job. "
+             "None ticked = a plain chat. A small red lock means a permission below blocks that tool. My Chrome lets it use your own browser; it is off "
+             "until you connect it."),
             (self.mode_buttons["code"], "Single tools", "Each tool also has its own page, for doing it yourself. "
              "Results the Agent made open there too."),
+            (self.bench_btn, "Benchmark", "Tries every feature on this PC, checks that it works, and picks the best settings. The quick one takes "
+             "a few minutes."),
             (self.help_btn, "Help", "How everything works and all the keyboard shortcuts (F1). The Agent can also "
              "answer questions about the kit."),
             (self.feedback_btn, "Feedback", "Something broke, confused you or could be better? Tell the people who "
@@ -1911,7 +1999,10 @@ class Main(QMainWindow):
 
     def set_dark(self, dark: bool) -> None:
         theme.apply(dark)
+        self.head_tile.setPixmap(icons.tile(self.mode["id"], 42, self.devicePixelRatioF()))
         self.state["theme"] = "dark" if dark else "light"
+        if getattr(self, "help_dlg", None) is not None:
+            self.help_dlg.restyle()
         for p in self.panels.values():
             p.restyle()
         for b in self.mode_buttons.values():
@@ -2103,6 +2194,7 @@ def main() -> None:
             left = stop_leftovers()
         except Exception as e:  # noqa: BLE001 - never keep the launcher from opening
             print("could not stop what the last session left running:", e)
+    threading.Thread(target=sweep_tmp, daemon=True).start()
     try:
         saved = json.loads(STATE.read_text()).get("theme")
     except (OSError, ValueError):

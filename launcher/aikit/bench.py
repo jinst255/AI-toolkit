@@ -791,10 +791,10 @@ class Bench:
                 box["pages"] += 1
         self.rt.start_searxng(self.step)
         t0 = time.time()
-        research.run("In which year was the NVIDIA GeForce GTX 1080 released and how many GB of memory does it have?", "quick", False,
+        research.run("In which year was the first Raspberry Pi 4 released, and with how many GB of memory at most in that year?", "quick", False,
                      emit, Deadline(self, 600), self.rt.page_reader())
         took = time.time() - t0
-        good = "2016" in box["a"] and bool(re.search(r"\b8 ?GB", box["a"], re.I))
+        good = "2019" in box["a"] and bool(re.search(r"\b4 ?GB", box["a"], re.I))
         return {"value": seconds(took), "rating": min(grade(took, 60, 150, 400, True), 4 if good else 1),
                 "means": ("The answer was right" if good else "The answer was wrong or incomplete") + ", with its sources. "
                 "Deeper questions take several times as long.", "numbers": {"research_s": round(took), "right": good}}

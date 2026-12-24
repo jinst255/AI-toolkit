@@ -1,6 +1,8 @@
 # What's new
 
 ## 1.1 (23 Dec 2026)
+- **A new look**: colours from the logo, one set of line icons with a colour for each tool, rounded chats, tables and code, a start page with
+  examples, and the same typeface on every Linux. Every button is where it was.
 - **My Chrome** (off until you connect it): the AI can work in your own Chrome, only on the sites you list. You choose
   whether it may type, attach files or press Submit, and one button turns everything off.
 - **A window you can watch**: the kit's browser is visible by default, or hidden with one switch, also for the Agent. A
@@ -9,6 +11,20 @@
 - **Browser and research jobs** run far longer, fill in forms (and ask before sending), and say plainly what is not finished.
 - The Agent makes and checks Word, Excel and PDF files, and checks its own sums.
 - The browser can play simple web games.
+- **More Linux systems**: setup now also knows Fedora, Arch, openSUSE and Void, installs only what is missing, and opens the kit at the end.
+- **The first start** picks the chat model that suits the PC and loads it.
+- **Several graphics cards** are shared out: chat on some, pictures and music on the others, several pictures at once. Cards without CUDA work through Vulkan.
+- **Programs have to build** before the Agent calls them finished. It builds firmware for small boards and runs it in an emulator, and tries kernel modules in a virtual machine.
+  Missing build tools it gets by itself, without root, on any distribution.
+- **Long jobs hold up better**: it thinks first when it goes in circles, keeps its know-how and findings after condensing, makes proper patches of what it changed, and
+  no longer waits for a command that hangs.
+- **Formulas and units** it used from memory are worked out a second time before it finishes, and a “one-page” PDF really has one page.
+- **Without a graphics card** the first answer comes much sooner: the instructions are read once and then kept.
+- **Resumes and letters** hold only what you told it: it checks each skill and number against your own notes.
+- **Changes it made**: a list of what the Agent changed on your computer, each with Undo.
+- The USB stick can hold a set for 64 GB sticks (3-bit Qwen4, Gemma 4 E4B, pictures).
+- Nine new skills, and the right one is picked before a job starts.
+- The Help window is shorter, sorted and searchable; the tour covers more.
 
 ## 1.0 (22 Dec 2026)
 - **Work on my computer**: a switch (off at every start, with a warning) that lets the Agent install things and find

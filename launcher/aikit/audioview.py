@@ -12,7 +12,7 @@ from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap, QPolygonF
 from PySide6.QtWidgets import (QComboBox, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QSlider, QToolButton,
                                QVBoxLayout, QWidget)
 
-from . import audio, theme
+from . import audio, icons, theme
 from .media import HAVE_QT, Player
 
 SPEEDS = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
@@ -120,7 +120,8 @@ class Wave(QWidget):
         mid = r.height() / 2
         px = self.x_at(self.cursor)
         played = QColor(c["accent"])
-        rest = QColor(c["muted"])
+        rest = QColor(c["accent"])
+        rest.setAlphaF(0.45)
         rest.setAlpha(150)
         p.setPen(Qt.NoPen)
         if self.bars:
@@ -179,8 +180,7 @@ class AudioView(QWidget):
         self.speed.setToolTip("Playback speed (the pitch stays the same).")
         self.speed.currentIndexChanged.connect(lambda _: self.player.set_rate(self.speed.currentData()))
         self.speed.setEnabled(HAVE_QT)
-        vol_icon = QLabel("🔊")
-        vol_icon.setObjectName("note")
+        vol_icon = icons.label("volume-2")
         self.vol = QSlider(Qt.Horizontal)
         self.vol.setRange(0, 100)
         self.vol.setValue(80)
@@ -190,7 +190,7 @@ class AudioView(QWidget):
         self.vol.setEnabled(HAVE_QT)
         self.sel_label = QLabel()
         self.sel_label.setObjectName("note")
-        self.clear_sel = QToolButton(text="✕")
+        self.clear_sel = icons.put(QToolButton(), "x", "muted", 14)
         self.clear_sel.setToolTip("Clear the selection.")
         self.clear_sel.clicked.connect(self.select_none)
         self.chat_b = QPushButton("Add to chat")
@@ -199,14 +199,14 @@ class AudioView(QWidget):
         self.chat_b.clicked.connect(lambda: self.wave.sel and self.add_to_chat.emit(*self.wave.sel))
         self.chat_b.setVisible(False)
         self.chat = chat
-        self.quiet_b = QPushButton("🔉 Quiet file · Make louder")
+        self.quiet_b = icons.put(QPushButton("Quiet file · Make louder"), "volume-2")
         self.quiet_b.setToolTip("This recording is much quieter than normal music or speech. Makes a copy at "
                                 "normal loudness next to it (the original is kept).")
         self.quiet_b.clicked.connect(self.make_louder)
         self.quiet_b.hide()
         self._level_ready.connect(self._got_level)
         self._louder_done.connect(self._louder_finished)
-        self.folder_btn = QToolButton(text="📂")        # (pages that want it show it)
+        self.folder_btn = icons.put(QToolButton(), "folder-open", "muted")        # (pages that want it show it)
         self.folder_btn.setToolTip("Show in folder.")
         self.folder_btn.hide()
         controls = QHBoxLayout()
@@ -287,7 +287,7 @@ class AudioView(QWidget):
         self.quiet_b.setVisible(quiet)
         if quiet:
             self.quiet_b.setEnabled(True)
-            self.quiet_b.setText(f"🔉 Quiet ({i:.0f} LUFS) · Make louder")
+            self.quiet_b.setText(f"Quiet ({i:.0f} LUFS) · Make louder")
 
     def make_louder(self) -> None:
         src = Path(self.path or "")

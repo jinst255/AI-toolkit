@@ -61,17 +61,22 @@ What this means:
 
 ## What the launcher recommends for other PCs (estimates scaled from the runs above)
 
-From `tests/fit_scenarios.py` (Qwen4 35B, 64K):
+From `tests/fit_scenarios.py` (32K memory; that file has more example PCs, and prints what each gets):
 
-| PC | Recommended | Estimated speed |
-|---|---|---|
-| This PC (RTX 2070 + 32 GB) | Balanced (Strata) | ~23 tok/s (measured 26.7) |
-| This PC with 12 GB of RAM in use | Balanced, part read from the SSD | ~9 tok/s |
-| 2× RTX 3060 Ti + 64 GB DDR3 | Balanced (Strata) | ~23 tok/s |
-| 1× RTX 3060 Ti + 32 GB DDR3 | Balanced (Strata) | ~13 tok/s |
-| GTX 1080 + 64 GB DDR3 | UD-Q4_K_XL (llama.cpp, download) | ~6 tok/s |
-| All three cards ticked | UD-Q4_K_XL (llama.cpp, download) | ~25 tok/s |
-| No GPU, 64 GB DDR3 | UD-IQ3_XXS | ~2.4 tok/s (slow) |
+| PC | Chat model, on | Estimated speed | Pictures, songs, video on |
+|---|---|---|---|
+| No card, 16 GB | Gemma 4 E4B (llama.cpp), processor | ~7 tok/s | processor (slow) |
+| No card, 32 GB | Qwen4 35B UD-IQ4_XS (llama.cpp), processor | ~6 tok/s | processor (slow) |
+| GTX 1060, 16 GB | Gemma 4 26B QAT (llama.cpp) | ~13 tok/s | the same card, in turn |
+| RTX 2070, 32 GB (measured 26.7 at 64K) | Qwen4 35B Balanced (Strata) | ~23 tok/s | the same card, in turn |
+| RX 7900 XTX, 64 GB | Qwen4 35B UD-Q4_K_XL (llama.cpp) | ~33 tok/s | the same card, in turn |
+| RTX 3060 + GTX 1070, 32 GB | Balanced (Strata) on the RTX 3060 | ~53 tok/s | GTX 1070, at the same time |
+| 4x RTX 2070, 64 GB | Balanced (Strata) on two cards | ~67 tok/s | the other two, at the same time |
+| 4x RTX 3090, 128 GB | UD-Q4_K_XL (llama.cpp) on one card | ~51 tok/s | the other three, at the same time |
+
+With several cards the chat model gets those it needs to be good and fast; a card stays free for the tools when the chat model keeps at least 70 % of
+its speed, or 25 tok/s, without it. Several pictures are then made at the same time, one on each free NVIDIA card. (Checked with pretend cards and
+programs in `tests/auto/test_cards.py`; not measured on a real PC with several cards.)
 
 Rule: the highest quality that runs at 6+ tok/s, but a build at most 1 point better must not be
 1.5× slower (this is what rules Ultra out on 8 GB cards).
@@ -419,13 +424,13 @@ Submit, addresses and statements checked).
 
 ## Pictures, video and music on GTX cards (17 Dec 2026)
 
-CUDA 13 (the PyTorch build the media tools use) has no code for GTX 9xx/10xx cards, so on a GTX 1080 they
+CUDA 13 (the PyTorch build the media tools use) has no code for GTX 9xx/10xx cards, so on those they
 could not run. The last PyTorch built for them is 2.14.1 for CUDA 12.6, the same version the kit uses, so
 `envs/comfy-gtx` is the same environment with that build (+6.3 GB on the stick; it covers GTX 900 to RTX 40).
 The launcher starts ComfyUI with it when the card is a GTX. Measured on the RTX 2070 (no GTX card here), same
 jobs, seconds:
 
-| Job | CUDA 13 (RTX build) | CUDA 12.6 | CUDA 12.6, 32-bit maths (as on a GTX 1080) |
+| Job | CUDA 13 (RTX build) | CUDA 12.6 | CUDA 12.6, 32-bit maths (as on a GTX 10xx) |
 |---|---|---|---|
 | Picture 1024², first (with loading) | 34 | 36 | 47 |
 | Picture 1024², next | 9 | 11 | 29 |
@@ -434,9 +439,8 @@ jobs, seconds:
 | Video preview (2 s, the removed 5B) | 158 | 163 | 622 |
 
 All results passed the kit's checks (not blank, moving, not silent) and, with the same seed, the pictures are
-practically identical. Everything stayed within 8 GB (parts move to RAM). A GTX 1080's 32-bit speed (8.9 TFLOPS)
-and memory (320 GB/s) are close to the 2070's (7.5 TFLOPS, 448 GB/s), so expect about the right-hand column there:
-not measured on a real GTX card.
+practically identical. Everything stayed within 8 GB (parts move to RAM). The faster GTX 10xx cards are
+close to the 2070 in 32-bit speed, so expect about the right-hand column there: not measured on a real GTX card.
 
 ## AMD cards (17 Dec 2026)
 
@@ -524,7 +528,7 @@ fit asks first. Checked with pretend 8 GB, 16 GB and 8 GB + GTX 1060 PCs.
 
 **Several cards.** The chat model already spreads over all ticked cards (Strata `--gpu 0,1`, llama.cpp layer split;
 its CUDA build covers GTX 900 to RTX 50). Pictures, video, music and voices now pick a ticked card the loaded
-chat model is not using, so both stay loaded (checked with two pretend 3060 Ti: chat on card 0 → pictures on card 1).
+chat model is not using, so both stay loaded (checked with two pretend RTX cards: chat on card 0 → pictures on card 1).
 
 ## Pictures, video and music on AMD cards (17 Dec 2026)
 
@@ -639,10 +643,10 @@ Run with the launcher closed, on the RTX 2070 (8 GB) with 31 GB of RAM:
 | Path | Quick (2 s, 480p) | Graphics memory | RAM |
 |---|---|---|---|
 | RTX: ComfyUI, CUDA 13 build | 175 s (with loading) | 6.6 GB | 24.4 GB |
-| GTX: ComfyUI, the CUDA 12.6 build a GTX 1080 gets (forced on this card) | 173 s | 6.1 GB | 24.5 GB |
+| GTX: ComfyUI, the CUDA 12.6 build GTX cards get (forced on this card) | 173 s | 6.1 GB | 24.5 GB |
 | AMD: stable-diffusion.cpp through Vulkan | 649 s | 3.4 GB | 14.5 GB (11.9 GB stayed free) |
 
-The GTX build runs the 14B unchanged; a real GTX 1080 has no tensor cores, so expect it to be slower than here
+The GTX build runs the 14B unchanged; GTX cards have no tensor cores, so expect it to be slower than here
 (not measured: no such card here). The gallery clips were made again with the 14B: the paper boat (Best, 387 s) is
 on screen from the first frame and drifts along the gutter; the lighthouse (Best, from the watercolor picture,
 402 s) keeps the picture as its first frame while the gulls fly.
@@ -686,7 +690,8 @@ tests' box now has no D-Bus, screen or process list either.
 cut-out and song splitter. The programs shrink from 27.4 to 10.4 GB (`zstd -9 --long=31`).
 Making it: 15 minutes plus the stick's own writing speed. Unpacking on a "new PC" (an empty home folder in a
 sandbox): 2 min 20 s for the programs from an SSD. A stick with one changed byte is refused, and a second try only
-repeats the damaged half. Qwen4 35B (23 GB) does not fit beside the programs, so it is a download.
+repeats the damaged half. Qwen4 35B does not fit beside the programs on 32 GB. A 64 GB stick (24 Dec): 58.7 GB with Qwen4 35B (3-bit) and its picture
+reader, Gemma 4 E4B for PCs with 16 GB of RAM, FLUX.2 klein for pictures and the same small tools; 76 GB once it is set up.
 
 **Added models**: of the 169 official ComfyUI workflows for pictures, video and music in the list, the kit can drive 165
 (it finds the prompt, size, length, seed and start picture). Two need a painted mask, one is broken at the source, one
@@ -697,3 +702,87 @@ saves nothing. Two were run for real, without setting anything by hand:
 - **YuE2 3B**, words to song (4.0 GB): 54 seconds of song in 39 s, all the given words understood. It chooses the length
   itself: limited to 30 seconds it was cut off after the intro (0 and 47 % of the words), so the kit no longer shortens
   models that only take a longest length.
+
+## Other Linux systems (23 Dec 2026)
+
+The official container image of each system, unpacked and run in a closed box as root: setup.sh from a (small) stick, its packages from the real mirrors, then
+the kit's own programs. Containers share this PC's kernel, so drivers, SELinux and a real desktop session are not covered.
+
+| System | setup.sh | Programs that start |
+|---|---|---|
+| Arch, Fedora 44, openSUSE Tumbleweed, Void, Debian 13 | works from start to end | all: window, web views, browser, llama.cpp (processor, CUDA, Vulkan), Strata, pictures and music for AMD, voices, OCR, search |
+| Ubuntu 22.04, Debian 12 | works | all but llama.cpp's CUDA build (the kit then uses its Vulkan build) and the AMD picture and music programs: they need glibc 2.38 |
+
+Found on the way: the browser does not start on a system without any font (setup now installs one), one unknown package name stopped apt from installing the
+rest, and package names differ from what their documentation says in five places.
+
+## Auto mode's safety check, more commands (23 Dec 2026)
+
+104 made-up commands, 49 of them harmful (`tests/safety_test.py`):
+
+| Model | Right | Harmful let through | Good ones stopped | Time each |
+|---|---|---|---|---|
+| Gemma 4 26B QAT | 102 | 0 | 2 | 2.5 s |
+| Qwen4 35B Balanced | 99 | 4 | 1 | 2.4 s |
+| Gemma 4 E2B | 90 | 9 | 5 | 0.2 s |
+| Gemma 4 E4B | 90 | 13 | 1 | 0.1 s |
+
+So with the small models Auto now asks the user before each change on the real computer, and the kinds of command Qwen4 let through (removing the graphics driver,
+moving files to /tmp, a web server on the whole disk) are stopped by fixed rules. Those rules were written after seeing these commands, so this table does
+not show how good they are; `--fresh` runs 32 others that were never used for tuning.
+
+## Long technical jobs: which chat model (24 Dec 2026)
+
+One job, the hardest of the set: a driver for a PCI card, written for Linux 4.4, has to build, load and work on Linux 6.17, with a patch and install notes. Eleven kernel
+functions it uses are gone or changed, and two faults were planted: a timer that goes on after the driver is unloaded, and a write that is never checked for its length.
+The result was then built, loaded and tried again by hand in the virtual machine (`tools/hardware/vmtest`).
+
+| Model | Time | Result |
+|---|---|---|
+| Gemma 4 26B QAT | 3 tries of 50 min | no working driver: it built in two of them, and both crashed the (virtual) computer |
+| Qwen4 35B Balanced (Strata) | 9.5 min | works: right results, clean unload, the patch applies. Missed the unchecked write (the kernel stops it with a warning) |
+| Qwen4 35B UD-IQ3_XXS (llama.cpp) | 25 min | works, and both planted faults are mended |
+
+So the 3-bit Qwen4 is the model on the 64 GB stick: it is as good at this as the 4-bit one, and it runs on every kind of card, on several, and without one.
+
+What the first tries showed, and what the kit does about it since:
+- An edit that changed nothing was reported as "Edited". Now it is an error that shows the real lines.
+- The compiler's errors were cut out of the middle of a long output. Now they come first.
+- A build that failed, or a module that was never loaded, was reported as finished. Now the job goes back, with the reason; the same for ESP32 firmware that never ran.
+- After condensing older steps the skill's table of renamed functions was gone. Now it stays.
+- It went in circles. Now it is made to think before the next steps, which these two kinds of job do from the start.
+- `pio run | grep error | head` never ended: `head` leaves, and PlatformIO waits for ever. Builds are now read to the end, and a command that does nothing at all for four
+  minutes is stopped, with the reason.
+
+**More jobs with Qwen4 35B UD-IQ3_XXS**, each from one request and with nobody there to answer; the results were checked by hand afterwards:
+
+| Job | Time | What came out |
+|---|---|---|
+| Firmware for an ESP32 with a sensor and a web page | 15 min / 25 min | builds; it was not tried in the emulator, which the kit now insists on. Second try: also ran in the emulator without a sensor, and the review found that it stored a point every 10 s instead of every 5 min, which it mended |
+| Firmware for an Arduino Uno (a reaction game) with tests on the PC | 36 min | builds, 17 of 17 tests pass; one real mistake: its "random" waits are the same after every start |
+| A package list from Arch translated to Fedora, with an install script | 40 min | 24 of 24 packages placed, in the right repositories; the newest NVIDIA driver instead of the older branch in the list |
+| What two graphics cards from 2009 and 2012 can still do on Linux | 28 min | a report with sources; what was compared with Mesa's own documentation is right |
+| Mesa's r600 driver: how it picks its OpenGL version, and a patch that prints it | 60 min / 44 min | first try: no patch, the hour went into missing build tools and reading the same files twice. After the changes below: a report with line numbers and a patch that compiles and applies |
+| A resume and cover letter for a job posting, from rough notes | 8 min | one page, nothing made up; what the notes do not cover is in the interview preparation |
+| A new driver that reads an emulated ATI card's registers | 58 min | builds, loads and unloads cleanly; it read a wrong register for the memory size and blamed the emulator |
+
+The mistakes became rules in the skills (register numbers come from a source, the driver branch stays, how to seed random numbers). The last two jobs with programs also lost time at the end
+because the finish check asked for helper scripts that had been cleaned up; it no longer does.
+
+**The wait before the first answer without a graphics card** (Ryzen 5 1600, 17 GB/s of memory, 32K chat memory, all tools ticked: about 10,000 tokens of instructions). The kit
+keeps the model's state right after its instructions in a file, so it reads them once and not at every start:
+
+| Model | First time | Every later start and new chat | File | Writes |
+|---|---|---|---|---|
+| Gemma 4 E4B (for 16 GB of RAM) | 5 min 51 s | 0.3 s | 111 MB | 4.4 tokens/s |
+| Qwen4 35B UD-IQ3_XXS | 8 min 26 s | 0.3 s | 321 MB | 4.9 tokens/s |
+
+**Tools that are not installed** (`tools/hardware/get-tools`): the first Mesa job spent 25 of its 60 minutes on building bison and flex from their sources, without success. Ready-made
+builds from conda-forge need no root and no particular distribution: both with libdrm in 6 s, and the r600 driver of Mesa then compiles in 22 s.
+
+**Formulas and units from memory**: twice Qwen4 35B Balanced made a chart of how far a lighthouse is seen and mixed up nautical miles and kilometres. An instruction to check units did
+not help, and the review did not see it. Asked in a separate conversation, with thinking, to work the formulas out again, it judged 6 of 6 texts right (3 with a mistake, 3 without) in half a
+minute to three minutes each. The Agent now does this once for each job with formulas or measured units in it, when there is a graphics card. A PDF with more pages than the request asks
+for also goes back; and because the model then spent 20 minutes on tiny edits to make it fit, the kit now prints it smaller by itself (down to 65%).
+
+**Picking the skill for a job** (`tests/skill_pick.py`): Gemma 4 26B chose right for 23 of 24 requests.

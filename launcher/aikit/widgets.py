@@ -1,12 +1,12 @@
 """Small reusable widgets: mode buttons with input→output icons, toggle switches, badges, dividers."""
 from __future__ import annotations
 
-from PySide6.QtCore import QEvent, QPropertyAnimation, QRectF, QSize, Qt, QTimer, Property
-from PySide6.QtGui import QColor, QFont, QPainter, QPen
+from PySide6.QtCore import QEvent, QPointF, QPropertyAnimation, QRectF, QSize, Qt, QTimer, Property
+from PySide6.QtGui import QColor, QFont, QPainter, QPen, QTextTable
 from PySide6.QtWidgets import (QAbstractButton, QFrame, QLabel, QPushButton, QScrollArea, QSizePolicy, QSplitter,
-                               QSplitterHandle)
+                               QSplitterHandle, QTextBrowser)
 
-from . import theme
+from . import icons, theme
 
 ICON = {"text": "✏️", "folder": "📁", "web": "🌐", "image": "🖼️", "image?": "🖼️", "mic": "🎤", "lyrics?": "📝",
         "code": "💻", "video": "🎬", "music": "🎵", "audio": "🔊", "typing": "⌨️"}
@@ -35,43 +35,46 @@ class ModeButton(QPushButton):
         self.setToolTip(mode["tip"] + "\n\n" + "In: " + ", ".join(i.rstrip("?") + (" (optional)" if i.endswith("?") else "")
                                                                for i in mode["inputs"]) + " · Out: " + mode["output"]
                         + ("\n" + flow_text(mode["inputs"], mode["output"]) if compact else ""))
-        self.setMinimumHeight(29 if compact else 56)
+        self.setProperty("agent", not compact)
+        self.setMinimumHeight(28 if compact else 54)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
 
     def paintEvent(self, e) -> None:
         super().paintEvent(e)
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        col = QColor("white") if self.isChecked() else self.palette().buttonText().color()
-        p.setPen(col)
+        on, h, dpr = self.isChecked(), self.height(), self.devicePixelRatioF()
+        name, tint = icons.tool_color(self.mode["id"])
         f = QFont(self.font())
-        f.setBold(not self.compact)
-        p.setFont(f)
         if self.compact:
-            r = self.rect().adjusted(8, 0, -14 if self.running else -4, 0)
-            icon = self.mode.get("icon") or OUT_ICON.get(self.mode["output"], "")
-            title = self.mode.get("short") or self.mode["title"]
-            text = p.fontMetrics().elidedText(f"{icon} {title}", Qt.ElideRight, r.width())
-            p.drawText(r, Qt.AlignLeft | Qt.AlignVCenter, text)
+            p.drawPixmap(8, (h - 16) // 2, icons.pixmap(name, tint, 16, dpr))
+            f.setWeight(QFont.DemiBold if on else QFont.Normal)
+            p.setFont(f)
+            p.setPen(QColor(theme.C["text"]))
+            r = self.rect().adjusted(29, 0, -14 if self.running else -4, 0)
+            p.drawText(r, Qt.AlignLeft | Qt.AlignVCenter, p.fontMetrics().elidedText(self.mode.get("short") or self.mode["title"], Qt.ElideRight, r.width()))
         else:
-            r = self.rect().adjusted(10, 6, -8, -6)
+            if on:                                 # on the gradient: the tile is a light pane
+                p.setPen(Qt.NoPen)
+                p.setBrush(QColor(255, 255, 255, 46))
+                p.drawRoundedRect(QRectF(10, (h - 36) / 2, 36, 36), 11, 11)
+                p.drawPixmap(18, (h - 20) // 2, icons.pixmap(name, "#ffffff", 20, dpr))
+            else:
+                p.drawPixmap(10, (h - 36) // 2, icons.tile("chat", 36, dpr))
+            r = self.rect().adjusted(54, 11, -6, -11)
+            f.setWeight(QFont.Bold)
+            p.setFont(f)
+            p.setPen(QColor("white" if on else theme.C["text"]))
             p.drawText(r, Qt.AlignLeft | Qt.AlignTop, self.mode["title"])
+            f.setWeight(QFont.Normal)
+            f.setPixelSize(11)
+            p.setFont(f)
+            p.setPen(QColor(255, 255, 255, 225) if on else QColor(theme.C["muted"]))
+            p.drawText(r, Qt.AlignLeft | Qt.AlignBottom, p.fontMetrics().elidedText(self.mode.get("subtitle", ""), Qt.ElideRight, r.width()))
         if self.running:                       # a green dot: this tool is running
             p.setPen(Qt.NoPen)
             p.setBrush(QColor("#22c55e"))
-            if self.compact:
-                p.drawEllipse(QRectF(self.width() - 12, self.height() / 2 - 4, 8, 8))
-            else:
-                p.drawEllipse(QRectF(self.width() - 22, 11, 10, 10))
-            p.setPen(col)
-        if self.compact:
-            return
-        f2 = QFont(self.font())
-        f2.setBold(False)
-        p.setFont(f2)
-        if not self.isChecked():
-            p.setPen(QColor(theme.C["muted"]))
-        p.drawText(r, Qt.AlignLeft | Qt.AlignBottom, self.mode.get("subtitle", ""))
+            p.drawEllipse(QRectF(self.width() - 13, h / 2 - 3.5, 7, 7) if self.compact else QRectF(self.width() - 20, 12, 8, 8))
 
 
 class Switch(QAbstractButton):
@@ -161,24 +164,137 @@ class Switch(QAbstractButton):
 
 
 class Badge(QLabel):
-    COLORS = {"gpu": ("#1e7d46", "white"), "split": ("#b7791f", "white"), "slow": ("#a0522d", "white"),
-              "no": ("#b03a2e", "white"), "info": ("#4a5568", "white")}
+    """A tinted pill with a dot in the same colour: does it fit?"""
+    COLORS = {"gpu": ("#13733f", "#4fd68f"), "split": ("#8a5200", "#f3b14f"), "slow": ("#96451d", "#f59a6b"), "no": ("#b32d3f", "#ff8d9b"),
+              "info": ("#55546f", "#b0b2c8")}
 
     def __init__(self) -> None:
         super().__init__()
-        f = QFont(self.font())
-        f.setBold(True)
-        self.setFont(f)
+        self.setObjectName("badge")
         self.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
+        self.setContentsMargins(24, 4, 12, 4)
         self.set("info", "–")
 
     def set(self, level: str, text: str) -> None:
-        bg, fg = self.COLORS.get(level, self.COLORS["info"])
         self.level = level
         self.setText(text)
-        self.setStyleSheet(f"QLabel{{background:{bg};color:{fg};border-radius:9px;padding:3px 10px;}}")
+        self.update()
         if getattr(self, "mirror", None) is not None:      # the same badge in the folded settings line
             self.mirror.set(level, text)
+
+    def paintEvent(self, _e) -> None:
+        col = QColor(self.COLORS.get(self.level, self.COLORS["info"])[theme.C["dark"]])
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setPen(Qt.NoPen)
+        soft = QColor(col)
+        soft.setAlphaF(0.20 if theme.C["dark"] else 0.13)
+        p.setBrush(soft)
+        h = self.height()
+        p.drawRoundedRect(QRectF(self.rect()), h / 2, h / 2)
+        p.setBrush(col)
+        p.drawEllipse(QRectF(11, h / 2 - 3.5, 7, 7))
+        p.setPen(col)
+        f = QFont(self.font())
+        f.setWeight(QFont.DemiBold)
+        p.setFont(f)
+        p.drawText(self.rect().adjusted(24, 0, -4, 0), Qt.AlignVCenter | Qt.AlignLeft, self.text())
+
+
+class RoundedView(QTextBrowser):
+    """Text with rounded boxes. Qt's rich text knows only square ones, so a box asks for a round one with a colour that is all but
+    see-through (its alpha says which kind), and it is painted here, under the text."""
+    PLAIN, LINE, PILL, GRID = 1, 2, 3, 4          # a box; a box with a thin edge; a button or chip in the text; a table with lines between its rows
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._boxes: list | None = None
+        self._pills: list = []
+        self._draw: list = []
+        self._laid = None
+        self.document().contentsChanged.connect(self._changed)
+
+    def _changed(self) -> None:
+        self._boxes = None
+
+    @staticmethod
+    def bubble(color: str, kind: int = 1) -> str:
+        """The value for bgcolor or background-color."""
+        return f"#0{int(kind)}{color.lstrip('#')}"
+
+    def _find(self) -> None:
+        self._boxes, self._pills = [], []
+        todo = list(reversed(self.document().rootFrame().childFrames()))
+        while todo:                               # (outer boxes first, so that inner ones lie on top)
+            f = todo.pop()
+            back = f.frameFormat().background()
+            if back.style() != Qt.NoBrush and 1 <= back.color().alpha() <= 4:
+                self._boxes.append((f, back.color()))
+            todo.extend(reversed(f.childFrames()))
+        block = self.document().begin()
+        while block.isValid():
+            it = block.begin()
+            while not it.atEnd():
+                fr = it.fragment()
+                back = fr.charFormat().background()
+                if back.style() != Qt.NoBrush and back.color().alpha() == self.PILL:
+                    last = self._pills[-1] if self._pills else None
+                    if last and last[0] == block and last[2] == fr.position() - block.position() and last[3] == back.color():
+                        last[2] += fr.length()     # (two pieces of one button)
+                    else:
+                        self._pills.append([block, fr.position() - block.position(), fr.position() - block.position() + fr.length(), back.color()])
+                it += 1
+            block = block.next()
+
+    def _measure(self) -> None:
+        """Where they all are, once for each layout: asking Qt for hundreds of places at every scroll step is slow."""
+        lay = self.document().documentLayout()
+        self._draw = []                               # (rectangle, colour, kind, the lines between rows)
+        for f, col in self._boxes:
+            m = f.format().toTableFormat()
+            off = m.cellPadding() + m.cellSpacing() + m.border()      # (Qt gives a table's place with its own first cell's padding added)
+            r = lay.frameBoundingRect(f).translated(-off, -off).adjusted(0.5, 0.5, -0.5, -0.5 - m.topMargin() - m.bottomMargin())
+            rows = []
+            if col.alpha() == self.GRID and isinstance(f, QTextTable):
+                rows = [min(lay.blockBoundingRect(f.cellAt(i, k).firstCursorPosition().block()).top() for k in range(f.columns())) - m.cellPadding()
+                        for i in range(1, f.rows())]
+            self._draw.append((r, QColor(col.red(), col.green(), col.blue()), col.alpha(), rows))
+        for block, a, b, col in self._pills:
+            br, text = lay.blockBoundingRect(block), block.layout()
+            for i in range(text.lineCount()):
+                line = text.lineAt(i)
+                s, t = max(a, line.textStart()), min(b, line.textStart() + line.textLength())
+                if s < t:
+                    x1, x2 = line.cursorToX(s)[0], line.cursorToX(t)[0]
+                    self._draw.append((QRectF(br.left() + x1 - 2, br.top() + line.y() - 2.5, x2 - x1 + 4, line.height() + 5),
+                                       QColor(col.red(), col.green(), col.blue()), self.PILL, []))
+
+    def paintEvent(self, e) -> None:
+        if self._boxes is None:
+            self._find()
+            self._laid = None
+        size = self.document().documentLayout().documentSize()
+        if self._laid != size:
+            self._laid = size
+            self._measure()
+        if self._draw:
+            p = QPainter(self.viewport())
+            p.setRenderHint(QPainter.Antialiasing)
+            dx, dy = -self.horizontalScrollBar().value(), -self.verticalScrollBar().value()
+            p.translate(dx, dy)
+            area, edge = QRectF(e.rect()).translated(-dx, -dy), QPen(QColor(theme.C["border"]), 1)
+            top, bottom = area.top(), area.bottom()
+            for r, col, kind, rows in self._draw:
+                if r.bottom() < top or r.top() > bottom:
+                    continue
+                p.setPen(edge if kind in (self.LINE, self.GRID) else Qt.NoPen)
+                p.setBrush(col)
+                k = 8 if kind == self.PILL else 13
+                p.drawRoundedRect(r, k, k)
+                for y in rows:
+                    p.drawLine(QPointF(r.left() + 1, y), QPointF(r.right() - 1, y))
+            p.end()
+        super().paintEvent(e)
 
 
 class FitScroll(QScrollArea):
@@ -225,17 +341,17 @@ class Handle(QSplitterHandle):
         hot = self.underMouse()
         c = self.rect().center()
         vertical_bar = self.orientation() == Qt.Horizontal     # a horizontal splitter has an upright divider
-        line = QColor(theme.C["accent"] if hot else theme.C["border"])
+        line = QColor(theme.C["accent"]) if hot else QColor(0, 0, 0, 0)
         p.setPen(Qt.NoPen)
         p.setBrush(line)
         if vertical_bar:
             p.drawRect(QRectF(c.x() - 0.5, 4, 1, self.height() - 8))
-            grip = QRectF(c.x() - 2.5, c.y() - 16, 5, 32)
+            grip = QRectF(c.x() - 2, c.y() - 16, 4, 32)
         else:
             p.drawRect(QRectF(4, c.y() - 0.5, self.width() - 8, 1))
-            grip = QRectF(c.x() - 16, c.y() - 2.5, 32, 5)
-        p.setBrush(QColor(theme.C["accent"] if hot else theme.C["muted"]))
-        p.drawRoundedRect(grip, 2.5, 2.5)
+            grip = QRectF(c.x() - 16, c.y() - 2, 32, 4)
+        p.setBrush(QColor(theme.C["accent"] if hot else theme.C["border"]).darker(100 if hot or theme.C["dark"] else 112))
+        p.drawRoundedRect(grip, 2, 2)
 
 
 class Splitter(QSplitter):

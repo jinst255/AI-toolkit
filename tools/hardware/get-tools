@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""get-tools NAME …: programs and libraries for building things, ready-made and without root, on every distribution.
+
+    get-tools bison flex libdrm expat       install them (they stay for later jobs)
+    get-tools --search NAME                 is there a package called something like this?
+    get-tools --list                        what was installed
+
+They come from conda-forge, a free collection of about 30,000 open-source programs, and go into $TOOLCHAINS/packages, which is on PATH (after the computer's own programs)
+and known to pkg-config and CMake. A library comes with its headers. Names are nearly those of the makers: bison, flex, gettext, autoconf, libdrm, expat, elfutils, dtc,
+cmake, c-compiler, cxx-compiler, xorg-libx11, wayland, llvmdev, qemu. Python tools: pip install."""
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import urllib.request
+from pathlib import Path
+
+VERSION, SHA = "2.10.0-1", "73ffc9f5294c552c6abf3c647a014e3076a19e6dccd01286302e923a1cba9d1d"        # github.com/mamba-org/micromamba-releases
+HOME = Path(os.environ.get("TOOLCHAINS") or Path.home() / ".cache" / "ai-kit-tools")
+MAMBA, ENV = HOME / "bin" / "micromamba", HOME / "packages"
+OTHER = {"build-essential": ["c-compiler", "cxx-compiler", "make"], "base-devel": ["c-compiler", "cxx-compiler", "make"], "gcc": ["c-compiler"], "g++": ["cxx-compiler"],
+         "autopoint": ["gettext"], "autoreconf": ["autoconf", "automake", "libtool"], "libelf": ["elfutils"], "ncurses-dev": ["ncurses"], "libexpat1-dev": ["expat"], "zlib1g-dev": ["zlib"],
+         "libssl-dev": ["openssl"], "libelf-dev": ["elfutils"], "device-tree-compiler": ["dtc"], "ninja-build": ["ninja"], "x11proto-dev": ["xorg-xorgproto"], "libx11-dev": ["xorg-libx11"]}
+
+
+def mamba(*a: str, **k) -> subprocess.CompletedProcess:
+    env = {**os.environ, "MAMBA_ROOT_PREFIX": str(HOME / "mamba"), "CONDA_PKGS_DIRS": str(HOME / "mamba" / "pkgs")}
+    return subprocess.run([str(MAMBA), *a, "--no-rc"], env=env, text=True, **k)
+
+
+def fetch() -> None:
+    if MAMBA.is_file():
+        return
+    MAMBA.parent.mkdir(parents=True, exist_ok=True)
+    url = f"https://github.com/mamba-org/micromamba-releases/releases/download/{VERSION}/micromamba-linux-64"
+    try:
+        data = urllib.request.urlopen(url, timeout=60).read()
+    except OSError as e:
+        sys.exit(f"get-tools: no connection ({e}). It needs the Internet the first time.")
+    if hashlib.sha256(data).hexdigest() != SHA:
+        sys.exit("get-tools: the download is not the file it should be; nothing was installed")
+    part = MAMBA.with_suffix(".part")
+    part.write_bytes(data)
+    part.chmod(0o755)
+    part.replace(MAMBA)
+
+
+def names(want: list[str]) -> list[str]:
+    """What people type (names of Debian and Fedora packages too) -> names there."""
+    out = []
+    for w in want:
+        if w not in OTHER and w.endswith(("-dev", "-devel")):
+            w = w.rsplit("-", 1)[0]
+        out += OTHER.get(w, [w])
+    return list(dict.fromkeys(out))
+
+
+def search(name: str) -> int:
+    r = mamba("search", "-c", "conda-forge", "--override-channels", "--json", f"*{name}*", capture_output=True)
+    for f in (HOME / "mamba" / "pkgs" / "cache").glob("*.*"):     # (a list of everything, 1 GB; installing needs only a small one)
+        if f.suffix in (".json", ".solv"):
+            f.unlink(missing_ok=True)
+    try:
+        found = sorted({p["name"] for p in json.loads(r.stdout)["result"]["pkgs"]}, key=lambda n: (n != name, len(n)))
+    except (ValueError, KeyError):
+        sys.exit("get-tools: the search failed: " + (r.stderr or r.stdout).strip()[-300:])
+    print("\n".join(found[:40]) or f"nothing like {name}")
+    return 0 if found else 1
+
+
+def main() -> int:
+    a = sys.argv[1:]
+    if not a or a[0] in ("-h", "--help"):
+        print(__doc__)
+        return 0
+    if a[0] == "--list":
+        print("\n".join(sorted(p.name.rsplit("-", 2)[0] for p in ENV.glob("conda-meta/*.json"))) or "nothing yet")
+        return 0
+    if os.uname().machine != "x86_64":
+        sys.exit("get-tools: only for 64-bit Intel and AMD computers")
+    fetch()
+    if a[0] == "--search":
+        return search(a[1])
+    want = names([x for x in a if not x.startswith("-")])
+    make = "install" if (ENV / "conda-meta").is_dir() else "create"
+    r = mamba(make, "-y", "-p", str(ENV), "-c", "conda-forge", "--override-channels", *want, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if r.returncode:
+        lines = [x.strip() for x in r.stdout.splitlines() if re.search(r"error|critical|does not exist|nothing provides|conflict|└|├", x, re.I)]
+        print("get-tools: nothing was installed.", *(lines or r.stdout.strip().splitlines())[:12], "Another name? get-tools --search NAME", sep="\n")
+        return 1
+    for f in (HOME / "mamba" / "pkgs").glob("*"):              # the downloads (what is installed stays); so does the index
+        if f.name != "cache":
+            shutil.rmtree(f, ignore_errors=True) if f.is_dir() else f.unlink(missing_ok=True)
+    print(f"get-tools: {', '.join(want)}: ready. Programs are on PATH; libraries and headers: {ENV}/lib, {ENV}/include (pkg-config and CMake find them; "
+          f"for a plain gcc: -I{ENV}/include -L{ENV}/lib -Wl,-rpath,{ENV}/lib)")
+    return 0
+
+
+sys.exit(main())

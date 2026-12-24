@@ -12,6 +12,7 @@ Inside a bubblewrap sandbox with --unshare-net the tool has no network at all ap
 bridges, so "No internet" cannot be bypassed: the only way out is the launcher's proxy.
 """
 import os
+import signal
 import socket
 import sys
 import threading
@@ -91,6 +92,7 @@ def main(argv: list[str]) -> None:
         ro = [kit] + [x for x in os.environ.get("AIKIT_RO", "").split(":") if x]
         if os.environ.get("XAUTHORITY"):
             ro.append(os.environ["XAUTHORITY"])
+        signal.signal(signal.SIGPIPE, signal.SIG_DFL)
         landlock.restrict(ports=ll_ports, rw=[x for x in os.environ.get("AIKIT_RW", "").split(":") if x], ro=ro)
         os.execvp(cmd[0], cmd)
     for p in outs:
@@ -100,12 +102,12 @@ def main(argv: list[str]) -> None:
     # Run the tool as a child so the bridges (threads of this process) stay alive.
     pid = os.fork()
     if pid == 0:
+        signal.signal(signal.SIGPIPE, signal.SIG_DFL)       # (Python ignores it, and programs would inherit that: "x | head" never ends)
         try:
             os.execvp(cmd[0], cmd)
         except OSError as e:
             sys.stderr.write(f"sandbox: cannot start {cmd[0]}: {e}\n")
             os._exit(127)
-    import signal
     for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
         signal.signal(sig, lambda s, f: os.kill(pid, s))
     while True:

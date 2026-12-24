@@ -9,10 +9,10 @@ import time
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QTextCursor, QTextDocument
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
-                               QMessageBox, QPlainTextEdit, QPushButton, QTextBrowser, QVBoxLayout, QWidget)
+                               QMessageBox, QPlainTextEdit, QPushButton, QVBoxLayout, QWidget)
 
-from .. import OUTPUTS, desk
-from ..widgets import Splitter
+from .. import OUTPUTS, desk, icons
+from ..widgets import RoundedView, Splitter
 from .base import Panel, Worker, markdown, saved_link, show_link, stamp
 
 STATE_ICON = {"reading": "⏳", "used": "✅", "snippet": "✅", "nothing": "▫️", "blocked": "🚫", "ignored": "⚠️",
@@ -52,7 +52,7 @@ class ResearchPanel(Panel):
         self.q.setFixedHeight(72)
         row = QHBoxLayout()
         row.setSpacing(6)
-        self.newb = QPushButton("＋ New")
+        self.newb = icons.put(QPushButton("New"), "plus")
         self.newb.setToolTip("Start on another subject: forget this question, its pages and the follow-ups.")
         row.addWidget(self.newb)
         self.depth = QButtonGroup(self)
@@ -82,7 +82,7 @@ class ResearchPanel(Panel):
         self.log.setWordWrap(True)
         row.addWidget(self.log, 1)
         # the answer | the pages read
-        self.view = QTextBrowser()
+        self.view = RoundedView()
         self.view.setOpenExternalLinks(True)
         self.view.setPlaceholderText("The answer appears here, with its sources.")
         self.pages = QListWidget()
@@ -99,6 +99,7 @@ class ResearchPanel(Panel):
         out = QHBoxLayout()
         self.copyb = QPushButton("Copy answer")
         self.saveb = QPushButton("Save as file")
+        self.copyb.setToolTip("Copy the answer with its sources.")
         self.saveb.setToolTip("Save the questions, answers and sources as a Markdown file in My files → research.")
         self.agentb = QPushButton("Continue with the Agent →")
         self.agentb.setToolTip("Give the question and this answer to the Agent, to go further (write a report, "

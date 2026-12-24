@@ -87,13 +87,16 @@ mkdir -p apps/opencode && tar xzf home/dl/opencode.tgz -C apps/opencode && ln -s
 echo 2.5.1 > apps/opencode/VERSION
 fi
 
-if ((NEW)) && [[ " $CAPS " =~ \ ([7-9]\.5|[89]\.[0-9]|1[0-9]\.[0-9])\  ]]; then
-  say "Strata (fast engine for RTX cards)"
-  # its official installer, used only if it is the exact script that was read (it checks its own downloads)
-  fetch $GH/Niko1221/Strata/releases/latest/download/install.sh \
-    d67f9fb21904dad2f19909452e67b79ba7f0fc93454b9447c3a02b91fc0002e4 engines/installer/install.sh ||
-    { echo "Strata's installer changed since this script was written: read it, then update its SHA-256 here."; exit 1; }
-  STRATA_DATA_DIR="$KIT/engines/strata" STRATA_BIN_DIR="$KIT/bin" sh engines/installer/install.sh
+if ((NEW)) && [[ ! -x bin/strata && " $CAPS " =~ \ ([7-9]\.5|[89]\.[0-9]|1[0-9]\.[0-9])\  ]]; then
+  say "Strata 0.2.41 (fast engine for RTX cards)"
+  # its official installer from one fixed release (the newest one changes every day), read before it was pinned here. It checks its
+  # own downloads and the release's signature. Then the newest engine for this card, so
+  # that the first start needs no Internet switch.
+  ST=$GH/Niko1221/Strata/releases/download/v0.2.41
+  fetch $ST/install.sh 78dcd25f3263436f9af8b0cd19734859097610f586d0557b7b489f56e74a61dc engines/installer/install.sh
+  STRATA_FEED="$ST" STRATA_DATA_DIR="$KIT/engines/strata" STRATA_BIN_DIR="$KIT/bin" sh engines/installer/install.sh
+  bin/strata update --yes --want-engine --feed $GH/Niko1221/Strata/releases/latest/download ||      # (signed; it follows this one from now on)
+    echo "The engine did not come along: switch Internet on in AI Kit the first time you load a Qwen4 model."
 fi
 
 if ((NEW)) && ls /sys/class/drm/card*/device/vendor 2>/dev/null | xargs -r grep -lq 0x1002; then

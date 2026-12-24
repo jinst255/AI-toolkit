@@ -125,12 +125,29 @@ def strata_env() -> dict:
 
 
 def llama_server_bin(vulkan: bool = False) -> Path | None:
-    """vulkan: an AMD card is used (the CUDA build is for NVIDIA cards only)."""
+    """vulkan: an AMD card is used, or an NVIDIA one the CUDA build cannot drive (cuda_works)."""
     for flavour in (("vulkan", "cpu") if vulkan else ("cuda", "vulkan", "cpu")):
         p = KIT / "engines" / "llama.cpp" / flavour / "llama-server"
         if p.exists():
             return p
     return None
+
+
+_cuda: bool | None = None
+
+
+def cuda_works() -> bool:
+    """Does the CUDA build of llama.cpp start here and see a card? Not on systems with an older C library (Debian 12), with an old driver, or for cards
+    before the GTX 9xx: then the Vulkan build does the job. Asked once."""
+    global _cuda
+    if _cuda is None:
+        exe = KIT / "engines" / "llama.cpp" / "cuda" / "llama-server"
+        try:
+            out = subprocess.run([str(exe), "--list-devices"], capture_output=True, text=True, timeout=60).stdout
+        except (OSError, subprocess.SubprocessError):
+            out = ""
+        _cuda = "CUDA0" in out and not os.environ.get("AIKIT_NO_CUDA")
+    return _cuda
 
 
 class LlmServer:
@@ -170,7 +187,7 @@ class LlmServer:
 
     def _llama_cmd(self, c: LlmChoice) -> tuple[list[str], dict]:
         cards = [g for g in hw.gpus() if g.index in c.gpus]
-        amd = any(g.is_amd for g in cards)
+        amd = any(g.is_amd or g.no_cuda for g in cards) or bool(cards) and not cuda_works()       # through Vulkan
         binp = llama_server_bin(vulkan=amd)
         if not binp:
             raise RuntimeError("llama.cpp is not installed (engines/llama.cpp)")
@@ -187,8 +204,9 @@ class LlmServer:
         if c.gpus and amd:          # Vulkan: name the cards (an NVIDIA card next to it works through Vulkan too)
             names = hw.vulkan_names(cards)
             if not names:
-                raise RuntimeError("The AMD card is not usable through Vulkan. Check that the amdgpu driver and "
-                                   "Mesa's Vulkan driver (package mesa-vulkan-drivers) are installed.")
+                raise RuntimeError("The graphics card is not usable through Vulkan. An AMD card needs the amdgpu driver and Mesa's Vulkan driver "
+                                   "(package mesa-vulkan-drivers); an NVIDIA card needs NVIDIA's driver with its Vulkan part. Or untick the card: the "
+                                   "processor can run the model.")
             cmd += ["--device", ",".join(names)]
         if c.gpus:
             if not amd:
@@ -231,8 +249,8 @@ class LlmServer:
                     on_line(line.rstrip())
                 code = p.wait()
                 if code == 5:       # Strata's "acquisition refused": it wanted to download a missing part
-                    raise RuntimeError("Strata needs to download a part this PC is missing. Switch the Internet permission "
-                                       "off and press Start again (or pick the llama.cpp engine).")
+                    raise RuntimeError("Strata needs to download a part this PC is missing. Allow Internet (bottom of the side bar) "
+                                       "and press Load model again, or pick the llama.cpp engine under Advanced.")
                 if code != 0:
                     # Strata rewrites its engine log on the next try, and so does this log: keep the reason
                     failed = LOGS / "llm-strata-failed.log"

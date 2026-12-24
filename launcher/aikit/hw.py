@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -29,7 +30,8 @@ class Gpu:
     cc: tuple[int, int]  # CUDA compute capability, e.g. (7, 5)
     temp: int = 0
     mem_gbps: float = 0.0  # graphics-memory bandwidth (bus width x memory clock)
-    vendor: str = "nvidia"  # "nvidia" (CUDA) or "amd" (Vulkan)
+    vendor: str = "nvidia"  # "nvidia" (CUDA), "amd" (Vulkan) or "other" (Vulkan: Intel Arc, NVIDIA with the open driver)
+    vk: str = ""            # vendor "other": its name in ggml's Vulkan list ("Vulkan1")
 
     @property
     def is_rtx(self) -> bool:
@@ -38,7 +40,13 @@ class Gpu:
 
     @property
     def is_amd(self) -> bool:
-        return self.vendor == "amd"
+        """Not NVIDIA's own driver: everything goes through Vulkan (AMD, and with the same programs Intel Arc and others)."""
+        return self.vendor != "nvidia"
+
+    @property
+    def no_cuda(self) -> bool:
+        """NVIDIA cards before Maxwell (Kepler, Fermi): today's CUDA programs do not know them, but Vulkan may."""
+        return self.vendor == "nvidia" and self.cc < (5, 0)
 
     @property
     def kind(self) -> str:
@@ -60,10 +68,32 @@ class Machine:
     cpu_threads: int = 0
     cpu_percent: float = 0.0
     ram_gbps: float = 0.0   # measured once per PC (ram_speed())
+    avx2: bool = True       # processors before about 2013 have none: Strata's ready-made engine needs it
 
 
 def gpus() -> list[Gpu]:
-    return nvidia_gpus() + amd_gpus(start=len(_nv_count()))
+    out = nvidia_gpus() + amd_gpus(start=len(_nv_count()))
+    return out + other_gpus(len(out))
+
+
+_others: list[tuple[str, str, float]] | None = None
+
+
+def other_gpus(start: int) -> list[Gpu]:
+    """Cards that only Vulkan sees: Intel Arc, and NVIDIA cards that run on the open driver (nouveau with NVK) instead of NVIDIA's. Looked up once, and
+    only when the PC has such a card. Their free memory is not known; built-in graphics are left out (slower than the processor for this)."""
+    global _others
+    if _others is None:
+        _others = []
+        try:
+            vendors = {_read(c / "device" / "vendor") for c in DRM.iterdir() if re.fullmatch(r"card\d+", c.name)}
+        except OSError:
+            vendors = set()
+        if "0x8086" in vendors or "0x10de" in vendors and not _nv_count():
+            for name, desc in vulkan_devices():
+                if re.search(r"Arc.* [AB]\d{2,3}|NVK|nouveau", desc, re.I) or "nvidia" in desc.lower() and not _nv_count():
+                    _others.append((name, desc, _vk_mem.get(name, 4.0)))
+    return [Gpu(start + i, d, gb, max(0.0, gb - 0.5), 0.5, 0, (0, 0), 0, 0.0, "other", n) for i, (n, d, gb) in enumerate(_others) if gb >= 1.5]
 
 
 def _nv_count() -> list:
@@ -148,6 +178,7 @@ def amd_gpus(start: int = 0) -> list[Gpu]:
 
 
 _vk: list[tuple[str, str]] | None = None
+_vk_mem: dict[str, float] = {}          # "Vulkan0" -> its memory in GB
 
 
 def vulkan_devices() -> list[tuple[str, str]]:
@@ -165,6 +196,8 @@ def vulkan_devices() -> list[tuple[str, str]]:
             ln = ln.strip()
             if ln.startswith("Vulkan") and ":" in ln:
                 name, desc = ln.split(":", 1)
+                if mib := re.search(r"\((\d+) MiB", desc):
+                    _vk_mem[name.strip()] = int(mib[1]) / 1024
                 _vk.append((name.strip(), desc.split("(")[0].strip() if "MiB" in desc.split("(")[-1] and
                             desc.count("(") == 1 else desc.rsplit(" (", 1)[0].strip()))
     return _vk
@@ -179,7 +212,9 @@ def vulkan_names(cards: list[Gpu]) -> list[str]:
     amd_order = [g.index for g in amd_gpus(start=len(_nv_count()))]
     out = []
     for g in cards:
-        if g.is_amd:
+        if g.vk:
+            out.append(g.vk)
+        elif g.is_amd:
             k = amd_order.index(g.index) if g.index in amd_order else -1
             if 0 <= k < len(other):
                 out.append(other[k][0])
@@ -252,6 +287,13 @@ def ram_speed() -> float:
     return round(best, 1)
 
 
+def has_avx2() -> bool:
+    try:
+        return " avx2 " in f" {next(ln for ln in open('/proc/cpuinfo') if ln.startswith('flags')).strip()} "
+    except (OSError, StopIteration):
+        return True
+
+
 def _cpu_name() -> str:
     try:
         for line in open("/proc/cpuinfo"):
@@ -265,7 +307,7 @@ def _cpu_name() -> str:
 def machine() -> Machine:
     vm = psutil.virtual_memory()
     return Machine(gpus(), vm.total / GB, vm.available / GB, _cpu_name(), os.cpu_count() or 1,
-                   psutil.cpu_percent(interval=None), ram_speed())
+                   psutil.cpu_percent(interval=None), ram_speed(), has_avx2())
 
 
 def ran_out_of_ram(minutes: int = 3) -> bool:

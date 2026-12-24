@@ -8,11 +8,11 @@ import time
 import urllib.request
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt, QTimer, QSize
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
                                QMessageBox, QPlainTextEdit, QPushButton, QToolButton, QVBoxLayout, QWidget)
 
-from .. import KIT, OUTPUTS, PORTS, REAL_HOME, desk, peek
+from .. import KIT, OUTPUTS, PORTS, REAL_HOME, desk, icons, peek
 from ..audioview import AudioView
 from ..media import Recorder
 from ..widgets import Elided, Splitter
@@ -145,6 +145,7 @@ class SpeechPanel(Panel):
         self.view.folder_btn.clicked.connect(lambda: desk.show_in_folder(self.last) if self.last
                                              else desk.open_path(SPEECH))
         self.recent = QListWidget()
+        self.recent.setIconSize(QSize(16, 16))
         self.recent.setMinimumHeight(50)
         self.recent.setToolTip("Your earlier recordings, newest first. Click one to play it; "
                                "double-click to put its text back in the box.")
@@ -172,7 +173,7 @@ class SpeechPanel(Panel):
             h = hist.get(str(f), {})
             words = " ".join(h.get("text", "").split())
             when = time.strftime("%d %b %H:%M", time.localtime(f.stat().st_mtime))
-            it = QListWidgetItem(f"🔊 {when}  ·  " + (words[:90] + ("…" if len(words) > 90 else "") if words
+            it = QListWidgetItem(icons.icon("volume-2", icons.tool_color("speak")[1]), f"{when}  ·  " + (words[:90] + ("…" if len(words) > 90 else "") if words
                                                      else f.name))
             it.setData(Qt.UserRole, str(f))
             it.setToolTip((voice_label(h["voice"]) + ": " if h.get("voice") else "") + (words[:400] or f.name))

@@ -155,4 +155,48 @@ w.updates.tick()
 pump(1, lambda: w.updates.worker is None)
 ok("a page that cannot be reached is not bothered about", not [x for x in dialogs if "update" in x.lower()])
 ok("a reader is offered for a model that has none", hasattr(w, "vision_get") and A is not None and answer["yes"])
+# ---- the look: the start page, icons in both looks, rounded boxes
+from PySide6.QtGui import QColor  # noqa: E402
+from aikit import icons  # noqa: E402
+from aikit.widgets import RoundedView  # noqa: E402
+
+w.select_mode("chat")
+c = w.panels["chat"]
+c.reset()
+pump(0.3)
+ok("an empty chat shows the start page", c.start.isVisible() and not c.view.isVisible() and len(c.start.cards) == 6)
+c.start.cards[1].click()
+ok("an example goes into the box", "lo-fi" in c.input.toPlainText())
+c.input.clear()
+c.history.extend([{"role": "user", "content": "Hi", "show": "Hi"}, {"role": "assistant", "content": "`a`\n\n| A |\n|---|\n| 1 |\n\n```\nx\n```"}])
+c.render()
+pump(0.3)
+kinds = {k for _r, _c, k, _l in c.view._draw}
+ok("with a message: the conversation, in rounded boxes", c.view.isVisible() and not c.start.isVisible() and kinds == {1, 3, 4})
+ok("nothing asks for a square box", "bgcolor=\"#0" not in c.view.toPlainText() and RoundedView.bubble("#abcdef", 2) == "#02abcdef")
+before = c.attachb.icon().cacheKey()
+w.dark_sw.setChecked(not w.dark_sw.isChecked())
+pump(0.2)
+ok("icons follow the look", c.attachb.icon().cacheKey() != before)
+w.dark_sw.setChecked(not w.dark_sw.isChecked())
+ok("every tool has an icon of its own colour", all(QColor(icons.tool_color(m)[1]).isValid() and not icons.tile(m).isNull() for m in w.modes))
+c.reset()
+# ---- Help: every section has its icon, an example goes into the Agent's box, a page opens
+from aikit import help as H  # noqa: E402
+ok("help: every section has an icon of its own", [t for t, _ in H.sections() if t not in H.ICON and t not in H.PAGE] == [])
+ok("help: no icon for a section that is gone", set(H.ICON) | set(H.PAGE) <= {t for t, _ in H.sections()})
+w.show_help("What it can do")
+d = w.help_dlg
+n = len(d.tries)
+d.follow(H.QUrl("try:0"))
+pump(0.2)
+ok("help: an example goes into the Agent's box, not sent", n > 5 and w.panels["chat"].input.toPlainText() == d.tries[0] and w.mode["id"] == "chat" and not d.isVisible())
+w.panels["chat"].input.clear()
+w.show_help("Browse for me")
+d.open_page()
+pump(0.2)
+ok("help: Open this page", w.mode["id"] == "browser")
+w.show_help("Permissions")
+ok("help: no such button where there is no page", d.open_b.isHidden())
+d.close()
 done()

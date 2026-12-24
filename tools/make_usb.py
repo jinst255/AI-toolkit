@@ -1,4 +1,4 @@
-"""Pack the kit onto a USB stick (32 GB is enough) to give to somebody: the programs, squeezed to under half their size,
+"""Pack the kit onto a USB stick (32 GB is enough, 64 GB holds the larger model) to give to somebody: the programs, squeezed to under half their size,
 and the models that fit. Nothing from this PC's use goes along (chats, results, settings, logs, browser profiles).
 
     python3 tools/make_usb.py /media/$USER/STICK                   # the USB set; shows what and how much, then asks
@@ -34,7 +34,10 @@ SKIP = ["envs/vocalinux", "apps/vocalinux/build", "apps/acestep.cpp",   # built 
 NOT_CODE = ("tests/", "docs/RESULTS.md", ".gitignore")       # for the people who make the kit; it is all on GitHub
 PART = 3_900_000_000                                         # FAT32 holds files up to 4.29 GB
 SQUEEZED = 0.385                                              # programs: packed size / size (measured: 0.381)
-FILL = ["flux2-klein-4b", "gemma4-e2b", "glm-ocr", "ace-step-15", "gemma4-e4b", "wan22-14b", "gemma4-26b", "wan22-14b-i2v"]
+FILL = ["gemma4-e4b", "flux2-klein-4b", "gemma4-e2b", "glm-ocr", "ace-step-15", "wan22-14b", "gemma4-26b", "wan22-14b-i2v"]
+# The chat models, by what fits (the small tools marked "on_usb" in the catalog go on every stick). The 3-bit Qwen4 runs on every kind of card and
+# without one from 32 GB of RAM on; Gemma 4 E4B is for 16 GB. A 32 GB stick holds only one model for all of them.
+CHAT = [["qwen4-35b-ud-iq3-xxs", "qwen4-35b-vision", "gemma4-e4b", "flux2-klein-4b"], ["gemma4-26b"]]
 # Strata's unpacked copy of each pack (saves a long first start); only for the packs that go on
 STRATA_PREPARED = "models/strata/models/qwen4-35b-a3b/main"
 PACK_DIRS = {"strata-qwen4-balanced": "balanced", "strata-qwen4-ultra": "ultra", "strata-qwen4-compact": "compact"}
@@ -43,11 +46,11 @@ README = """AI Kit: open-source AI that runs on your own computer (Linux). No ac
 To set it up:
  1. Open a terminal in this folder (right-click, "Open in terminal").
  2. Type   bash setup.sh   and press Enter. It unpacks the kit to your disk ({size:.0f} GB plus 5 GB free needed) and
-    asks for your password once, for a few system packages.
- 3. Open "AI Kit" from the app menu. A short tour starts; then try "Benchmark" on the left.
+    asks for your password once, for a few system packages (Ubuntu, Debian, Fedora, Arch, openSUSE, Void and their relatives).
+ 3. AI Kit opens by itself (later: from the app menu). A short tour starts; then try "Benchmark" on the left.
 
-After that the stick is only a backup. The chat model on it is {model}.
-A better one, pictures, songs and video are one click each in Downloads. New versions: Updates. How it all works: README.md.
+After that the stick is only a backup. Chat models on it: {model}.
+What it had no room for (more models, songs, video) is one click each in Downloads. New versions: Updates. How it all works: README.md.
 """
 
 
@@ -217,11 +220,18 @@ def main() -> None:
     while not probe.exists():
         probe = probe.parent
     free = shutil.disk_usage(probe).free + sum(f.stat().st_size for f in dest.glob("packed/*"))    # (an older pack is replaced)
+    if a.only_size and a.size:                       # (what would fit on a stick of that size, wherever this runs)
+        free = a.size * 1e9
     room = min(free, a.size * 1e9 if a.size else free) - 3e8
     code = code_files()
     base = sorted({Path(p) for p in code} | {Path(p) for p in FOLDERS if (KIT / p).exists()})
-    want = closure(cat, set(a.models) if a.models is not None else {d["id"] for d in cat["downloads"] if d.get("on_usb")} | set(a.extra))
-    programs, models = size_of(base), size_of(model_files(cat, want))
+    programs = size_of(base)
+    tools = {d["id"] for d in cat["downloads"] if d.get("on_usb")} | set(a.extra)
+    for chat_set in [a.models] if a.models is not None else CHAT:
+        want = closure(cat, set(chat_set) | (set() if a.models is not None else tools))
+        models = size_of(model_files(cat, want))
+        if programs * SQUEEZED + models < room and all(f.done() for i in chat_set for f in files_for(items[i])):
+            break
     left_out = []
     for i in FILL if a.fill else []:
         if i in want or not all(f.done() for f in files_for(items[i])):
@@ -275,10 +285,10 @@ def main() -> None:
                  "the kit alone meanwhile (no update, no editing).")
     m = pack("models", tar(model_files(cat, want)), dest, False, models)
     (dest / "packed" / "LIST").write_text(f"programs {p[0]} {p[1]} {programs} {p[2]}\nmodels {m[0]} {m[1]} {models} {m[2]}\n")
-    (dest / "sandbox").mkdir(exist_ok=True)
-    for f in ("setup.sh", "sandbox/apparmor-ai-kit.in"):
+    for f in ("setup.sh", "tools/system.sh", "sandbox/apparmor-ai-kit.in", "sandbox/70-ai-kit-boards.rules"):      # what setup.sh needs before it unpacks
+        (dest / f).parent.mkdir(exist_ok=True)
         shutil.copyfile(KIT / f, dest / f)
-    chat = next((x["title"] for x in cat["llms"] for v in x["variants"] if v["download"] in want), "none yet: get one in Downloads")
+    chat = " and ".join(dict.fromkeys(x["title"] for x in cat["llms"] for v in x["variants"] if v["download"] in want)) or "none yet: get one in Downloads"
     (dest / "READ ME FIRST.txt").write_text(README.format(size=(programs + models) / 1e9, model=chat))
     subprocess.run(["sync", "-f", str(dest)])
     print(f"Done: {(p[1] + m[1]) / 1e9:.1f} GB, checked. The stick can be removed. On the other PC: open the stick and run  bash setup.sh")

@@ -5,6 +5,7 @@ from __future__ import annotations
 from PySide6.QtGui import QActionGroup
 from PySide6.QtWidgets import QMenu, QToolButton
 
+from . import icons
 from .agent import modes
 
 CODE_TIPS = {modes.AUTO: "OpenCode edits files and runs commands in the project folder without asking.",
@@ -30,7 +31,7 @@ class AgentModeButton(QToolButton):
         self.acts = {}
         for i, icon, title, tip in modes.INFO:
             tip = CODE_TIPS[i] if code else tip
-            a = menu.addAction(f"{icon}  {title}:  {tip}")
+            a = icons.put(menu.addAction(f"{title}:  {tip}"), icon)
             a.setCheckable(True)
             group.addAction(a)
             a.triggered.connect(lambda _=False, i=i: self.win.set_agent_mode(i))
@@ -42,7 +43,8 @@ class AgentModeButton(QToolButton):
     def refresh(self) -> None:
         mode = now(self.win.state)
         _i, icon, title, tip = next(x for x in modes.INFO if x[0] == mode)
-        self.setText(f"{icon} {title}")
+        self.setText(title)
+        icons.put(self, icon, "accent")
         self.acts[mode].setChecked(True)
         self.setToolTip((CODE_TIPS[mode] + "\nUsed the next time you open OpenCode." if self.code else
                          f"{title}: {tip}\nShift+Tab in the typing box changes it, also while it works.\n"

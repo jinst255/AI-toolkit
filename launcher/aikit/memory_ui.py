@@ -8,7 +8,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QInputDialog, QLabel,
                                QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QVBoxLayout)
 
-from . import OUTPUTS, desk, memories, theme
+from . import OUTPUTS, desk, icons, memories, theme
 
 
 class MemoryDialog(QDialog):
@@ -59,9 +59,9 @@ class MemoryDialog(QDialog):
         self.empty.setWordWrap(True)
         lay.addWidget(self.empty)
         btns = QHBoxLayout()
-        self.addb = QPushButton("＋ Add")
+        self.addb = icons.put(QPushButton("Add"), "plus")
         self.editb = QPushButton("Edit")
-        self.pinb = QPushButton("📌 Pin")
+        self.pinb = icons.put(QPushButton("Pin"), "pin")
         self.offb = QPushButton("Switch off")
         self.delb = QPushButton("Delete")
         self.undob = QPushButton("Undo")
@@ -138,7 +138,7 @@ class MemoryDialog(QDialog):
         self.editb.setEnabled(len(sel) == 1)
         if sel:
             first = items.get(sel[0], {})
-            self.pinb.setText("Unpin" if first.get("pinned") else "📌 Pin")
+            self.pinb.setText("Unpin" if first.get("pinned") else "Pin")
             self.offb.setText("Switch on" if first.get("off") else "Switch off")
         self.undob.setEnabled(bool(self.undo))
 

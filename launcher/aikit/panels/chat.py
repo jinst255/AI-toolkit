@@ -18,6 +18,7 @@ import json
 import os
 import re
 import shutil
+import threading
 import time
 import types
 from contextlib import contextmanager
@@ -27,16 +28,18 @@ from pathlib import Path
 from PySide6.QtCore import QEvent, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QImage, QKeySequence, QTextCursor, QTextDocument
 from PySide6.QtWidgets import (QApplication, QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QMenu, QMessageBox,
-                               QPlainTextEdit, QPushButton, QSizePolicy, QTextBrowser, QToolButton, QVBoxLayout,
+                               QPlainTextEdit, QPushButton, QSizePolicy, QToolButton, QVBoxLayout,
                                QWidget)
 
-from .. import KIT, OUTPUTS, PORTS, REAL_HOME, desk, memories, peek, scheduler, skills, theme
+from .. import KIT, OUTPUTS, PORTS, REAL_HOME, desk, icons, memories, peek, scheduler, skills, theme
 from ..agent import Agent, Task, store
 from ..agent.cache import summary as cache_summary
 from ..chips import Chip, ChipBar, spell_out
+from ..pace import Pace
 from ..mode_ui import AgentModeButton, now as mode_now
 from ..snapshots import Snapshots
-from ..widgets import Elided, Splitter
+from ..widgets import Elided, RoundedView, Splitter
+from .start import StartPage
 from . import task_view as TV
 from .results import ResultPane
 from .base import Panel, Worker, _post, markdown, pick, saved_link, show_link, stamp
@@ -49,15 +52,15 @@ TEXT_FILES = (".txt", ".md", ".markdown", ".csv", ".tsv", ".json", ".py", ".js",
               ".go", ".rb", ".php", ".sql", ".srt", ".tex", ".rst")
 MAX_FILE = 200_000                                    # characters taken from one attached file
 EXAMPLES = [
-    ("🔎", "Research", "Find the cheapest fully working graphics card with 16 GB of memory on eBay right now. "
+    ("research", "Research", "Find the cheapest fully working graphics card with 16 GB of memory on eBay right now. "
      "List the top 3 with price, condition and link."),
-    ("🎵", "Song + cover", "Make a 30-second lo-fi hip hop beat for studying, and a matching square cover picture."),
-    ("💻", "Code", "Write a Python script that renames the photos in a folder by the date they were taken. "
+    ("music", "Song + cover", "Make a 30-second lo-fi hip hop beat for studying, and a matching square cover picture."),
+    ("code", "Code", "Write a Python script that renames the photos in a folder by the date they were taken. "
      "Test it on a few sample files and tell me how to run it."),
-    ("🎬", "Video", "Make a short video of a neon city street at night in the rain, slow camera move."),
-    ("📖", "Picture book", "Make a 4-page picture book about a robot who learns to paint: a picture and two "
+    ("video", "Video", "Make a short video of a neon city street at night in the rain, slow camera move."),
+    ("image", "Picture book", "Make a 4-page picture book about a robot who learns to paint: a picture and two "
      "sentences per page, then read it aloud."),
-    ("📄", "Summarise", "Summarise the file I attach in 10 bullet points and list anything I need to act on."),
+    ("files", "Summarise", "Summarise the file I attach in 10 bullet points and list anything I need to act on."),
 ]
 
 
@@ -71,12 +74,30 @@ def plain(md: str) -> str:
 
 
 @lru_cache(maxsize=400)
-def _markdown(md: str) -> str:
+def _markdown(md: str, dark: bool = False) -> str:
     """Markdown -> HTML (kept: the whole conversation is drawn again every time something changes)."""
     d = QTextDocument()
     d.setMarkdown(markdown(md))
     body = re.search(r"<body[^>]*>(.*)</body>", d.toHtml(), re.S)
-    return body.group(1) if body else html.escape(md)
+    return dressed(body.group(1)) if body else html.escape(md)
+
+
+MONO = "<span style=\" font-family:'monospace';\">"
+
+
+def dressed(page: str) -> str:
+    """Code blocks and tables in rounded boxes, code in a line on a tint (widgets.RoundedView paints them)."""
+    c = theme.C
+    code, grid = RoundedView.bubble(c["code"]), RoundedView.bubble(c["surface"], RoundedView.GRID)
+    parts = re.split(r"((?:<pre[ >].*?</pre>\s*)+)", page, flags=re.S)
+    for i, x in enumerate(parts):
+        if i % 2:
+            parts[i] = (f"<table width='100%' cellspacing='0' cellpadding='11' bgcolor='{code}' style='margin-top:6px;margin-bottom:8px'><tr><td>{x}</td></tr></table>")
+        else:
+            x = x.replace(MONO, MONO.replace("'monospace';", f"'monospace'; background-color:{RoundedView.bubble(c['code'], RoundedView.PILL)};"))
+            parts[i] = re.sub(r'<table border="1" style="[^"]*"( cellspacing="\d+")? cellpadding="\d+">',
+                              f"<table border='0' cellspacing='0' cellpadding='8' bgcolor='{grid}' style='margin-top:6px;margin-bottom:8px'>", x)
+    return "".join(parts)
 
 
 def title_of(history: list[dict]) -> str:
@@ -136,7 +157,7 @@ class Instructions(QDialog):
         lay.addWidget(bb)
 
 
-class ChatView(QTextBrowser):
+class ChatView(RoundedView):
     """The conversation. Pictures are drawn at exactly the size they are shown (charts stay sharp) and kept: the
     page is redrawn often while a task runs."""
     widened = Signal()                       # the column got another width: pictures are fitted again
@@ -275,15 +296,16 @@ class ChatPanel(Panel):
         # top: the conversation's name, and what to do with conversations
         self.title = Elided()
         self.title.setObjectName("chatTitle")
-        self.new = QPushButton("＋ New chat")
+        self.new = icons.put(QPushButton("New chat"), "plus")
         self.new.setToolTip("Start a fresh conversation (Ctrl+N). This one is kept under History; work in it goes on.")
-        self.past = QToolButton(text="History")
+        self.past = icons.put(QToolButton(text="History"), "history")
         self.past.setObjectName("menuButton")
         self.past.setPopupMode(QToolButton.InstantPopup)
         self.past.setMenu(QMenu(self.past))
         self.past.menu().aboutToShow.connect(self.fill_past)
         self.past.setToolTip("Open an earlier conversation (Ctrl+H). Work in this one goes on.")
-        self.more = QToolButton(text="⋯")
+        self.more = icons.put(QToolButton(), "ellipsis")
+        self.more.setAccessibleName("More")
         self.more.setObjectName("menuButton")
         self.more.setPopupMode(QToolButton.InstantPopup)
         self.more.setToolTip("Copy, try again, send the answer to a tool, save the chat, standing instructions.")
@@ -316,20 +338,21 @@ class ChatPanel(Panel):
         # bottom: attach, results, the meter, stop / send
         self.send = QPushButton("Send")
         self.send.setProperty("primary", True)
-        self.stopb = QPushButton("Stop")
-        self.attachb = QPushButton("📎 Attach")
+        icons.put(self.send, "arrow-up", "#ffffff")
+        self.stopb = icons.put(QPushButton("Stop"), "square", "danger", 14)
+        self.attachb = icons.put(QPushButton("Attach"), "paperclip")
         self.attachb.setToolTip("Attach a text file (notes, code, a CSV…) for the AI to read. You can also drop "
                                 "files on the typing box.")
         self.attachb.clicked.connect(self.choose_file)
-        self.files_b = QPushButton("Results")
+        self.files_b = icons.put(QPushButton("Results"), "panel-right")
         self.files_b.setCheckable(True)
         self.files_b.setToolTip("Show or hide the results panel: everything this conversation made, to look at, "
                                 "play, edit or change.")
         self.files_b.clicked.connect(self.show_results)
         self.no_memory = bool(win.state.get("chat.no_memory", False))   # "don't use memory in this chat"
-        self.schedb = QPushButton("⏰")
+        self.schedb = icons.put(QPushButton(), "alarm-clock", pad=True)
         self.schedb.clicked.connect(lambda: self.manage_schedules())
-        self.memb = QPushButton("🧠 Memory")
+        self.memb = icons.put(QPushButton("Memory"), "brain")
         self.memb.setCheckable(True)
         self.memb.toggled.connect(lambda on: self.set_no_memory(not on) if self.win.state.get("memory.on", True)
                                   else self.manage_memory())
@@ -364,7 +387,11 @@ class ChatPanel(Panel):
         ll.setSpacing(6)
         ll.addLayout(head)
         ll.addWidget(self.away)
+        self.start = StartPage(EXAMPLES)             # in place of an empty conversation
+        self.start.chosen.connect(lambda i: self.link(QUrl(f"ex:{i}")))
+        self.view.hide()
         ll.addWidget(self.view, 1)
+        ll.addWidget(self.start, 1)
         ll.addWidget(self.chips)
         ll.addWidget(self.input)
         self.note_line = QHBoxLayout()           # the note goes here, on its own line, when the column is narrow
@@ -792,12 +819,13 @@ class ChatPanel(Panel):
 
     def restyle(self) -> None:
         self._drawn = ""
+        self.start.restyle()
         self.pane.restyle()
         self.render()
 
     @staticmethod
     def to_html(md: str) -> str:
-        return _markdown(md)
+        return _markdown(md, theme.C["dark"])
 
     def answer_html(self, md: str, ws: Path | None = None) -> tuple[str, set[Path]]:
         """An answer with its pictures and diagrams drawn in the text: ![…](chart.svg) from the task's folder, and
@@ -837,14 +865,14 @@ class ChatPanel(Panel):
 
     @staticmethod
     def who(name: str, extra: str = "") -> str:
-        return (f"<p style='color:{theme.C['muted']};font-size:small;margin:0 0 2px 2px'><b>{name}</b>{extra}</p>")
+        return (f"<p style='color:{theme.C['muted']};font-size:small;margin:0 0 {7 if extra else 3}px 2px'><b>{name}</b>{extra}</p>")
 
     @classmethod
     def user_html(cls, m: dict, index: int | None = None, editing: bool = False) -> str:
         """Your message: a tinted box on the right, with its chips and an Edit button."""
         c = theme.C
         text = m.get("show", m["content"])
-        chips = "".join(f"<span style='background-color:{c['surface']};color:{c['text']}'>&nbsp;{html.escape(x)}"
+        chips = "".join(f"<span style='background-color:{RoundedView.bubble(c['surface'], RoundedView.PILL)};color:{c['text']}'>&nbsp;{html.escape(x)}"
                         f"&nbsp;</span> " for x in m.get("chips", []))
         state = ""
         if m.get("queued"):
@@ -862,7 +890,7 @@ class ChatPanel(Panel):
                 "undone and done again with your new words (files it made are moved to the “rewound” folder).")
         return (f"<table width='100%' cellspacing='0' cellpadding='0' style='margin:4px 0 14px 0'><tr>"
                 f"<td width='18%'></td><td>{cls.who('You', state)}"
-                f"<table width='100%' cellspacing='0' cellpadding='10' bgcolor='{c['user']}'><tr><td>{inner}"
+                f"<table width='100%' cellspacing='0' cellpadding='11' bgcolor='{RoundedView.bubble(c['user'])}' style='margin-top:5px'><tr><td>{inner}"
                 f"</td></tr></table></td></tr></table>")
 
     def my_html(self, m: dict) -> str:
@@ -873,8 +901,8 @@ class ChatPanel(Panel):
     @classmethod
     def ai_html(cls, inner: str, extra: str = "", tint: str | None = None) -> str:
         """The AI's answer: full width, no box (a tinted box only for errors and live work)."""
-        box = f" bgcolor='{tint}'" if tint else ""
-        pad = "10" if tint else "2"
+        box = f" bgcolor='{RoundedView.bubble(tint)}'" if tint else ""
+        pad = "12" if tint else "2"
         return (f"<table width='100%' cellspacing='0' cellpadding='0' style='margin:0 0 16px 0'><tr><td>"
                 f"{cls.who('AI Kit', extra)}<table width='100%' cellspacing='0' cellpadding='{pad}'{box}><tr><td>"
                 f"{inner}</td></tr></table></td><td width='4%'></td></tr></table>")
@@ -891,7 +919,7 @@ class ChatPanel(Panel):
 
     def summary_line(self, m: dict) -> str:
         c = theme.C
-        return (f"<table width='100%' cellspacing='0' cellpadding='6'><tr><td bgcolor='{c['side']}' "
+        return (f"<table width='100%' cellspacing='0' cellpadding='9' bgcolor='{RoundedView.bubble(c['side'])}'><tr><td "
                 f"style='color:{c['muted']}'><b>⋯ Condensed.</b> From here on the model sees this summary instead of "
                 f"the messages above: <i>{html.escape(m['summary'][:600])}"
                 f"{'…' if len(m['summary']) > 600 else ''}</i></td></tr></table><p></p>")
@@ -908,9 +936,9 @@ class ChatPanel(Panel):
         if plan:                                       # Plan mode: its plan, to approve
             body = "<p style='margin:0 0 4px 0'><b>📋 Its plan</b></p>" + self.to_html(plan)
         elif card:                                     # a change on your computer: the reason, then the exact command
-            icon = {"box": "⌨", "web": "🌐", "files": "📝"}.get(card.get("kind"), "🖥")
+            icon = {"board": "🔌", "box": "⌨", "web": "🌐", "files": "📝"}.get(card.get("kind"), "🖥")
             body = (f"<p style='margin:0 0 6px 0'><b>{icon} {html.escape(card['why'])}</b></p>"
-                    f"<table width='100%' cellspacing='0' cellpadding='8' bgcolor='{c['surface']}'><tr><td>"
+                    f"<table width='100%' cellspacing='0' cellpadding='9' bgcolor='{RoundedView.bubble(c['surface'], RoundedView.LINE)}'><tr><td>"
                     f"<pre style='margin:0;white-space:pre-wrap'>{html.escape(card['what'][:2500])}</pre></td></tr></table>")
             if card.get("note"):
                 body += f"<p style='margin:6px 0 0 0;color:{c['warn']}'>{html.escape(card['note'])}</p>"
@@ -1059,35 +1087,12 @@ class ChatPanel(Panel):
                             f"<p style='color:{c['muted']};font-size:small'>Your message goes out as soon as it is "
                             f"ready.</p>", tint=c["ai"])
 
-    def empty_html(self) -> str:
-        c = theme.C
-        sysp = self.win.state.get("chat.instructions", "").strip()
-        if not self.tools_on():
-            return (f"<div align='center' style='color:{c['muted']};margin-top:60px'>"
-                    "<p style='font-size:x-large'><b>Ask anything.</b></p><p>Plain chat: no tools are ticked on the "
-                    "left.</p></div>")
-        cells = []
-        for i, (icon, title, text) in enumerate(EXAMPLES):
-            cells.append(f"<td width='33%' valign='top' bgcolor='{c['surface']}' style='padding:10px'>"
-                         f"<a href='ex:{i}' style='text-decoration:none;color:{c['text']}'><b>{icon} {title}</b><br>"
-                         f"<span style='color:{c['muted']}'>{html.escape(text[:110])}"
-                         f"{'…' if len(text) > 110 else ''}</span></a></td>")
-        rows = "<tr>" + "".join(cells[:3]) + "</tr><tr>" + "".join(cells[3:]) + "</tr>"
-        return (f"<div align='center' style='margin-top:24px'><p style='font-size:x-large'><b>What should I do?</b>"
-                f"</p><p style='color:{c['muted']}'>Give it a whole job: it plans, uses the tools ticked on the left, "
-                f"checks its work and tells you when it is done (you can leave it for hours). Or just ask a question."
-                f"</p></div><table width='100%' cellspacing='8' cellpadding='0'>{rows}</table>"
-                f"<p align='center' style='color:{c['muted']};font-size:small'>Click an example to put it in the box "
-                f"· Results open on the right · Select part of a result and “Add to chat” to say exactly what to "
-                f"change" + (" · Your standing instructions are on" if sysp else "") + "</p>")
-
     def render(self) -> None:
         if not self.visible_now():
             return self.update_away()
         c = theme.C
         self.view.document().setDefaultStyleSheet(
             f"a {{ color:{c['accent']}; text-decoration:none; }} "
-            f"pre {{ background-color:{c['code']}; }} code {{ background-color:{c['code']}; }} "
             f"h1 {{ font-size:large; }} h2 {{ font-size:medium; }} h3 {{ font-size:medium; }}")
         parts = []
         live_id = (self.task.id if self.task_here() else
@@ -1134,8 +1139,10 @@ class ChatPanel(Panel):
                                           f"{len(self.thinking.split())} words so far</i></p>"))
             else:
                 parts.append(self.ai_html(self.to_html((self.answer or "…") + " ▌")))
+        self.start.setVisible(not parts)
+        self.view.setVisible(bool(parts))
         if not parts:
-            parts.append(self.empty_html())
+            self.start.show_for(self.tools_on(), bool(self.win.state.get("chat.instructions", "").strip()))
         bar = self.view.verticalScrollBar()
         at_end = bar.value() >= bar.maximum() - 30 or self._to_end
         self._to_end = False
@@ -1254,7 +1261,7 @@ class ChatPanel(Panel):
         b.blockSignals(True)
         b.setChecked(on and not self.no_memory)
         b.blockSignals(False)
-        b.setText("🧠 Memory" if on and not self.no_memory else "🧠 No memory")
+        b.setText("Memory" if on and not self.no_memory else "No memory")
         n = len([m for m in memories.load() if not m.get("off")])
         b.setToolTip("Memory is switched off (Manage memory to switch it on)." if not on else
                      "This chat does not read or save memories. Click to use memory again." if self.no_memory else
@@ -1338,7 +1345,7 @@ class ChatPanel(Panel):
     def update_schedule_note(self) -> None:
         n = len([j for j in scheduler.active() if not j.get("paused")])
         self.schedb.setVisible(n > 0)
-        self.schedb.setText(f"⏰ {n}")
+        self.schedb.setText(str(n))
         self.schedb.setToolTip(f"{n} scheduled job{'s' if n != 1 else ''} (they run while the AI Kit is open). "
                                "Click to see, pause or cancel them.")
 
@@ -1644,7 +1651,7 @@ class ChatPanel(Panel):
                     "chat_template_kwargs": {"enable_thinking": settings["thinking"]}}
             if not settings["thinking"]:
                 body["reasoning_effort"] = "none"
-            t_first, n = None, 0
+            pace, n = Pace(), 0
             with _post(f"http://127.0.0.1:{PORTS['llm']}/v1/chat/completions", body, 1800) as r:
                 for raw in r:
                     if w.cancelled:
@@ -1657,6 +1664,7 @@ class ChatPanel(Panel):
                         from ..agent.context import breakdown, measure
                         u = j["usage"]
                         done = u.get("completion_tokens") or 0
+                        pace.counted(done)
                         total = (u.get("prompt_tokens") or 0) + done
                         emit("usage", {"total": total, "parts": breakdown(measure(msgs), total, done)})
                     for ch in j.get("choices", []):
@@ -1665,9 +1673,9 @@ class ChatPanel(Panel):
                         piece = d.get("content") or ""
                         if think or piece:
                             n += 1
-                            t_first = t_first or time.time()
+                            pace.add(think + piece)
                             if n % 8 == 0:
-                                emit("speed", n / max(time.time() - t_first, 1e-3))
+                                emit("speed", pace.now())
                         if think:
                             emit("think", think)
                             peek.text("chat", think, True)
@@ -2009,11 +2017,23 @@ class ChatPanel(Panel):
         super().on_started()
         self.show_meter()
         tid, conv = self.carry_on, self.carry_conv
+        if not self.worker and not tid:
+            self.warm_up()
         if tid and conv and not self.worker:
             def go() -> None:
                 with self.on(conv):
                     self.resume(tid)
             QTimer.singleShot(0, go)
+
+    def warm_up(self) -> None:
+        """The model reads its instructions now, while the user types, or gets them back from a file (agent/warm.py)."""
+        from ..agent import loop, warm
+        from ..agent import tools as T
+        rt, st = self.win.runtime, self.win.state
+        groups = loop.live_groups(rt, self.bar.groups(), self.memory_mode())
+        text = loop.fixed_text(rt, groups, st.get("chat.instructions", "").strip(), skills.listing(st))
+        thinking = bool(rt.llm.choice and rt.llm.choice.thinking)
+        threading.Thread(target=lambda: warm.use(rt, text, T.specs(groups), thinking=thinking), daemon=True).start()
 
     def carry_on_bubble(self) -> str:
         c = theme.C

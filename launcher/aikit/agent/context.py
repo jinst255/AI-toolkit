@@ -38,6 +38,9 @@ def measure(messages: list[dict], tools: list | None = None) -> dict[str, int]:
             if text.startswith("[Notes on the earlier part"):
                 n["notes"] += len(text)
                 continue
+            if text.startswith("[About this conversation"):       # (the app's part of the first message)
+                about, _, text = text.partition("[The user's message]\n")
+                n["system"] += len(about) + 21
             files = sum(len(b) for b in FILE_BLOCK.findall(text))
             n["files"] += files
             n["user"] += len(text) - files
