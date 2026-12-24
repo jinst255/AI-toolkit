@@ -36,7 +36,7 @@ In the app, click an example to put it in the Agent's box; change it as you like
 **Write programs** (needs Run commands)
 - "Write a Python script that renames the photos in a folder by the date they were taken. Test it on a few made-up ones."
 
-**How long it takes**, on a PC with an 8 GB RTX 2070: a picture 8 seconds, a 30-second song 48 seconds, a quick answer from the web about a minute, a long list from
+**How long it takes**, on a PC with an 8 GB RTX 2070: a picture 8 seconds, a 30-second song 48 seconds, a quick answer from the web 1 to 3 minutes, a long list from
 a website 1 to 5 minutes, a 5-second video 7 minutes. A whole job with several steps takes 5 to 30 minutes. **Benchmark** measures yours.
 
 ## The window
@@ -82,7 +82,7 @@ A chat that can use every tool. Questions get answers. Jobs are planned, done st
 - An app or game was used like a person would: clicked, typed, looked at. What it could not test is named under "Not tested".
 - Links are opened once more. A removed listing or a missing page is replaced, or named in the report.
 - Sums are calculated, not guessed. With a graphics card, formulas and units it used from memory are worked out a second time.
-- Charts and PDF pages are looked at. A PDF whose text runs off the page is made again, and one with more pages than you asked for is printed smaller.
+- A new PDF is looked at before the job ends, and chart bars that came out invisible are found. A PDF whose text runs off the page is made again, and one with more pages than you asked for is printed smaller.
 - A second look compares the result with your request and sends it back when something is missing.
 
 **How much it searches**: a plain request gets two full web searches and up to four quick ones. Ask for a "thorough" answer or a "report" for more.
@@ -345,8 +345,11 @@ they should fit. "Look for newer ones" gets the latest list.
   formats that can hold programs, no talking faces of people. Song editing works with ACE-Step only.
 
 ## Downloads
-More models with their sizes, and your free space. Pause and resume as you like; they go on at the next start. Files are checked before use.
-**Delete** frees the space again.
+Every model with its size, what it is for, and whether it suits this PC (★ = best). **Get them all** fetches the set that is good for this PC.
+- **Several at the same time**: press Get on as many as you like; three files load at once (change it at the top right). What is running stands on top, with its
+  speed and the time left.
+- **Pause, close, quit**: they go on in the background, and at the next start. A broken connection goes on where it stopped.
+- Files come from the makers' own pages and are checked before use. **Delete** frees the space again, also of parts nothing else needs.
 
 ## Benchmark
 Next to Performance. It uses each feature for real, checks the result and times it.

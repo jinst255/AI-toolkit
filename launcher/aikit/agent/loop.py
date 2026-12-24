@@ -861,6 +861,10 @@ class Agent:
                         text += "\n\n[Next step] " + todo + "."
                     if text.startswith("exit code 0") and "SUCCESS" in text and (todo := builds.untried_firmware(self.st["builds"], task.workspace)):
                         text += "\n\n[Next step] " + todo
+                if name == "look_at" and text.startswith("What I see"):
+                    for f in [args["files"]] if isinstance(args.get("files"), str) else args.get("files") or []:
+                        if (p := task.workspace / str(f)).is_file():
+                            self.st.setdefault("looked", {})[self.ctx.rel(p)] = p.stat().st_mtime
                 if builds.stuck(self.st.setdefault("builds", {}), name, args, text, seen[key]) and not self.thinking and not self.st.get("think"):
                     if self.res.choice.gpus:                 # (the switch changes the start of the conversation, which is read once more: too slow without a card)
                         self.st["think"], self.expect_miss = 6, True
@@ -1103,6 +1107,10 @@ class Agent:
             self.st["pdf_bounce"] = True
             return (f"Not finished: {cut}. Change the source file, make the PDF again with make_document (from the .html, .md or .ipynb; it wraps long lines and "
                     "shrinks pictures to the page), and call finish again."), False
+        if (new := self.unseen()) and self.st.setdefault("look_bounce", 0) < 2:
+            self.st["look_bounce"] += 1
+            return (f"Not finished: nobody has looked at {new} as it is now. Use look_at on it and ask: is everything there, is anything empty, cut off or overlapping, does "
+                    "each chart show its bars or lines with the right heights? Correct what is wrong, then call finish again."), False
         if (wrong := self.formulas(args)):
             return (f"Not finished: somebody worked out the formulas and units again and found this: {wrong}\nCheck it with calculate, correct every place it stands in "
                     "(text, tables, charts, and the PDF made from them), then call finish again. If it is mistaken, say why in the summary.", False)
@@ -1247,6 +1255,16 @@ class Agent:
             if c := (sums.second_look if name == "the summary" else sums.complaint)(text):
                 out.append(f"In {name}: {c}")
         return ". ".join(out[:5])
+
+    def unseen(self) -> str:
+        """A PDF that was made or changed since the model last looked at it (a chart once had no bars, and nobody noticed)."""
+        if "read" not in self.groups() or not T.can_see(self.rt):
+            return ""
+        for f in self.task.data["files"]:
+            p = self.task.workspace / f
+            if p.suffix.lower() == ".pdf" and p.is_file() and self.st.get("looked", {}).get(f) != p.stat().st_mtime:
+                return f
+        return ""
 
     def cut_pages(self) -> str:
         """The PDFs made in this task whose text runs off the paper (a page printed at screen width loses its right side), or with more pages than asked."""

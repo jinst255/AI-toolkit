@@ -1,6 +1,6 @@
 """Print a web page to a PDF with the kit's own Chromium, without internet.
 
-    python to_pdf.py <page.html> <folder> <out.pdf> [Letter|A4] [pages]      (prints the number of pages, and the size it was printed at)
+    python to_pdf.py <page.html> <folder> <out.pdf> [Letter|A4] [pages]      (prints the number of pages, the size it was printed at, and on the next line what cannot be seen)
 
 [pages]: print it smaller, down to 65 %, when that makes it fit on so many pages.
 
@@ -16,7 +16,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from web_app import MIME, launch
+from web_app import MIME, flat_boxes, launch
 
 
 def main() -> None:
@@ -65,6 +65,7 @@ def main() -> None:
                      margin={k: "15mm" for k in ("top", "bottom", "left", "right")})
             return len(re.findall(rb"/Type\s*/Page\b(?!s)", out.read_bytes()))
 
+        flat = flat_boxes(page)
         n, used = pdf(1), 1.0
         if want and n > want:
             for scale in (0.94, 0.88, 0.82, 0.76, 0.7, 0.65):
@@ -75,6 +76,7 @@ def main() -> None:
                 pdf(1)
         b.close()
     print(n, used)
+    print(flat)
 
 
 if __name__ == "__main__":

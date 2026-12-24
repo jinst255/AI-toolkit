@@ -400,6 +400,7 @@ class ChatPanel(Panel):
         self.note_row = row
         left.installEventFilter(self)
         self._left = left
+        left.setMinimumWidth(440)                    # (not the width of all buttons with their words: fit_row makes them shorter)
         # the conversation | the results panel (hidden until something is opened)
         self.pane = ResultPane(self.media_info)
         self.pane.ask_change.connect(self.ask_change)
@@ -626,6 +627,7 @@ class ChatPanel(Panel):
     # ------------------------------------------------------------------ keys
     def eventFilter(self, obj, ev) -> bool:
         if obj is getattr(self, "_left", None) and ev.type() == QEvent.Resize:
+            self.fit_row()
             self.place_note(ev.size().width())
         if obj is self.input and ev.type() == ev.Type.KeyPress:
             if ev.key() in (Qt.Key_Return, Qt.Key_Enter) and not ev.modifiers() & Qt.ShiftModifier:
@@ -663,6 +665,7 @@ class ChatPanel(Panel):
         self.tools_changed()
         self.stopb.setVisible(busy or self.queued is not None or carry)
         self.stopb.setText("Pause task" if task or carry else "Stop")
+        self.fit_row()
         has_answer = any(m["role"] == "assistant" and not m.get("failed") for m in self.history)
         for a in (self.copy_act, self.to_music, self.to_speak, self.to_image):
             a.setEnabled(not busy and has_answer)
@@ -1255,13 +1258,34 @@ class ChatPanel(Panel):
         self.win.state["chat.no_memory"] = off
         self.update_memory_button()
 
+    def fit_row(self) -> None:
+        """The buttons under the typing box, as wide as there is room for: with words, with fewer, or only their icons."""
+        row = getattr(self, "note_row", None)
+        if row is None or not hasattr(self, "_left"):
+            return
+        words = [(self.attachb, "Attach"), (self.files_b, "Results"), (self.memb, self.memb.property("words") or "Memory")]
+        for level in range(3):                    # 0 all words, 1 the memory ring and Pause shorter, 2 icons for the three on the left
+            self.meter.short = level > 0
+            self.meter.setFixedSize(self.meter.sizeHint())
+            if self.stopb.text().startswith("Pause"):
+                self.stopb.setText("Pause" if level else "Pause task")
+            for b, w in words:
+                b.setAccessibleName(w)
+                if b.text() != ("" if level > 1 else w):
+                    b.setText("" if level > 1 else w)
+                    icons.put(b, b.property("icon_name"), b.property("icon_role"))
+            shown = [b for b in (self.modeb, self.attachb, self.files_b, self.memb, self.schedb, self.meter, self.stopb, self.send) if not b.isHidden()]
+            if sum(b.sizeHint().width() for b in shown) + (len(shown) + 1) * max(row.spacing(), 6) <= self._left.width():
+                break
+
     def update_memory_button(self) -> None:
         b = self.memb
         on = self.win.state.get("memory.on", True)
         b.blockSignals(True)
         b.setChecked(on and not self.no_memory)
         b.blockSignals(False)
-        b.setText("Memory" if on and not self.no_memory else "No memory")
+        b.setProperty("words", "Memory" if on and not self.no_memory else "No memory")
+        b.setText(b.property("words"))
         n = len([m for m in memories.load() if not m.get("off")])
         b.setToolTip("Memory is switched off (Manage memory to switch it on)." if not on else
                      "This chat does not read or save memories. Click to use memory again." if self.no_memory else
@@ -1269,6 +1293,7 @@ class ChatPanel(Panel):
                      + (" and save new ones (each shows here, with Undo)." if self.win.state.get("memory.auto", True)
                         else " (it saves new ones only when you ask).")
                      + " Click to not use memory in this chat. Right-click: manage memory.")
+        self.fit_row()
 
     def memory_event(self, v: dict) -> None:
         """The AI saved or forgot a memory: say so under the chat, with Undo."""

@@ -4,7 +4,7 @@
 own work and hands you the finished files. Open models only. No account, no subscription, and nothing leaves your computer unless you switch the
 internet on.
 
-![A tour: a job for the Agent, its result, a picture, a song](docs/img/tour.gif)
+![A tour: a job for the Agent, a picture, a song, an answer from the web](docs/img/tour.gif)
 
 ## Give it a job, get the finished thing
 
@@ -14,7 +14,8 @@ internet on.
 
 - **It finishes what it starts.** Jobs can run for hours. It saves after every step, and goes on after a restart.
 - **It checks itself.** Apps are clicked through like a person would, links opened again, sums calculated instead of guessed, formulas worked out twice.
-  What it could not test, it tells you.
+  PDFs and
+  charts are looked at. What it could not test, it tells you.
 - **You stay in charge.** Type to steer it while it works, rewind to any step, or let it show you a plan first.
 - **Point at what you want changed.** Select a part of a song, video or text and say what should be different.
 - **It remembers** what you ask it to, learns new skills from jobs that went well, and runs jobs on a schedule.
@@ -25,11 +26,17 @@ internet on.
 |---|---|
 | ![Making a picture](docs/img/picture.png) | ![Making a song](docs/img/music.png) |
 | **Picture** (FLUX.2 klein): from words, or change a picture you have. Make it bigger and sharper, cut out the background. | **Music** (ACE-Step 1.5): songs with your lyrics. Continue one, redo a part, make a cover, split it into voice, drums and bass. |
+| ![An answer with its sources](docs/img/research.png) |   |
 | **Research**: searches, reads the pages and answers with numbered sources. | **Browse for me**: a browser that looks things up, collects lists and fills in forms while you watch. You press Submit. |
-| **Video** (Wan 2.2): short clips from words or from a picture. | **Read & hear** (Whisper, OCR): text out of scans and photos, subtitles out of recordings. |
+| ![A video made from one sentence](docs/img/video.gif) | ![Reading a scanned page](docs/img/read.png) |
+| **Video** (Wan 2.2): short clips from words or from a picture. This is one, unedited. | **Read & hear** (Whisper, OCR): text out of scans and photos, subtitles out of recordings. |
 
 And also **Code** (OpenCode, only in the folder you pick), **Read aloud** (Kokoro) and **Voice cloning** (Chatterbox, with a watermark, for people who said yes).
 Over 160 more picture, video and music models and any GGUF chat model can be added with a click.
+
+![The Downloads window](docs/img/downloads.png)
+
+**Downloads** shows what suits your PC, gets several models at the same time, and goes on by itself after a break in the connection or a restart.
 
 ## How fast is it?
 
@@ -40,7 +47,7 @@ Measured on a mid-range PC from years ago (RTX 2070 with 8 GB, Ryzen 5 1600, 31 
 | Chat with a 35-billion-parameter model (Qwen4 35B-A3B) | 22 tokens a second, about 16 words |
 | A 1024 × 1024 picture | 8 seconds |
 | A 30-second song with singing | 48 seconds |
-| A web question, answered with sources | about a minute |
+| A web question, answered with sources | 1 to 3 minutes |
 | 168 entries from a website into a table | 1 minute |
 | A 5-second video | 7 minutes |
 

@@ -48,6 +48,17 @@ def statements(line: str) -> list[str]:
     return [x.strip() for x in re.split(r"(?<=[.;])\s+", line) if x.strip()] if len(line) > 160 else [line] if line else []
 
 
+def whole_titles(line: str, texts: list[str]) -> str:
+    """The line without what a page itself cuts short: it shows "The Road to Little ...", the answer has the whole title (from the link's tip)."""
+    for t in texts:
+        for m in re.finditer(r"([^\n|]{8,}?)\s*(?:\.\.\.|\u2026)", t):
+            words = m[1].split()[-4:]
+            at = re.search(r"\W+".join(map(re.escape, words)), line, re.I) if len(words) >= 3 else None
+            if at:
+                line = line[:at.end()] + re.sub(r"^[^|]{0,120}", " ", line[at.end():])
+    return line
+
+
 def unfounded(answer: str, texts: dict[str, str], key=lambda u: u) -> dict[str, list[str]]:
     """Address -> the statements about it that its page does not bear out. texts: the pages seen, by key(address)."""
     out: dict[str, list[str]] = {}
@@ -62,7 +73,9 @@ def unfounded(answer: str, texts: dict[str, str], key=lambda u: u) -> dict[str, 
             if not about:
                 continue
             have = set().union(*map(stems, seen)) if seen else None
-            for s in statements(line):
+            if line.rstrip(" *_").endswith(":") and len(line) < 160:         # (it only introduces the list or table below it)
+                continue
+            for s in statements(whole_titles(line, seen)):
                 if have is None:                                     # that page was never opened: do the others (the list it is in) say it?
                     have_ = max((stems(t) for t in texts.values()), key=lambda t: len(t & stems(s)), default=set())
                 else:

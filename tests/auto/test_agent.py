@@ -160,4 +160,21 @@ T.write_file(a.ctx, "g.html", lines * 200)
 ok("far too long: said so", "even at 65%" in T.make_document(a.ctx, "g.html")[0])
 a.task.data["request"] = "a flyer"
 ok("nothing asked: left alone", "2 page(s)," in T.make_document(a.ctx, "f.html")[0])
+
+# ---- a chart whose bars cannot be seen, and a PDF nobody looked at
+BARS = "<!DOCTYPE html><div style='display:flex;align-items:flex-end;height:150px'>" + "".join(f"<div><div style='width:40px;height:{h};background:#36c'></div>{h}</div>" for h in ("41%", "58%", "100%")) + "</div>"
+a = agent(store.Task.new("a chart"))
+T.write_file(a.ctx, "c.html", BARS)
+ok("bars that come out 0 pixels high are named", "3 coloured boxes cannot be seen" in T.make_document(a.ctx, "c.html")[0])
+T.write_file(a.ctx, "c.html", BARS.replace("%;background", "px;background"))
+ok("bars that show are fine", "WRONG" not in T.make_document(a.ctx, "c.html")[0])
+see, T.can_see = T.can_see, lambda rt: True
+a.groups = lambda: {"files", "read"}
+ok("a new PDF has to be looked at", a.unseen() == "c.pdf")
+a.st["looked"] = {"c.pdf": (a.task.workspace / "c.pdf").stat().st_mtime}
+ok("once is enough", a.unseen() == "")
+T.can_see = lambda rt: False
+a.st["looked"] = {}
+ok("not asked of a model that cannot see", a.unseen() == "")
+T.can_see = see
 done()

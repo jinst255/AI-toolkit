@@ -39,4 +39,10 @@ ok("what was done, and closing notes, are no claims", G.unfounded(
 ok("each line of a list by its own address", list(G.unfounded("\n".join(
     [f"- [Job {i}](https://jobs.test/x{i}): warehouse helper" for i in range(5)] +
     [f"- [Sales]({A}): requires Python, Tableau, statistics coursework, pipelines, forecasting experience, engineering background"]), TEXTS)) == [A])
+SHOP = "https://shop.test/travel"
+SHELF = {SHOP: "Travel\n11 results\nIt's Only the Himalayas £45.17\nThe Road to Little ... £23.21\nUnder the Tuscan Sun £37.33"}
+ROW = "| The Road to Little Dribbling: Adventures of an American in Britain (Notes From a Small Island #2) | £23.21 | One |"
+SHOWN = f"The five cheapest travel books on the bookshop's website sorted by price are:\n\n| Title | Price | Stars |\n|---|---|---|\n{ROW}\n\nSource: {SHOP}"
+ok("a title the page cuts short, and the line above a table, are no made-up claims", G.unfounded(SHOWN, SHELF) == {})
+ok("another long title still is", G.unfounded(SHOWN.replace("The Road to Little Dribbling:", "Walking Endless Mountain Trails with Seven Stubborn Donkeys,"), SHELF) != {})
 done()

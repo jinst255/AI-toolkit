@@ -18,7 +18,8 @@
   Missing build tools it gets by itself, without root, on any distribution.
 - **Long jobs hold up better**: it thinks first when it goes in circles, keeps its know-how and findings after condensing, makes proper patches of what it changed, and
   no longer waits for a command that hangs.
-- **Formulas and units** it used from memory are worked out a second time before it finishes, and a “one-page” PDF really has one page.
+- **Downloads**, new: several at a time, badges for what suits this PC, one button for a good set, search, and they go on after a restart.
+- **Formulas and units** it used from memory are worked out a second time before it finishes, a “one-page” PDF really has one page, and a new PDF is looked at before the job ends.
 - **Without a graphics card** the first answer comes much sooner: the instructions are read once and then kept.
 - **Resumes and letters** hold only what you told it: it checks each skill and number against your own notes.
 - **Changes it made**: a list of what the Agent changed on your computer, each with Undo.

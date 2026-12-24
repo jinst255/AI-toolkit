@@ -1855,11 +1855,22 @@ class Main(QMainWindow):
             self.open_downloads()
             self.downloads.action(v["download"])           # start it: that is what "Add and download" said
 
-    def open_downloads(self) -> None:
+    def make_downloads(self) -> None:
         from .downloads_ui import DownloadsDialog
         if self.downloads is None:
             self.downloads = DownloadsDialog(self)
             self.downloads.changed.connect(self.downloads_changed)
+
+    def go_on_downloading(self) -> None:
+        """What was being downloaded when the kit closed goes on, in the background."""
+        from .downloads_ui import pending
+        if pending() and not self.closing:
+            self.make_downloads()
+            if self.downloads.go_on():
+                self.status.setText("Going on with the downloads from last time.")
+
+    def open_downloads(self) -> None:
+        self.make_downloads()
         self.downloads.refresh()
         self.downloads.show()
         self.downloads.raise_()
@@ -2001,6 +2012,8 @@ class Main(QMainWindow):
         theme.apply(dark)
         self.head_tile.setPixmap(icons.tile(self.mode["id"], 42, self.devicePixelRatioF()))
         self.state["theme"] = "dark" if dark else "light"
+        if self.downloads is not None:
+            self.downloads.restyle()
         if getattr(self, "help_dlg", None) is not None:
             self.help_dlg.restyle()
         for p in self.panels.values():
@@ -2091,10 +2104,10 @@ class Main(QMainWindow):
         self.save_state()
         if self.downloads and self.downloads.jobs:
             if QMessageBox.question(self, "Downloads running", "Downloads are running. Pause them and quit? "
-                                    "They resume next time.") != QMessageBox.Yes:
+                                    "They go on by themselves next time.") != QMessageBox.Yes:
                 e.ignore()
                 return
-            self.downloads.pause_all()
+            self.downloads.pause_all(keep=True)
         e.ignore()                   # (the program ends in _quit, when everything has stopped)
         self.closing = True
         QApplication.setQuitOnLastWindowClosed(False)
@@ -2204,6 +2217,7 @@ def main() -> None:
     w.show()
     from . import update
     from .agent import system
+    QTimer.singleShot(3000, w.go_on_downloading)
     QTimer.singleShot(4000, update.started)        # the window opened and works: an update that was just installed stays
     threading.Thread(target=system.tidy_backups, daemon=True).start()
     if left:

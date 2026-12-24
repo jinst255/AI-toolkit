@@ -88,6 +88,12 @@ def stylesheet(c: dict) -> str:
     #startCard:hover {{ border-color: {c['accent']}; background: {c['surface']}; }}
     #startCard QLabel {{ background: transparent; }}
     #startTitle {{ font-size: 24px; font-weight: 700; letter-spacing: -0.5px; }}
+    #dlCard {{ background: {c['surface']}; border: 1px solid {c['border']}; border-radius: 14px; }}
+    #dlBest {{ background: {c['accent_soft']}; border: 1px solid {c['accent_off']}; border-radius: 14px; }}
+    #dlName {{ font-weight: 600; font-size: 13px; }}
+    #dlInfo {{ color: {c['muted']}; font-size: 12px; }}
+    QProgressBar#dlBar {{ background: {c['accent_soft']}; border: none; border-radius: 3px; }}
+    QProgressBar#dlBar::chunk {{ background: {grad}; border-radius: 3px; }}
     #helpTitle {{ font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }}
     #helpCard {{ background: {c['surface']}; border: 1px solid {c['border']}; border-radius: 12px; }}
     #helpCard QTextBrowser {{ background: transparent; border: none; }}

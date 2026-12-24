@@ -1576,9 +1576,11 @@ def _pdf(ctx: Ctx, p: Path, dst: Path) -> str:
         page.unlink(missing_ok=True)
     if r.returncode or not dst.is_file():
         raise ToolError("the PDF could not be made: " + r.stderr.strip()[-300:])
-    n, scale = r.stdout.split()[:2]
+    first, _, flat = r.stdout.strip().partition("\n")
+    n, scale = first.split()[:2]
     return f": {n} page(s)" + (f", printed at {float(scale):.0%} so that it fits" if float(scale) < 1 else
-                               f" (the request asks for {want}, and even at 65% it does not fit: take out text or make the pictures smaller)" if want and int(n) > want else "")
+                               f" (the request asks for {want}, and even at 65% it does not fit: take out text or make the pictures smaller)" if want and int(n) > want else "") + (
+        f". WRONG in it: {flat.strip()}. Correct the page and make the PDF again" if flat.strip() else "")
 
 
 BULKY = {"node_modules", "__pycache__", "site-packages", "venv", "env"}   # installed things, not the work
@@ -1945,6 +1947,8 @@ def check_app(ctx: Ctx, path: str, watch: bool = False, steps: list | None = Non
         bad.append(f"Laggy: after loading, the page froze its screen for {j['froze_ms']:,} ms in 3 seconds (longest "
                    f"{j['longest_freeze_ms']:,} ms); taps and buttons wait that long. Move heavy work (AI models, "
                    "big loops) into a Web Worker, or run it less often, so the page answers taps at once.")
+    if j.get("flat"):
+        bad.append(j["flat"])
     if j.get("phone_too_wide"):
         bad.append(f"Too wide for a phone: at 390 px wide the page is {j['phone_too_wide']} px wide (it scrolls "
                    "sideways).")

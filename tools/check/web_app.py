@@ -124,6 +124,17 @@ def install_check(page_file: Path, root: Path) -> tuple[list[str], str | None]:
 CANVASES = """() => [...document.querySelectorAll('canvas')].map((c, i) => { const r = c.getBoundingClientRect();
   return {i, name: c.id ? '#' + c.id : c.className ? '.' + String(c.className).split(' ')[0] : 'canvas ' + (i + 1),
           size: c.width + 'x' + c.height, shown: r.width > 4 && r.height > 4 && getComputedStyle(c).visibility !== 'hidden'}; })"""
+# bars of a chart given as "height: 41%" in a box without a height of its own: they are there, 0 pixels high, and nobody sees them
+FLAT = r"""() => { const out = [];
+  for (const e of document.querySelectorAll('[style]')) {
+    for (const side of ['height', 'width']) {
+      const m = e.style[side].match(/^([\d.]+)%$/); if (!m || !(+m[1] > 0)) continue;
+      const c = getComputedStyle(e), r = e.getBoundingClientRect(), up = e.parentElement && e.parentElement.getClientRects().length;
+      const bg = c.backgroundImage !== 'none' || !/^(transparent|rgba\(.*, 0\))$/.test(c.backgroundColor);
+      if (up && bg && c.display !== 'none' && c.visibility !== 'hidden' && r[side] < 1)
+        out.push({side, set: m[0], near: (e.innerText || e.parentElement.innerText || '').trim().split('\n')[0].slice(0, 30)});
+    } }
+  return out; }"""
 COLOURS = """async (src) => { const im = new Image(); im.src = src; await im.decode(); const c = document.createElement('canvas');
   c.width = c.height = 48; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 48, 48); const d = x.getImageData(0, 0, 48, 48).data;
   const s = new Set(); for (let i = 0; i < d.length; i += 4) s.add((d[i] >> 4) + ',' + (d[i+1] >> 4) + ',' + (d[i+2] >> 4)); return s.size; }"""
@@ -131,6 +142,19 @@ SAMPLE = """<body style='margin:0;background:linear-gradient(#7db8e8,#dfeefc 55%
 left:90px;top:170px;width:170px;height:190px;border-radius:50% 50% 12px 12px;background:#b5562f;box-shadow:18px 22px 30px #0007'></div>
 <div style='position:absolute;left:350px;top:110px;width:190px;height:260px;background:#ddd6c4;box-shadow:24px 20px 40px #0008'></div>
 <div style='position:absolute;left:400px;top:160px;width:50px;height:70px;background:#38536b'></div></body>"""
+
+
+def flat_boxes(page) -> str:
+    """Coloured boxes with a size in % that came out 0 pixels big: what to tell about them ("" when fine)."""
+    try:
+        got = page.evaluate(FLAT)
+    except Exception:  # noqa: BLE001
+        return ""
+    if len(got) < 2:                                  # (one alone may be a progress bar)
+        return ""
+    side = got[0]["side"]
+    return (f"{len(got)} coloured boxes cannot be seen: they are set to {side}: {got[0]['set']} (and so on) but come out 0 pixels {'high' if side == 'height' else 'wide'}"
+            + (f", e.g. at \u201c{got[0]['near']}\u201d" if got[0]["near"] else "") + f". A {side} in % needs a parent with a {side} of its own: give them in px instead")
 
 
 def canvases(page, helper) -> list[dict]:
@@ -333,6 +357,7 @@ def main() -> None:
             blank: !document.body || (document.body.innerText.trim() === '' && !document.querySelector('canvas,img,svg,video')),
         })""")
         rep["changes_after_input"] = before != after
+        rep["flat"] = flat_boxes(page)
         try:
             lt = page.evaluate("window.__lt || []")
             rep["froze_ms"], rep["longest_freeze_ms"] = round(sum(lt)), round(max(lt, default=0))
