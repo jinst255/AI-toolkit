@@ -84,9 +84,30 @@ def kv_gb(model_id: str, context: int) -> tuple[float, bool]:
         mm = next((x for x in load()["llms"] if x["id"] == model_id), {})
         if mm.get("kv_bytes_per_token"):
             return mm["kv_bytes_per_token"] * context / 2**30, False
-    per_tok = {"qwen4-35b": 10560, "gemma4-26b": 20000, "qwen3.8-27b": 65536,
+    per_tok = {"qwen4-35b": 10560, "gemma4-26b": 20000, "qwen3.8-27b": 34816,
                "gemma4-small": 12000}.get(model_id, 40000)
     return per_tok * context / 2**30, False
+
+
+CONTEXTS = [(32768, "32K"), (65536, "64K"), (131072, "128K"), (262144, "256K"), (524288, "512K"), (1048576, "1M")]
+STRATA_CONTEXT = 262144    # above this Strata stretches the model ("rope scaling, experimental"); llama.cpp runs Qwen4 as it was trained
+
+
+def context_max(model: dict, variant: dict | None = None) -> int:
+    """The most tokens a model was trained to read at once (128K when nobody says)."""
+    return (variant or {}).get("context_max") or model.get("context_max") or max((v.get("context_max", 0) for v in model.get("variants", [])), default=0) or 131072
+
+
+def contexts(model: dict) -> list[tuple[int, str]]:
+    """The memory sizes to offer for a model: up to what it was trained for."""
+    most = context_max(model)
+    return [c for c in CONTEXTS if c[0] <= most] or [(most, f"{most // 1024}K")]
+
+
+def context_for(model: dict, want: int) -> int:
+    """The size to use when `want` was chosen, maybe for another model: the same, or the most this one can read."""
+    sizes = [n for n, _ in contexts(model)]
+    return max((n for n in sizes if n <= want), default=sizes[0])
 
 
 def quality(v: dict) -> float:
@@ -130,6 +151,18 @@ def llm_fit(model: dict, variant: dict, context: int, gpus: list[int], machine: 
     if engine == "strata" and not machine.avx2:
         return Fit("no", "Strata needs a newer processor",
                    "Strata's engine uses processor instructions (AVX2) this one does not have. Pick a GGUF size: llama.cpp runs on any processor.")
+    if engine == "strata" and context > STRATA_CONTEXT:
+        return Fit("no", "Strata goes up to 256K",
+                   "For more, pick a GGUF version (llama.cpp), which runs Qwen4 up to 1M. Or choose 256K Memory.")
+    if engine == "strata" and context > 131072 and cards:
+        # Strata keeps the conversation on the cards. An 8 GB card took no more than 16-65K tokens, whatever was chosen (15 and
+        # 24 Dec 2026), so big sizes are offered only with plenty of room (a cautious guess: not measured on bigger cards)
+        room = sum(g.free_gb - GPU_OVERHEAD_GB for g in cards)
+        need = variant.get("gpu_base_gb", 0.0) + STRATA_RESERVE + STRATA_CACHE + 3 * kv_gb(model["id"], context)[0]
+        if room < need:
+            return Fit("no", "Too long for Strata on these cards",
+                       f"Strata keeps the whole conversation on the graphics cards and would need about {need:.0f} GB free there. Pick a GGUF version "
+                       "(llama.cpp), which keeps part of it in RAM. Or choose 128K Memory or less.")
     gtx = engine == "strata" and cards and any(not g.is_rtx for g in cards)
     r = _llm_fit(model, variant, context, gpus, machine, engine, ram_ok, allow_gtx=bool(gtx))
     if gtx and r.level != "no":
@@ -166,6 +199,11 @@ def _llm_fit(model: dict, variant: dict, context: int, gpus: list[int], machine:
         return Fit("no", "Too big for these cards",
                    f"Needs {body + table:.1f} GB of graphics memory, {vram:.1f} GB free. In RAM it would crawl "
                    "(under 1 word a second), so it is not offered.")
+    if engine == "llama.cpp" and cards and context > 131072 and kv > vram - 1.0:
+        # llama.cpp keeps the conversation on the cards; when it is bigger than they are, it starts and then crashes on the
+        # first text (Qwen4 at 1M, 10.6 GB, on an 8 GB card; 512K, 5.3 GB, worked: 24 Dec 2026)
+        return Fit("no", "Too much memory for these cards",
+                   f"So long a conversation needs {kv:.1f} GB on the graphics cards; {vram:.1f} GB is free. Choose a smaller Memory.")
     on_gpu = min(body, vram)
     body_ram = body - on_gpu
     table_ram = table * TABLE_RESIDENT

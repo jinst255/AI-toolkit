@@ -40,6 +40,7 @@ SAVE_AFTER = 12 * 60        # seconds of web work without a saved result, then i
 MODEL_TOOLS = ("research", "browse_web", "look_at")   # tools that talk to the chat model in a conversation of their own
 MAX_CALLS = 2000             # model replies in one task
 REMINDERS = 3                # times a model that stopped early is sent back to its open steps
+MOST_RESULT = 150_000         # …and never more characters than this (with 512K or 1M of memory)
 TOOL_RESULT_TOKENS = 0.12    # a single tool result may fill at most this share of the model's memory
 
 SYSTEM = """You are the assistant in the AI Kit. Everything runs on this computer.
@@ -1008,7 +1009,7 @@ class Agent:
                 "Put what is new into the result now. Then go on only if something the user asked for is still missing; otherwise finish.")
 
     def _result(self, call: dict, name: str, args: dict, text: str, files: list[str], secs: float = 0.0) -> None:
-        limit = int(self.context * TOOL_RESULT_TOKENS * 3.2)
+        limit = min(MOST_RESULT, int(self.context * TOOL_RESULT_TOKENS * 3.2))
         shown = text
         if len(text) > limit:                         # long results go to a file; the model sees the start
             f = self.task.workspace / ".results" / f"{name}-{int(time.time())}.txt"

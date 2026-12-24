@@ -60,7 +60,7 @@ class CodePanel(Panel):
         info = QLabel("OpenCode opens in its own terminal window, in the project folder, and cannot reach "
                       "anything else. The button above sets how it works: <b>Auto</b>, <b>Manual</b> (asks first) or <b>Plan</b>. "
                       "While the <b>Run commands</b> permission is off, every command is refused (it can still read and edit the files). Type <code>/help</code> in OpenCode for its "
-                      "commands. For bigger projects choose 64K or 128K Memory in the model settings.")
+                      "commands. For bigger projects choose 64K Memory or more in the model settings.")
         info.setWordWrap(True)
         self.lay.addLayout(row)
         self.lay.addLayout(r2)

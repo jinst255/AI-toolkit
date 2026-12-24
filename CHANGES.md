@@ -1,5 +1,14 @@
 # What's new
 
+## 1.3 (24 Dec 2026)
+### New
+- **Memory up to 1M tokens**: 256K, 512K and 1M, as far as the model was made for and your PC has room. The list says what is too big.
+### Better
+- Choosing a big Memory switches to a version of the model that can hold it, and back again later.
+### Fixed
+- llama.cpp crashed on a long text with a very big Memory.
+- The memory needed by Qwen3.8 27B was shown almost twice too high.
+
 ## 1.2.1 (24 Dec 2026)
 ### Fixed
 - Looking for updates no longer gives up when GitHub is busy for a moment.

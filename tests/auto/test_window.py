@@ -197,6 +197,35 @@ start_again()
 ok("a page that cannot be reached is not bothered about", not opened() and not [x for x in dialogs if "update" in x.lower()]
    and w.updates.next < time.time() + 3600)
 ok("a reader is offered for a model that has none", hasattr(w, "vision_get") and A is not None and answer["yes"])
+# ---- Memory: up to what the model was made for; a version that cannot do it is changed, and comes back
+if w.mode["id"] != "chat":
+    w.select_mode("chat")
+w.model_cb.setCurrentIndex(w.model_cb.findData("qwen4-35b"))
+sys_path = __import__("sys").path
+sys_path.insert(0, str(A.KIT / "tests"))
+from fit_scenarios import PCS  # noqa: E402
+w.have = lambda v: v.get("id") in ("qwen4-balanced", "qwen4-iq3xxs")
+w.machine_without_us = lambda keep=frozenset(): PCS["RTX 2070, 32 GB"]
+w.machine = PCS["RTX 2070, 32 GB"]
+w.chosen_gpus = lambda: [0]
+w.state["qwen4-35b.variant"], w.state["llm.context"] = "qwen4-balanced", 32768
+w.fill_sizes()
+
+
+def memory(n):
+    w.ctx_cb.setCurrentIndex(w.ctx_cb.findData(n))
+    w.memory_chosen()
+    return w.size_cb.currentData()
+
+
+ok("Qwen4: 256K, 512K and 1M are there", [w.ctx_cb.itemData(i) for i in range(w.ctx_cb.count())][-3:] == [262144, 524288, 1048576])
+ok("too big for this PC is said in the list", "too big for this PC" in w.ctx_cb.itemText(5) and "too big" not in w.ctx_cb.itemText(3))
+ok("128K: the version stays", memory(131072) == "qwen4-balanced")
+ok("256K on an 8 GB card: takes the version that can", memory(262144) == "qwen4-iq3xxs" and "Version changed" in w.status.text())
+ok("back to 64K: your usual version again", memory(65536) == "qwen4-balanced" and "qwen4-35b.usual" not in w.state)
+w.state["llm.context"] = 1048576
+w.model_cb.setCurrentIndex(w.model_cb.findData("gemma4-small"))
+ok("another model: the most it can read", w.ctx_cb.currentData() == 131072)
 # ---- the look: the start page, icons in both looks, rounded boxes
 from PySide6.QtGui import QColor  # noqa: E402
 from aikit import icons  # noqa: E402

@@ -321,7 +321,7 @@ Space plays, ←/→ skip 5 s, speed keeps the pitch, drag to select, ✕ clears
 selection send that part to the Agent.
 
 ## Code
-OpenCode in a terminal window, limited to the folder you choose. The button beside Open sets Auto, Manual or Plan. Use 64K–128K Memory for big projects.
+OpenCode in a terminal window, limited to the folder you choose. The button beside Open sets Auto, Manual or Plan. Use 64K Memory or more for big projects.
 /help inside OpenCode lists its commands.
 
 # Models and this PC
@@ -329,7 +329,10 @@ OpenCode in a terminal window, limited to the folder you choose. The button besi
 ## Model settings
 One chat model serves the Agent, Code, Research and Browse, so switching between them reloads nothing.
 - **Version**: ★ = best for this PC. The % says how closely it follows the full model.
-- **Memory**: how much it can hold at once (32K, 64K, 128K tokens), each with its extra GB.
+- **Memory**: how much it can hold at once, from 32K tokens (about 50 pages) up to what the model was made for, each with its extra GB: Qwen4 1M, Gemma 4 26B
+  and Qwen3.8 256K, the small Gemma 4 128K. "Too big for this PC" says when it does not fit. Long conversations need a GGUF version of Qwen4 (llama.cpp) on cards under about 16 GB; if you have
+  one, the kit switches to it by itself. A very big Memory is slow: on an 8 GB card, 167,000 tokens took 11 minutes to read, and answers then came at 2 tokens a
+  second. 32K or 64K is right for most jobs.
 - **Think before answering**: better on hard tasks, slower.
 - **See pictures**: it can look at pictures. A little slower writing, up to 1.7 GB more RAM.
 - **Run on**: tick cards. CPU + RAM lets what does not fit live in RAM.

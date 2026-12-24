@@ -898,6 +898,7 @@
  "llms": [
   {
    "id": "qwen4-35b",
+   "context_max": 1048576,
    "title": "Qwen4 35B-A3B",
    "blurb": "Best all-rounder. Fast because it only uses 3B of its 35B parameters per word.",
    "variants": [
@@ -1012,6 +1013,7 @@
   },
   {
    "id": "gemma4-26b",
+   "context_max": 262144,
    "title": "Gemma 4 26B-A4B",
    "blurb": "Google's model. Good at writing and languages. Runs with llama.cpp.",
    "variants": [
@@ -1031,6 +1033,7 @@
   },
   {
    "id": "qwen3.8-27b",
+   "context_max": 262144,
    "title": "Qwen3.8 27B",
    "blurb": "Dense model: careful and strong, but every word uses all 27B, so it needs to fit on the graphics cards.",
    "variants": [
@@ -1064,6 +1067,7 @@
   },
   {
    "id": "gemma4-small",
+   "context_max": 131072,
    "title": "Gemma 4 small (E4B / E2B)",
    "blurb": "For PCs with little RAM (8–16 GB) or no graphics card. Quick, but much weaker than the big models: fine for chat, short texts and simple questions; less reliable for long Agent tasks.",
    "small": true,

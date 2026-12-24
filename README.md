@@ -33,7 +33,7 @@ the internet on.
 | **Video** (Wan 2.2): short clips from words or from a picture. This is one, unedited. | **Read & hear** (Whisper, OCR): text out of scans and photos, subtitles out of recordings. |
 
 And also **Code** (OpenCode, only in the folder you pick), **Read aloud** (Kokoro) and **Voice cloning** (Chatterbox, with a watermark, for people who said yes). It remembers what you tell it, and can **import what Claude, ChatGPT or Gemini know about you**.
-Over 160 more picture, video and music models and any GGUF chat model can be added with a click.
+Over 160 more picture, video and music models and any GGUF chat model can be added with a click. The chat memory can be as big as 1M tokens, if your PC has room for it.
 
 ![The Downloads window](docs/img/downloads.png)
 

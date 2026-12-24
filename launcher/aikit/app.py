@@ -41,7 +41,6 @@ from .runtime import Runtime, sweep_tmp
 from .tips import Tour, should_show
 from .widgets import Badge, Elided, ModeButton, Splitter, Switch
 
-CONTEXTS = [(32768, "32K"), (65536, "64K"), (131072, "128K")]
 STATE = KIT / "home" / "launcher-state.json"
 CLOSING = KIT / "home" / "run" / "closing"      # the process id of a launcher that is still unloading its model
 GROUP_TITLE = {"llm": "the language model", "comfy": "the picture / video / music engine",
@@ -663,7 +662,8 @@ class Main(QMainWindow):
         self.preset_cb.setToolTip("Ready-made settings.")
         self.ctx_cb = QComboBox()
         self.ctx_cb.setToolTip("How much text the model keeps in mind (your chat, files, the Agent's work). More "
-                               "needs more memory: the GB were measured.")
+                               "needs more memory, and reading a very long text takes minutes. The list ends "
+                               "at what the chosen model was made for.")
         self.think_cb = QCheckBox("Think before answering")
         self.think_cb.setToolTip("The model reasons first: better on hard questions and code, slower. Costs no "
                                  "extra memory. Applies from the next message.")
@@ -787,6 +787,7 @@ class Main(QMainWindow):
                                                    self.update_start_button()))
         self.ctx_cb.currentIndexChanged.connect(lambda: self.state.__setitem__("llm.context", self.ctx_cb.currentData())
                                                 if "llm" in self.mode["needs"] else None)
+        self.ctx_cb.activated.connect(self.memory_chosen)
         self.moe_cb.currentIndexChanged.connect(lambda: self.state.__setitem__("llm.moe", self.moe_cb.currentData()))
         self.card.lay.addWidget(self.card.body)
         return self.card
@@ -1016,6 +1017,30 @@ class Main(QMainWindow):
         self.size_cb.blockSignals(False)
         self.fill_engines()
 
+    def memory_chosen(self, *_a) -> None:
+        """You picked a Memory size. When this version of the model cannot do it here but another one you have can, take that one (and
+        go back to yours when you choose a size that it can do)."""
+        m, v, n = self.llms.get(self.model_cb.currentData()), self.variant(), self.ctx_cb.currentData()
+        if not m or not v or not n:
+            return
+        can = lambda x: any(fit.llm_fit(m, x, n, self.chosen_gpus(), self.machine, e, self.cpu_cb.isChecked()).level != "no"  # noqa: E731
+                            for e in fit.engines_allowed(x, self.chosen_gpus(), self.machine))
+        key = f"{m['id']}.usual"
+        usual = next((x for x in m["variants"] if x["id"] == self.state.get(key)), None)
+        to = None
+        if usual and self.have(usual) and can(usual):
+            to = usual
+            self.state.pop(key)
+        elif not can(v):
+            _, mine = self.recommend()
+            if mine and mine[0]["id"] != v["id"]:
+                to = mine[0]
+                self.state.setdefault(key, v["id"])
+        if to and to["id"] != v["id"]:
+            self.size_cb.setCurrentIndex(self.size_cb.findData(to["id"]))
+            self.status.setText(f"Version changed to {to['title']}: " + ("your usual one again." if to is usual else
+                                f"{v['title']} cannot hold this much here."))
+
     def fill_engines(self) -> None:
         v = self.variant()
         if v and self.size_cb.currentData():
@@ -1101,10 +1126,12 @@ class Main(QMainWindow):
         self.ctx_cb.blockSignals(True)
         self.ctx_cb.clear()
         mid = self.model_cb.currentData() or ""
-        for n, label in CONTEXTS:
+        m = self.llms.get(mid) or {}
+        for n, label in fit.contexts(m):
             gb, meas = fit.kv_gb(mid, n)
-            self.ctx_cb.addItem(f"{label} tokens · +{gb:.1f} GB{'' if meas else ' (estimate)'}", n)
-        self.ctx_cb.setCurrentIndex(max(self.ctx_cb.findData(want), 0))
+            fits = n <= 32768 or not m or fit.recommend(m, n, self.chosen_gpus(), self.machine, self.have, self.cpu_cb.isChecked())[0]
+            self.ctx_cb.addItem(f"{label} tokens · +{gb:.1f} GB{'' if meas else ' (estimate)'}{'' if fits else ' · too big for this PC'}", n)
+        self.ctx_cb.setCurrentIndex(max(self.ctx_cb.findData(fit.context_for(m, want)), 0))
         self.ctx_cb.blockSignals(False)
 
     def machine_without_us(self, keep: set[str] = frozenset()) -> hw.Machine:
@@ -1141,6 +1168,8 @@ class Main(QMainWindow):
     def _cards_ticked(self) -> None:
         """The chat model and the picture, video, music and voice tools each keep their own ticks (for these cards)."""
         self.state[f"cards.{'llm' if group_of(self.mode) == 'llm' else 'media'}"] = [self._cards_key(), self.chosen_gpus()]
+        if group_of(self.mode) == "llm":
+            self.fill_contexts(self.state.get("llm.context", 32768))         # (which sizes are too big depends on the cards)
         self.refresh_fit()
 
     def _cards_key(self) -> str:
@@ -1159,7 +1188,7 @@ class Main(QMainWindow):
                 self._tick(list(self.dev_checks))       # (the first start: which model it will be, with all cards to choose from)
                 mid = self.first_model()
             m = self.llms.get(mid) or next(iter(self.llms.values()))
-            saved = fit.share(m, self.state.get("llm.context", 32768), self.machine, media_card_ok)[0 if kind == "llm" else 1]
+            saved = fit.share(m, fit.context_for(m, self.state.get("llm.context", 32768)), self.machine, media_card_ok)[0 if kind == "llm" else 1]
         self._tick(saved)
 
     def _tick(self, cards: list[int]) -> None:

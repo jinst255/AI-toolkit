@@ -16,6 +16,43 @@ from aikit.downloads import load_catalog  # noqa: E402
 
 llms = {m["id"]: m for m in load_catalog()["llms"]}
 big, small = llms["qwen4-35b"], llms["gemma4-small"]
+# ---- memory sizes: up to what each model was made for, and only where it fits
+labels = lambda mid: [t for _n, t in fit.contexts(llms[mid])]    # noqa: E731
+ok("Qwen4 up to 1M, Gemma 4 26B and Qwen3.8 to 256K, the small ones to 128K", labels("qwen4-35b")[-1] == "1M" and labels("gemma4-26b")[-1] == "256K"
+   and labels("qwen3.8-27b")[-1] == "256K" and labels("gemma4-small")[-1] == "128K")
+ok("a size chosen for one model becomes the most another can read", fit.context_for(small, 1048576) == 131072 and fit.context_for(big, 65536) == 65536)
+tiny = {"id": "custom-x", "variants": [{"id": "x", "context_max": 8192}]}
+ok("a model you added that reads only 8K", fit.contexts(tiny) == [(8192, "8K")] and fit.context_for(tiny, 32768) == 8192)
+ok("an added model whose limit is not known: 128K", fit.contexts({"id": "custom-y", "variants": [{"id": "y"}]})[-1][0] == 131072)
+rich = PCS["4x RTX 3090, 128 GB"]
+strata = next(v for v in big["variants"] if "strata" in v["engines"])
+ok("Strata to 256K, and says what to do for more", fit.llm_fit(big, strata, 262144, [0], rich, "strata").level != "no"
+   and "GGUF" in fit.llm_fit(big, strata, 524288, [0], rich, "strata").detail)
+small_card = PCS["RTX 2070, 32 GB"]
+ok("256K on an 8 GB card: not with Strata, with llama.cpp", fit.llm_fit(big, strata, 262144, [0], small_card, "strata").level == "no"
+   and (fit.recommend(big, 262144, [0], small_card, lambda v: True)[0] or [0, ""])[1] == "llama.cpp")
+ok("512K on an 8 GB card fits, 1M does not (measured)", fit.recommend(big, 524288, [0], small_card, lambda v: True)[0] is not None
+   and fit.recommend(big, 1048576, [0], small_card, lambda v: True)[0] is None)
+from aikit.engines import LlmChoice, LlmServer  # noqa: E402
+gguf = next(v for v in big["variants"] if v["id"] == "qwen4-iq3xxs")
+
+
+def args(n, m=big, v=gguf):
+    c = LlmServer()._llama_cmd(LlmChoice(m, v, n, [0], "llama.cpp"))[0]
+    return c[c.index("-c") + 1], c[c.index("-ub") + 1], c[c.index("--fit-target") + 1]
+
+
+real_gpus, hw.gpus = hw.gpus, lambda: small_card.gpus
+from aikit import engines  # noqa: E402
+engines.cuda_works, engines.llama_server_bin = lambda: True, lambda vulkan=False: Path("/llama-server")
+ok("llama.cpp reads in smaller portions when the memory is very big", (args(32768)[1:], args(131072)[1:], args(262144)[1:], args(1048576)[1:]) ==
+   (("4096", "768"), ("4096", "768"), ("2048", "1536"), ("512", "1536")))
+ok("never more than the model was made for", args(1048576, small, small["variants"][0])[0] == "131072")
+hw.gpus = real_gpus
+b, _ = fit.recommend(big, 1048576, [g.index for g in rich.gpus], rich, lambda v: True)
+ok("1M on a big PC: a llama.cpp version is recommended", b is not None and b[1] == "llama.cpp")
+b, _ = fit.recommend(big, 1048576, [], PCS["no card, 16 GB"], lambda v: True)
+ok("1M on a small PC: does not fit", b is None)
 for name, m in PCS.items():
     llm, media = fit.share(big, 32768, m)
     every = {g.index for g in m.gpus}

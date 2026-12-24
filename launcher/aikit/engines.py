@@ -18,7 +18,7 @@ import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import KIT, PORTS, hw
+from . import KIT, PORTS, fit, hw
 
 LOGS = KIT / "home" / "logs"
 
@@ -191,7 +191,7 @@ class LlmServer:
         if not binp:
             raise RuntimeError("llama.cpp is not installed (engines/llama.cpp)")
         v = c.variant
-        ctx = min(c.context, v["context_max"]) if v.get("context_max") else c.context   # a model you added may read less
+        ctx = min(c.context, fit.context_max(c.model, v))      # (never more than the model was trained for)
         cmd = [str(binp), "-m", str(KIT / v["gguf"]), "--host", "127.0.0.1", "--port", str(c.port),
                "-c", str(ctx), "--jinja", "--metrics", "--flash-attn", "on", "--no-webui",
                "-a", v["id"], "--cache-type-k", "q8_0", "--cache-type-v", "q8_0", "-np", "1",
@@ -211,9 +211,12 @@ class LlmServer:
             if not amd:
                 env["CUDA_VISIBLE_DEVICES"] = ",".join(str(g) for g in c.gpus)
             # big prompt batches: 87 -> 817 prompt words/s with experts in RAM (measured, RTX 2070)
-            cmd += ["-b", "4096", "-ub", "4096"]
+            # Above 128K the batches shrink as the memory grows, and more of the card stays free: the work space for one batch
+            # grows with both, llama.cpp does not count it, and it crashed on the first long text (256K, 8 GB card; measured)
+            batch = str(max(512, min(4096, 4096 * 131072 // ctx)))
+            cmd += ["-b", batch, "-ub", batch]
             if c.cpu_moe_layers < 0:   # llama.cpp places layers itself, keeping 768 MiB free per card
-                cmd += ["--fit", "on", "--fit-target", "768"]
+                cmd += ["--fit", "on", "--fit-target", "768" if ctx <= 131072 else "1536"]
             else:
                 cmd += ["-ngl", "999", "--n-cpu-moe", str(c.cpu_moe_layers)]
         else:

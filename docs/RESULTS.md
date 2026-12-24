@@ -786,3 +786,23 @@ minute to three minutes each. The Agent now does this once for each job with for
 for also goes back; and because the model then spent 20 minutes on tiny edits to make it fit, the kit now prints it smaller by itself (down to 65%).
 
 **Picking the skill for a job** (`tests/skill_pick.py`): Gemma 4 26B chose right for 23 of 24 requests.
+
+## Memory above 128K (24 Dec 2026)
+
+RTX 2070 (8 GB), 31 GB of RAM. Qwen4 35B-A3B 3-bit (UD-IQ3_XXS) with llama.cpp unless said otherwise. The test: a long list of made-up entries with three facts
+hidden at 5%, 50% and 95%, and a question that needs all three. Other work (copying to a USB stick) ran at the same time, so the speeds are on the low side.
+
+| Memory | Text read | Facts found | Reading | Writing | On the card |
+|---|---|---|---|---|---|
+| 128K | 15,043 tokens | 3 of 3 | 701 tokens/s | 7.1 tokens/s | 7.3 GB |
+| 256K | 167,607 tokens | 3 of 3 | 253 tokens/s (11 minutes) | 2.3 tokens/s | 6.3 GB |
+| 256K, reading in portions of 2048 | 15,043 tokens | 3 of 3 | 496 tokens/s | 5.1 tokens/s | 6.6 GB |
+| 512K | 15,043 tokens | 3 of 3 | 119 tokens/s | 3.2 tokens/s | 6.0 GB |
+| 1M | – | crashed | | | the conversation memory alone (10.6 GB) is bigger than the card |
+| 256K, Gemma 4 26B | 15,036 tokens | 3 of 3 | 609 tokens/s | 6.0 tokens/s | 6.4 GB |
+| 256K, Strata Balanced | 167,607 tokens | refused | | | "the K/V cannot grow to this prompt: no VRAM is left" |
+
+- **The crash that had to be fixed first:** with 256K and the usual portions of 4096 tokens, llama.cpp started and then ran out of graphics memory on the first long
+  text. The work space for a portion grows with the Memory, and llama.cpp does not count it when it fits the model on the card. Now the portions shrink as the Memory grows.
+- **What the models were made for** (their makers' numbers): Qwen4 35B-A3B 1,048,576, Gemma 4 26B 262,144, Qwen3.8 27B 262,144, Gemma 4 E4B and E2B 131,072.
+- Not tested: 512K and 1M filled to the end, 1M on a bigger card, and Strata above 128K on cards with more than 8 GB. For those the kit goes by calculation.
