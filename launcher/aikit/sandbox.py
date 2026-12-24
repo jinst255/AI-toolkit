@@ -334,6 +334,8 @@ class Sandboxes:
         secret = str(accounts.folder())        # the signed-in browser's cookies: no other tool sees them
         if not any(r == secret or r.startswith(secret + "/") for r in spec.rw):
             a += ["--tmpfs", secret]
+        if (KIT / "home" / "keys").is_dir():    # the key that signs releases (only its maker's copy has one)
+            a += ["--tmpfs", str(KIT / "home" / "keys")]
         a += ["--ro-bind", str(SWITCHES), "/run/aikit/switches", "--bind", str(netdir), "/run/aikit/net"]
         if spec.gpu:
             for dev in glob.glob("/dev/nvidia*") + ["/dev/dri"]:

@@ -1,8 +1,8 @@
 # AI Kit
 
 **Your own AI workshop, running entirely on your Linux PC.** Give the Agent a whole job and it plans, researches, writes, draws, composes, codes, checks its
-own work and hands you the finished files. Open models only. No account, no subscription, and nothing leaves your computer unless you switch the
-internet on.
+own work and hands you the finished files. Open models only. No account, no subscription, and your work stays on your computer unless you switch
+the internet on.
 
 ![A tour: a job for the Agent, a picture, a song, an answer from the web](docs/img/tour.gif)
 
@@ -98,13 +98,21 @@ Press **F1** for the built-in help: every feature explained, with examples to cl
 - **Every tool is locked in** a bubblewrap sandbox that can change only its own folders.
 - **Web pages can't give it orders**: a separate model without any tools reads them.
 - **It never types passwords, pays, or presses Submit without asking.** Its browser starts empty, without your logins.
+- **Updates are signed.** The app installs only versions signed with the maker's key, checks every file, and never goes back to an older one by itself.
 - **Work on my computer** lets the Agent install things and fix problems on your real system. That is risky, so it is off at every start, a safety check looks at each change,
   and changed files are kept so you can undo them.
 
 ## Updates and sharing
 
-**Updates** in the app installs new versions from this page, and can go back one. To give the kit to somebody, `python3 tools/make_usb.py /media/$USER/STICK` packs it with its
+The app looks for a new version on this page when it starts, shows a short list of what changed, and installs it only when you say so. It can go back one, and one
+switch turns the looking off. To give the kit to somebody, `python3 tools/make_usb.py /media/$USER/STICK` packs it with its
 models onto a USB stick (32 GB: Gemma 4 26B; 64 GB: Qwen4 35B and pictures).
+
+## Disclaimer
+
+**You use AI Kit at your own risk.** It comes "as is", without any warranty. As far as the law allows, its authors and contributors are not liable for any
+damage or loss from using it: files, data, hardware, money, accounts or anything else. AI makes mistakes, so check what matters and keep backups.
+In full: [DISCLAIMER.md](DISCLAIMER.md).
 
 ---
 

@@ -1,5 +1,7 @@
 """The window's newer parts: the risky switch, the benchmark window, the Updates window."""
 from env import done, ok
+import json
+
 from window import A, answer, bench, dialogs, pump, update, window
 import time
 
@@ -113,6 +115,7 @@ d.reject()
 pump(0.2)
 
 # ---- the Updates window
+update.is_clone = lambda: False                 # (this folder may be a working copy, which is never offered an update)
 update.check = lambda: {"state": "new", "commit": "a" * 40, "date": "2026-12-30T10:00:00Z", "notes": "## 1.1\n- Faster", "version": "1.1 (30 Dec 2026)"}
 installed = []
 update.apply = lambda info, say: (say("Downloading… 1 MB"), installed.append(info["commit"]), {"setup": False})[2]
@@ -129,20 +132,60 @@ ok("installed, then Restart", pump(5, lambda: u.worker is None) and installed ==
 u.reject()
 pump(0.1)
 
-# ---- by itself: once a day, only while the Internet is allowed
+# ---- by itself: at every start, unless switched off; it asks once for each version and installs nothing alone
 calls = []
-update.check = lambda: calls.append(1) or {"state": "same", "commit": "b" * 40, "date": "", "notes": "", "version": ""}
-w.state["update.looked"] = 0
+new = {"state": "new", "commit": "c" * 40, "date": "2027-01-05T10:00:00Z", "notes": "**Fixed**\n\n- A thing", "version": "9.9 (5 Jan 2027)"}
+update.check = lambda: calls.append(1) or dict(new)
+opened = lambda: [x for x in w.findChildren(UpdateDialog) if x.isVisible()]    # noqa: E731
+idle = lambda: w.updates.worker is None                                          # noqa: E731
+
+
+def start_again():
+    w.updates.at_start()
+    pump(2, idle)
+    pump(0.2)
+
+
+w.state.pop("update.news", None)
 rt.switches.set("internet", False)
 w.updates.tick()
-pump(0.3)
-ok("Internet off: it does not look", not calls)
-rt.switches.set("internet", True)
+ok("nothing is looked up before the start is over", not calls)
+start_again()
+ok("on from the beginning, also with the AI's Internet switch off", len(calls) == 1 and w.updates.on())
+u = (opened() or [None])[0]
+ok("a new version: its window opens with the list", u is not None and "9.9" in u.head.text() and "A thing" in u.notes.toPlainText())
+ok("Install or Later; nothing installed by itself", u.go_b.text() == "Install" and u.close_b.text() == "Later" and installed == ["a" * 40])
+u.reject()
+pump(0.1)
+start_again()
+ok("after Later: only the blue button", not opened() and w.update_btn.text() == "Update ready" and len(calls) == 2)
 w.updates.tick()
-pump(1, lambda: w.updates.worker is None)
-w.updates.tick()
-pump(0.3)
-ok("Internet on: once", len(calls) == 1 and w.update_btn.text() == "Updates")
+pump(0.2)
+ok("while open: not again before a day", len(calls) == 2)
+w.show_updates()
+u = opened()[0]
+u.auto.click()
+u.reject()
+pump(0.1)
+start_again()
+ok("switched off: it does not look, and that is kept", len(calls) == 2 and json.loads(A.STATE.read_text())["update.auto"] is False)
+w.updates.switch(True)
+w.state["update.news"] = {"commit": "c" * 40, "notes": new["notes"]}
+real_installed, update.installed = update.installed, lambda: {"commit": "c" * 40, "date": ""}
+start_again()
+u = (opened() or [None])[0]
+ok("after the restart: what it brought, once", u is not None and u.head.text().startswith("Updated to") and "A thing" in u.notes.toPlainText()
+   and not u.go_b.isVisible() and "update.news" not in w.state)
+u.reject()
+pump(0.1)
+update.installed = real_installed
+(update.DIR).mkdir(exist_ok=True)
+(update.DIR / "went-back-from").write_text("c" * 40)
+w.state["update.news"] = {"commit": "c" * 40, "notes": ""}
+w.state.pop("update.asked", None)
+start_again()
+ok("a version that did not open: said, and not offered again", "did not open" in w.status.text() and not opened() and w.update_btn.text() == "Updates")
+(update.DIR / "went-back-from").unlink()
 
 
 def bad():
@@ -150,10 +193,9 @@ def bad():
 
 
 update.check = bad
-w.state["update.looked"] = 0
-w.updates.tick()
-pump(1, lambda: w.updates.worker is None)
-ok("a page that cannot be reached is not bothered about", not [x for x in dialogs if "update" in x.lower()])
+start_again()
+ok("a page that cannot be reached is not bothered about", not opened() and not [x for x in dialogs if "update" in x.lower()]
+   and w.updates.next < time.time() + 3600)
 ok("a reader is offered for a model that has none", hasattr(w, "vision_get") and A is not None and answer["yes"])
 # ---- the look: the start page, icons in both looks, rounded boxes
 from PySide6.QtGui import QColor  # noqa: E402

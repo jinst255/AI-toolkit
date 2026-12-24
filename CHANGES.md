@@ -1,5 +1,23 @@
 # What's new
 
+## 1.2 (24 Dec 2026)
+### New
+- **Updates by themselves**: the kit looks for a new version when it starts, shows what changed and asks before installing. One switch turns it off.
+- **Signed updates**: only versions signed by the kit's maker are installed, and every file is checked first.
+- **Downloads** window: several at a time, badges for what suits this PC, and they go on after a restart.
+- **Voice cloning** in the Agent: attach a recording and have anything read in that voice. It asks for the person's permission first.
+- **Memory import and export**, for Claude, ChatGPT, Gemini and others.
+- **Internet, Run commands and Work on my computer** each explain themselves the first time you use them.
+- **A disclaimer** in plain words, also in the README, Help and setup.
+### Better
+- **One arrow** for the model settings. Asking first, the browser window and My Chrome moved under the typing box.
+- Pictures, video and music have their own lines in the memory view.
+- A new PDF is looked at before the job ends.
+### Fixed
+- The speed shown for llama.cpp models was far too high on average.
+- The browser missed star ratings that a page only draws.
+- An update now says when it needs new system packages.
+
 ## 1.1 (23 Dec 2026)
 - **A new look**: colours from the logo, one set of line icons with a colour for each tool, rounded chats, tables and code, a start page with
   examples, and the same typeface on every Linux. Every button is where it was.
@@ -18,14 +36,7 @@
   Missing build tools it gets by itself, without root, on any distribution.
 - **Long jobs hold up better**: it thinks first when it goes in circles, keeps its know-how and findings after condensing, makes proper patches of what it changed, and
   no longer waits for a command that hangs.
-- **Downloads**, new: several at a time, badges for what suits this PC, one button for a good set, search, and they go on after a restart.
-- **Easier to find**: one arrow for the model settings; questions first, the browser window and My Chrome stand under the typing box beside Auto, Manual and Plan;
-  each switch says what it does the first time you use it.
-- **Voice cloning** in the Agent: attach a recording and have anything read in that voice. It asks for the person's permission first.
-- **Memory moves in and out**: import what Claude, ChatGPT, Gemini or another AI remembers about you (paste, or their file), and export yours the way they read it.
-- The memory view names pictures, video and music separately. The browser reads star ratings that a page only draws.
-- The speed shown for llama.cpp models is the real one (it was far too high on average).
-- **Formulas and units** it used from memory are worked out a second time before it finishes, a “one-page” PDF really has one page, and a new PDF is looked at before the job ends.
+- **Formulas and units** it used from memory are worked out a second time before it finishes, and a “one-page” PDF really has one page.
 - **Without a graphics card** the first answer comes much sooner: the instructions are read once and then kept.
 - **Resumes and letters** hold only what you told it: it checks each skill and number against your own notes.
 - **Changes it made**: a list of what the Agent changed on your computer, each with Undo.

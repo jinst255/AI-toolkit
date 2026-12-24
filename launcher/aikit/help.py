@@ -18,7 +18,8 @@ ICON = {"Start here": "play", "What it can do": "wand-sparkles", "The window": "
         "Rewind and edit": "undo-2", "Memory": "brain", "Skills": "book-open", "Scheduled jobs": "alarm-clock", "Results panel": "panel-right",
         "Permissions": "lock", "Work on my computer": "monitor-cog", "Privacy": "eye-off", "Sign-ins": "key-round", "My Chrome": "globe", "Players": "headphones",
         "Model settings": "sliders-horizontal", "Other media models": "plus", "Downloads": "download", "Benchmark": "gauge", "Updates": "refresh-cw",
-        "Shortcuts": "square-terminal", "Layout": "maximize-2", "Files": "folder-open", "Troubleshooting": "circle-help"}
+        "Shortcuts": "square-terminal", "Layout": "maximize-2", "Files": "folder-open", "Troubleshooting": "circle-help",
+        "Disclaimer": "triangle-alert"}
 PAGE = {"Agent": "chat", "Code": "code", "Research": "research", "Browse for me": "browser", "Picture": "image", "Video": "video", "Music": "music",
         "Read aloud": "speak", "Voice cloning": "clone", "Read & hear": "read"}
 

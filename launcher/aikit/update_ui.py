@@ -11,8 +11,14 @@ from PySide6.QtWidgets import QApplication, QDialog, QHBoxLayout, QLabel, QMessa
 
 from . import KIT, update
 from .panels.base import Worker
+from .tips import Tour
+from .widgets import Switch
 
-EVERY = 24 * 3600                  # look by itself at most once a day, and only while the Internet switch is on
+EVERY = 24 * 3600                  # while the kit stays open: look again after a day
+AGAIN = 15 * 60                    # GitHub could not be reached (no Wi-Fi yet?): try again after this
+
+
+SMALL = "Small improvements."
 
 
 def date(iso: str) -> str:
@@ -20,39 +26,78 @@ def date(iso: str) -> str:
 
 
 class Watcher:
-    """Looks for a new version once a day and turns the header's button into "Update" when there is one."""
+    """Looks for a new version when the kit starts (and once a day while it stays open), unless that is switched off
+    in the Updates window. Finding one opens that window once, with what changed; installing takes a click there."""
 
     def __init__(self, win) -> None:
         self.win, self.info, self.worker = win, None, None
+        self.next = float("inf")       # when to look again (nothing happens before at_start)
+
+    def on(self) -> bool:
+        return bool(self.win.state.get("update.auto", True))
+
+    def switch(self, on: bool) -> None:
+        self.win.state["update.auto"] = on
+        self.win.save_state()
+
+    def at_start(self) -> None:
+        """The window is open: say what an update that was just installed brought, or look for a new one."""
+        news = self.win.state.pop("update.news", None)
+        self.next = 0
+        if news:
+            self.win.save_state()
+            if news.get("commit") == update.installed().get("commit"):
+                self.next = time.time() + EVERY
+                self.win.show_updates(news)
+                return
+            if news.get("commit") == update.went_back_from():
+                self.win.status.setText("The new version did not open, so the version before is back. Everything of yours is as it was.")
+        self.tick()
 
     def tick(self) -> None:
-        w = self.win
-        if self.worker or not w.runtime.switches.get("internet") or time.time() - w.state.get("update.looked", 0) < EVERY:
+        if self.worker or not self.on() or time.time() < self.next:
             return
-        w.state["update.looked"] = time.time()
-        self.worker = Worker(lambda emit, _w: emit("info", update.check()))
+        self.next = time.time() + AGAIN                 # (sooner than a day when it cannot be reached)
+        self.worker = Worker(lambda emit, _w: emit("info", self.look()))
         self.worker.event.connect(self._event)
         self.worker.start()
 
+    @staticmethod
+    def look() -> dict:
+        info = update.check()
+        return {**info, "own": info["state"] == "new" and update.is_clone() and update.own_changes()}
+
     def _event(self, kind: str, v) -> None:           # (no network, a private page…: stay quiet, it was not asked for)
         if kind == "info":
+            self.next = time.time() + EVERY
             self.found(v)
+            self.offer()
         elif kind == "finished":
             self.worker = None
 
     def found(self, info: dict) -> None:
         self.info = info
-        self.win.show_update_button(info["state"] == "new" and info["commit"] != update.went_back_from())
+        self.win.show_update_button(info["state"] == "new" and info["commit"] != update.went_back_from() and not info.get("own"))
+
+    def offer(self) -> None:
+        """Ask once for each version. After "Later", or when something else is open, the blue button at the top is enough."""
+        i, st = self.info, self.win.state
+        if i["state"] != "new" or i.get("own") or i["commit"] in (update.went_back_from(), st.get("update.asked")):
+            return
+        if QApplication.activeModalWidget() or QApplication.activePopupWidget() or any(t.isVisible() for t in self.win.findChildren(Tour)):
+            return
+        self.win.show_updates()
 
 
 class UpdateDialog(QDialog):
-    def __init__(self, win) -> None:
+    def __init__(self, win, news: dict | None = None) -> None:
+        """`news`: the update that was just installed, to say once what it brought."""
         super().__init__(win)
-        self.win, self.worker, self.installed = win, None, False
-        self.info = win.updates.info if win.updates.info and win.updates.info["state"] == "new" else None
+        self.win, self.worker, self.installed, self.news = win, None, False, news
+        self.info = win.updates.info if not news and win.updates.info and win.updates.info["state"] == "new" else None
         self.setWindowTitle("Updates")
         self.setWindowModality(Qt.WindowModal)
-        self.resize(600, 460)
+        self.resize(640, 500)
         v = QVBoxLayout(self)
         self.head = QLabel()
         self.head.setWordWrap(True)
@@ -69,6 +114,11 @@ class UpdateDialog(QDialog):
         self.bar.setRange(0, 0)
         self.bar.hide()
         v.addWidget(self.bar)
+        self.auto = Switch("Look for updates when the AI Kit starts", "It asks GitHub which version is the newest, and sends nothing about you or your work.\n"
+                           "Installing always waits for your click.")
+        self.auto.set_now(win.updates.on())
+        self.auto.clicked.connect(lambda: win.updates.switch(self.auto.isChecked()))
+        v.addWidget(self.auto)
         row = QHBoxLayout()
         self.back_b = QPushButton("Go back a version…")
         self.back_b.setToolTip("Put back the version from before the last update. Your models, chats and files stay.")
@@ -90,17 +140,26 @@ class UpdateDialog(QDialog):
         prev = update.can_go_back()
         self.back_b.setVisible(bool(prev))
         mine = f"You have version {update.version() or '?'}."
-        if self.info:
-            self.head.setText(f"There is a new version: {self.info['version'] or date(self.info['date'])}")
+        self.close_b.setText("Later" if self.info else "Close")
+        self.go_b.setVisible(True)
+        if self.news:
+            self.head.setText(f"Updated to {update.version()} ✓")
+            self.text.setText("This is what changed:")
+            self.notes.setMarkdown(self.news["notes"] or SMALL)
+            self.go_b.hide()
+        elif self.info:
+            self.win.state["update.asked"] = self.info["commit"]
+            new = self.info["version"]
+            self.head.setText(f"There is a new version: {new}" if new and new != update.version() else f"There is an update from {date(self.info['date'])}")
             again = " This is the version you went back from." if self.info["commit"] == update.went_back_from() else ""
             self.text.setText(f"{mine}{again} Installing takes a minute or two, more if it needs new program parts. Your models, chats, "
                               "files and settings stay as they are. If the new version does not open, the old one comes back by itself.")
-            self.notes.setMarkdown(self.info["notes"] or f"Small improvements ({date(self.info['date'])}).")
-            self.go_b.setText("Install and restart")
+            self.notes.setMarkdown(self.info["notes"] or SMALL)
+            self.go_b.setText("Install")
         else:
             self.head.setText("Updates")
-            self.text.setText(f"{mine} New versions come from github.com/{update.project()['repo']}. The kit looks by itself once a day while "
-                              "Internet is allowed; nothing is installed without asking you.")
+            self.text.setText(f"{mine} New versions come from github.com/{update.project()['repo']}. Nothing is installed "
+                              "without asking you. Looking works also while the Internet switch is off: that one is for the AI.")
             try:
                 self.notes.setMarkdown((KIT / "CHANGES.md").read_text())
             except OSError:
@@ -118,7 +177,7 @@ class UpdateDialog(QDialog):
             info = self.info
             self.work(lambda emit, _w: emit("done", update.apply(info, lambda s: emit("say", s))), "Installing…")
         else:
-            self.work(lambda emit, _w: emit("info", update.check()), "Looking…")
+            self.work(lambda emit, _w: emit("info", self.win.updates.look()), "Looking…")
 
     def go_back(self) -> None:
         prev = update.can_go_back() or {}
@@ -143,7 +202,6 @@ class UpdateDialog(QDialog):
         if kind == "say":
             self.text.setText(str(v))
         elif kind == "info":
-            self.win.state["update.looked"] = time.time()
             self.win.updates.found(v)
             self.info = v if v["state"] == "new" else None
             self.show_state()
@@ -152,6 +210,9 @@ class UpdateDialog(QDialog):
         elif kind in ("done", "back"):
             self.installed = True
             self.head.setText("Installed ✓" if kind == "done" else "The version before is back ✓")
+            if kind == "done":                    # said once more after the restart
+                self.win.state["update.news"] = {"commit": self.info["commit"], "notes": self.info["notes"]}
+            self.close_b.setText("Close")
             extra = (" This version also needs other system packages: close the kit and run  bash setup.sh  once, from the kit's folder."
                      if kind == "done" and v.get("setup") else "")
             self.text.setText("Restart the AI Kit to use it." + extra)

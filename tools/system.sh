@@ -38,6 +38,7 @@ tar:tar|tar|tar|tar|tar
 xz:xz-utils|xz|xz|xz|xz
 curl:curl|curl|curl|curl|curl
 git:git|git|git|git|git
+ssh-keygen:openssh-client|openssh|openssh|openssh-clients|openssh
 python3:python3|python3|python|python3|python3
 ps:procps|procps-ng|procps-ng|procps|procps-ng
 lspci:pciutils|pciutils|pciutils|pciutils|pciutils
@@ -132,7 +133,7 @@ install_missing() {
     "") echo "This system's package manager is not known to the kit. Install what is missing yourself, then run this again."
         [[ " ${WHAT[*]} " == *" bwrap "* || " ${WHAT[*]} " == *.so* ]] && exit 1; return;;
     ostree) echo "Your system is an image that packages are layered onto. Type this, restart, and run setup.sh again:"
-        echo "  rpm-ostree install$(printf " '%s'" "${WHAT[@]}" | sed "s/\(lib[^']*\)'/\1()(64bit)'/g; s/'bwrap'/bubblewrap/; s/'ffmpeg'/ffmpeg-free/; s/'pw-record'/pipewire-utils/; s/'g++'/gcc-c++/; s/'a Vulkan driver'/mesa-vulkan-drivers/")"
+        echo "  rpm-ostree install$(printf " '%s'" "${WHAT[@]}" | sed "s/\(lib[^']*\)'/\1()(64bit)'/g; s/'bwrap'/bubblewrap/; s/'ffmpeg'/ffmpeg-free/; s/'pw-record'/pipewire-utils/; s/'g++'/gcc-c++/; s/'ssh-keygen'/openssh/; s/'a Vulkan driver'/mesa-vulkan-drivers/")"
         exit 1;;
   esac
   echo "Installing: ${MISS[*]}"

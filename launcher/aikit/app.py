@@ -251,7 +251,7 @@ class Main(QMainWindow):
         self.dark_sw.set_now(theme.C["dark"])
         self.dark_sw.toggled.connect(self.set_dark)
         self.update_btn = icons.put(QPushButton("Updates"), "refresh-cw", "muted")
-        self.update_btn.clicked.connect(self.show_updates)
+        self.update_btn.clicked.connect(lambda: self.show_updates())
         self.show_update_button(False)
         for w in (self.dl_btn, self.files_btn, self.help_btn, self.feedback_btn, self.update_btn):
             top.addWidget(w)
@@ -1914,9 +1914,10 @@ class Main(QMainWindow):
         theme.set_prop(self.update_btn, "primary", new)
         icons.put(self.update_btn, "refresh-cw", "#ffffff" if new else "muted")
 
-    def show_updates(self) -> None:
+    def show_updates(self, news: dict | None = None) -> None:
+        """`news`: an update that was just installed, to say what it brought."""
         from .update_ui import UpdateDialog
-        dlg = UpdateDialog(self)
+        dlg = UpdateDialog(self, news)
         dlg.setAttribute(Qt.WA_DeleteOnClose)
         dlg.show()
 
@@ -2233,6 +2234,7 @@ def main() -> None:
     from . import update
     from .agent import system
     QTimer.singleShot(3000, w.go_on_downloading)
+    QTimer.singleShot(5000, w.updates.at_start)
     QTimer.singleShot(4000, update.started)        # the window opened and works: an update that was just installed stays
     threading.Thread(target=system.tidy_backups, daemon=True).start()
     if left:

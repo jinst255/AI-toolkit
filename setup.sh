@@ -13,6 +13,7 @@ CLONE=0; ((PACKED)) || [[ -d "$SRC/envs/launcher" ]] || CLONE=1        # no read
 DEST="$(readlink -m "${1:-$( ((CLONE)) && echo "$SRC" || echo "$HOME/ai-kit")}")"
 say() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 
+echo "AI Kit comes as is, without any warranty: you use it at your own risk (DISCLAIMER.md). Ctrl+C stops this setup."
 source "$SRC/tools/system.sh"          # which distribution, which packages
 
 say "Checks"

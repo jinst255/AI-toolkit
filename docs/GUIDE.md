@@ -213,6 +213,7 @@ start and shows a warning first.
 
 ## Privacy
 - Models, chats, memory and files stay in the kit's folder. There is no account and no tracking.
+- At the start the kit asks GitHub for the newest version. You can switch that off under Updates.
 - With Internet allowed, web research sends your search words to search engines, and Browse visits the sites you ask for.
 - Pages are read by a separate model that has no tools, so text on a page cannot give the Agent orders.
 - Sign-ins and My Chrome are explained in their own sections.
@@ -365,8 +366,12 @@ Next to Performance. It uses each feature for real, checks the result and times 
   ones. Reports: outputs/benchmarks. Nothing is sent anywhere.
 
 ## Updates
-**Updates** (top) shows your version and what is new. With Internet allowed the kit looks once a day and the button turns blue; nothing is
-installed without you.
+The kit looks for a new version when it starts. When there is one, it shows a short list of what is new, better and fixed; **Install** or **Later** is up to you.
+After Later the blue button at the top keeps it ready.
+- **Look for updates when the AI Kit starts**, in the Updates window, switches that off. You can still press Look for updates yourself.
+- Looking asks GitHub which version is the newest, also while the Internet switch is off (that one is for the AI). Nothing about you or your work is sent.
+- **Signed**: the kit installs only versions its maker signed, and compares every file with the signed list first. A changed, incomplete or older version is
+  refused, even when it comes from the right page.
 - An update replaces only the kit's programs, never your models, chats, files or settings.
 - If the new version does not open, the old one comes back at the next start. "Go back a version" does it by hand.
 - In a terminal: python3 launcher/aikit/update.py check, apply or rollback.
@@ -418,3 +423,11 @@ Ctrl+Shift+F (or the arrows in the top bar) hides the top bar. Sizes are remembe
 - **Pictures or music do not start on an AMD card** on Ubuntu 22.04 or Debian 12: those programs need a newer system (Ubuntu 24.04, Debian 13).
 - **After a crash**, start the AI Kit again. It stops what the last session left running and offers to resume an unfinished task.
 - **Still stuck?** Press Feedback (top).
+
+## Disclaimer
+You use the AI Kit at your own risk. It comes "as is", without any warranty. As far as the law allows, its authors and contributors are not liable for any
+damage or loss from using it: files, data, hardware, money, accounts or anything else.
+- **AI makes mistakes** and can sound sure when it is wrong. Check what matters; it does not replace a professional.
+- **It can change things** when you switch on Run commands, Work on my computer or My Chrome. Keep backups of what you can't afford to lose.
+- **You are responsible for what you do with it**: the law, the rules of websites, copyright, and people's permission for their voice or picture.
+- The full text is in DISCLAIMER.md in the kit's folder.

@@ -51,6 +51,7 @@ To set it up:
 
 After that the stick is only a backup. Chat models on it: {model}.
 What it had no room for (more models, songs, video) is one click each in Downloads. New versions: Updates. How it all works: README.md.
+It comes as is, without any warranty: you use it at your own risk (DISCLAIMER.md).
 """
 
 
@@ -285,7 +286,8 @@ def main() -> None:
                  "the kit alone meanwhile (no update, no editing).")
     m = pack("models", tar(model_files(cat, want)), dest, False, models)
     (dest / "packed" / "LIST").write_text(f"programs {p[0]} {p[1]} {programs} {p[2]}\nmodels {m[0]} {m[1]} {models} {m[2]}\n")
-    for f in ("setup.sh", "tools/system.sh", "sandbox/apparmor-ai-kit.in", "sandbox/70-ai-kit-boards.rules"):      # what setup.sh needs before it unpacks
+    for f in ("setup.sh", "tools/system.sh", "sandbox/apparmor-ai-kit.in", "sandbox/70-ai-kit-boards.rules",
+              "DISCLAIMER.md", "LICENSE"):      # what setup.sh needs before it unpacks, and what to read first
         (dest / f).parent.mkdir(exist_ok=True)
         shutil.copyfile(KIT / f, dest / f)
     chat = " and ".join(dict.fromkeys(x["title"] for x in cat["llms"] for v in x["variants"] if v["download"] in want)) or "none yet: get one in Downloads"
