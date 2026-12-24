@@ -18,7 +18,7 @@ TOOL = {"chat": ("sparkles", "#6d4aed", "#a594ff"), "code": ("code-xml", "#0f8f8
         "video": ("clapperboard", "#8447d6", "#c295ff"), "music": ("music", "#d9552b", "#ff9a73"), "speak": ("volume-2", "#1c9254", "#58d492"),
         "clone": ("mic", "#4a5fd9", "#93a3ff")}
 # the Agent's tools (agent/tools.py GROUP_INFO) -> whose icon they carry
-GROUP = {"pictures": "image", "video": "video", "music": "music", "voice": "speak", "research": "research", "browse": "browser", "read": "read"}
+GROUP = {"pictures": "image", "video": "video", "music": "music", "voice": "speak", "clone": "clone", "research": "research", "browse": "browser", "read": "read"}
 OTHER = {"files": ("file-text", "#5f6b85", "#a9b3cb"), "commands": ("square-terminal", "#5f6b85", "#a9b3cb")}
 
 

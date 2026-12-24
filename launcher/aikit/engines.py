@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import signal
 import subprocess
 import threading
@@ -156,7 +155,7 @@ class LlmServer:
         self.launching: subprocess.Popen | None = None   # `strata launch` while it loads (killed by Cancel)
         self.choice: LlmChoice | None = None
         self.log_path: Path | None = None
-        self._last = (0.0, 0)  # (time, output token counter) for the live speed
+        self._last = (0.0, 0, None)  # (time, tokens of the reply so far, which reply) for the live speed
         self._pids: tuple = (0.0, None, set())      # (when, for which model, process ids): see pids()
 
     # ----------------------------------------------------------- commands
@@ -359,16 +358,17 @@ class LlmServer:
                 m = _get(f"http://127.0.0.1:{port}/metrics")
                 live = (m.get("live") or {}).get("tok_s")
                 return float(live) if live else None
-            text = _get(f"http://127.0.0.1:{port}/metrics")
-            mt = re.search(r"llamacpp:tokens_predicted_total\s+([\d.e+]+)", text)
-            busy = re.search(r"llamacpp:requests_processing\s+([\d.]+)", text)
-            if not mt:
-                return None
-            now, n = time.time(), float(mt.group(1))
-            t_prev, n_prev = self._last
-            self._last = (now, n)
-            if busy and float(busy.group(1)) > 0 and n_prev and now > t_prev:
-                return (n - n_prev) / (now - t_prev)
+            # llama.cpp: how many tokens the reply has now, against the last look. (Its total in /metrics grows only when a reply ends: a whole
+            # reply in one second looked like 100 tokens/s and more.)
+            now, last, self._last = time.time(), self._last, (0.0, 0, None)
+            for sl in _get(f"http://127.0.0.1:{port}/slots"):
+                nt = sl.get("next_token")
+                n = (nt[0] if isinstance(nt, list) and nt else nt or {}).get("n_decoded", 0)
+                if sl.get("is_processing") and n:
+                    self._last = (now, n, sl.get("id_task"))
+                    if last[2] == sl.get("id_task") and now > last[0] and n >= last[1]:
+                        return (n - last[1]) / (now - last[0]) or None
+                    break
         except Exception:
             return None
         return None

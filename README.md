@@ -8,9 +8,10 @@ internet on.
 
 ## Give it a job, get the finished thing
 
-![A fact sheet made by the Agent, open beside the chat](docs/img/agent.png)
-
-*"Make a one-page illustrated fact sheet about lighthouses as a PDF …"* It painted the picture, worked out the numbers, drew the chart and made the PDF.
+| | |
+|---|---|
+| ![A fact sheet made by the Agent, open beside the chat](docs/img/agent.png) | ![A game made by the Agent, running beside the chat](docs/img/game.png) |
+| *"Make a one-page illustrated fact sheet about lighthouses as a PDF …"* It painted the picture, worked out the numbers, drew the chart and made the PDF. | *"Make a colourful snake game with sounds, a high score and a start screen."* It wrote the game, then played it in a browser to test it. |
 
 - **It finishes what it starts.** Jobs can run for hours. It saves after every step, and goes on after a restart.
 - **It checks itself.** Apps are clicked through like a person would, links opened again, sums calculated instead of guessed, formulas worked out twice.
@@ -26,12 +27,12 @@ internet on.
 |---|---|
 | ![Making a picture](docs/img/picture.png) | ![Making a song](docs/img/music.png) |
 | **Picture** (FLUX.2 klein): from words, or change a picture you have. Make it bigger and sharper, cut out the background. | **Music** (ACE-Step 1.5): songs with your lyrics. Continue one, redo a part, make a cover, split it into voice, drums and bass. |
-| ![An answer with its sources](docs/img/research.png) |   |
+| ![An answer with its sources](docs/img/research.png) | ![A job done on a website](docs/img/browse.png) |
 | **Research**: searches, reads the pages and answers with numbered sources. | **Browse for me**: a browser that looks things up, collects lists and fills in forms while you watch. You press Submit. |
 | ![A video made from one sentence](docs/img/video.gif) | ![Reading a scanned page](docs/img/read.png) |
 | **Video** (Wan 2.2): short clips from words or from a picture. This is one, unedited. | **Read & hear** (Whisper, OCR): text out of scans and photos, subtitles out of recordings. |
 
-And also **Code** (OpenCode, only in the folder you pick), **Read aloud** (Kokoro) and **Voice cloning** (Chatterbox, with a watermark, for people who said yes).
+And also **Code** (OpenCode, only in the folder you pick), **Read aloud** (Kokoro) and **Voice cloning** (Chatterbox, with a watermark, for people who said yes). It remembers what you tell it, and can **import what Claude, ChatGPT or Gemini know about you**.
 Over 160 more picture, video and music models and any GGUF chat model can be added with a click.
 
 ![The Downloads window](docs/img/downloads.png)

@@ -18,6 +18,9 @@ PG = {
     "/": "<title>Home</title><nav>"
     + "".join(f"<a href=/m{i}>Menu {i}</a> " for i in range(60))
     + "</nav><main><h1>Shop</h1><a href=/list>All the products</a><form><input name=a placeholder='First'><input name=b placeholder='Second'><button type=button onclick=\"document.title=a.value+'+'+b.value\">Go now</button></form></main><script>const a=document.querySelector('[name=a]'),b=document.querySelector('[name=b]')</script>",
+    "/stars": "<title>Stars</title><div><h1>Red kettle</h1><p class='star-rating Two'><i></i></p><p>A kettle.</p></div><h2>More</h2>" + "".join(
+        f"<article><p class='star-rating {w}'><i></i></p><h3><a href='/k{i}'>Kettle number {i} in steel</a></h3><p>${i}9.99</p></article>" for i, w in enumerate(("One", "Four", "Five", "Three"), 1)),
+    "/shelf": "<title>Shelf</title><div><h1>All kettles</h1>" + "".join(f"<p class='star-rating {w}'>x</p>" for w in ("One", "Four")) + "</div>",
     "/list": "<title>List</title><main>"
     + "".join(
         f"<div class=c><a href='/p{i}?utm_source=x'><h3>Product number {i} long name</h3></a><div>In stock</div><b>$</b><span><strong>{100 - i}</strong><sup>.99</sup></span></div>"
@@ -242,6 +245,11 @@ try:
         "Pages you have seen" in v and "8 items, lowest prices: Product number 8 long name" in v,
         v[:900],
     )
+    job([[("open_url", {"url": W + "/stars", "found": ""})], [("done", {"answer": "Two stars."})]])
+    v = last()
+    ok("stars that are only drawn are read: the page's own and each item's", "Red kettle: 2 of 5 stars" in v and "Kettle number 2 in steel | $29.99 | 4 of 5 stars" in v, v[:900])
+    job([[("open_url", {"url": W + "/shelf", "found": ""})], [("done", {"answer": "Kettles."})]])
+    ok("a page with the ratings of several things gets none itself", "All kettles" in last() and "of 5 stars" not in last(), last()[:500])
     e = job([[("open_url", {"url": W + "/list", "found": ""})], [("done", {"answer": "Both: $99.99 + $98.99 = $199.98"})],
              [("calculate", {"expression": "99.99 + 98.99"})], [("done", {"answer": "Both: $99.99 + $98.99 = $198.98, so $198.98"})]])
     ok("a wrong sum is sent back, the right one is no made-up price", any("should be 198.98" in str(m["content"]) for m in SEEN[-1]) and

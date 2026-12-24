@@ -371,9 +371,17 @@ class ChatPanel(Panel):
         self.meter = ContextRing()
         self.meter.on_compact = self.compact_now
         self.modeb = AgentModeButton(win)
+        from .tools import WindowButton
+        from ..chrome_ui import ChromeButton
+        self.windowb = WindowButton(win.runtime.switches)      # its browser: these two are there while "Use websites" is ticked
+        self.chromeb = ChromeButton(win.runtime.own)
+        for changed in (self.windowb.changed, self.chromeb.changed, self.bar.changed):
+            changed.connect(self.fit_row)
         row = QHBoxLayout()
         row.addWidget(self.modeb)
         row.addWidget(self.attachb)
+        row.addWidget(self.windowb)
+        row.addWidget(self.chromeb)
         row.addWidget(self.files_b)
         row.addWidget(self.memb)
         row.addWidget(self.schedb)
@@ -660,11 +668,14 @@ class ChatPanel(Panel):
         carry = self.carry_here()
         self.send.setEnabled(not busy or task)     # during a task, Send passes a message on
         self.send.setText("Tell it" if busy and task else "Send")
+        self.send.setAccessibleName(self.send.text())
         self.send.setToolTip("Send this to the running task: it reads it at its next step." if busy and task
                              else "Send (Enter). Shift+Enter makes a new line.")
         self.tools_changed()
         self.stopb.setVisible(busy or self.queued is not None or carry)
         self.stopb.setText("Pause task" if task or carry else "Stop")
+        self.stopb.setAccessibleName(self.stopb.text())
+        self.stopb.setProperty("task", bool(task or carry))
         self.fit_row()
         has_answer = any(m["role"] == "assistant" and not m.get("failed") for m in self.history)
         for a in (self.copy_act, self.to_music, self.to_speak, self.to_image):
@@ -1263,18 +1274,32 @@ class ChatPanel(Panel):
         row = getattr(self, "note_row", None)
         if row is None or not hasattr(self, "_left"):
             return
-        words = [(self.attachb, "Attach"), (self.files_b, "Results"), (self.memb, self.memb.property("words") or "Memory")]
-        for level in range(3):                    # 0 all words, 1 the memory ring and Pause shorter, 2 icons for the three on the left
+        browse = "browse" in self.bar.groups()
+        self.windowb.setVisible(browse)
+        self.chromeb.setVisible(browse)
+        self.windowb.refresh()                                 # (their words again)
+        self.chromeb.refresh()
+        words = [(self.attachb, "Attach"), (self.windowb, self.windowb.text()), (self.chromeb, self.chromeb.text()), (self.files_b, "Results"),
+                 (self.memb, self.memb.property("words") or "Memory")]
+        for level in range(4):                    # 0 all words, 1 the mode, the memory ring and Pause shorter, 2 icons for the others, 3 Pause and Send too
+            if self.modeb.short != (level > 0):
+                self.modeb.short = level > 0
+                self.modeb.refresh()
+            self.modeb.setMinimumWidth(self.modeb.sizeHint().width())
             self.meter.short = level > 0
             self.meter.setFixedSize(self.meter.sizeHint())
-            if self.stopb.text().startswith("Pause"):
-                self.stopb.setText("Pause" if level else "Pause task")
+            if self.stopb.property("task"):
+                self.stopb.setText(("Pause task", "Pause", "Pause", "")[level])
+                icons.put(self.stopb, "square", "danger", 14)
+            if level > 2 or not self.send.text():
+                self.send.setText("" if level > 2 else self.send.accessibleName() or "Send")
+                icons.put(self.send, "arrow-up", "#ffffff")
             for b, w in words:
                 b.setAccessibleName(w)
                 if b.text() != ("" if level > 1 else w):
                     b.setText("" if level > 1 else w)
                     icons.put(b, b.property("icon_name"), b.property("icon_role"))
-            shown = [b for b in (self.modeb, self.attachb, self.files_b, self.memb, self.schedb, self.meter, self.stopb, self.send) if not b.isHidden()]
+            shown = [b for b in (self.modeb, self.attachb, self.windowb, self.chromeb, self.files_b, self.memb, self.schedb, self.meter, self.stopb, self.send) if not b.isHidden()]
             if sum(b.sizeHint().width() for b in shown) + (len(shown) + 1) * max(row.spacing(), 6) <= self._left.width():
                 break
 
@@ -1652,7 +1677,7 @@ class ChatPanel(Panel):
                 msg["content"] = (f"{asked['questions']}\n\nThe questions I asked first:\n{asked['content']}\n\n"
                                   f"The user's answers:\n{msg['content']}")
                 return self.start_task(msg, attached, request=asked["questions"])
-            if self.bar.ask_first.isChecked() and not attached:
+            if self.win.state.get("agent.ask_first", False) and not attached:
                 return self.ask_questions(msg)
             return self.start_task(msg, attached)
         if attached:

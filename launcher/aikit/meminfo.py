@@ -9,14 +9,21 @@ from __future__ import annotations
 import os
 import subprocess
 
-from . import KIT
+from . import KIT, PORTS
 from .hw import psutil
 
-KIT_NAMES = {"llm": "Chat model", "comfy": "Pictures, video, music (ComfyUI)", "speech": "Voices (speech)",
+KIT_NAMES = {"llm": "Chat model", "comfy": "Media engine (no model yet)", "comfy-image": "Pictures", "comfy-video": "Video", "comfy-music": "Music", "speech": "Voices (speech)",
              "browser": "Browser agent", "searxng": "Search (SearXNG)", "opencode": "OpenCode", "launcher": "This window",
              "reader": "Research reader", "pages": "Page reader (research)"}
-COLOURS = {"llm": "#8b5cf6", "comfy": "#ec4899", "speech": "#f59e0b", "browser": "#06b6d4", "searxng": "#10b981",
+COLOURS = {"llm": "#8b5cf6", "comfy": "#94a3b8", "comfy-image": "#d13c86", "comfy-video": "#8447d6", "comfy-music": "#d9552b", "speech": "#f59e0b", "browser": "#06b6d4", "searxng": "#10b981",
            "opencode": "#3b82f6", "launcher": "#64748b", "reader": "#a855f7", "pages": "#14b8a6", "other": "#94a3b8", "rest": "#cbd5e1"}
+
+
+def media_key(port: int) -> str:
+    """One program (ComfyUI) makes the pictures, the videos and the music, one model at a time: named by the model it holds."""
+    from . import comfy
+    kind = comfy.HOLDS.get(port, "")
+    return f"comfy-{kind}" if kind else "comfy"
 
 
 def kit_pids(rt) -> dict[int, str]:
@@ -36,7 +43,8 @@ def kit_pids(rt) -> dict[int, str]:
             add(pid, "llm")
         for name, p in list(rt.procs.items()):
             if p.poll() is None:
-                add(p.pid, name if name in KIT_NAMES else "other")
+                key = media_key(PORTS.get(name, 0)) if name.startswith("comfy") else name
+                add(p.pid, key if key in KIT_NAMES else "other")
     me = os.getpid()
     out[me] = "launcher"
     try:

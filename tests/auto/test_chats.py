@@ -73,7 +73,7 @@ def send(t):
     pump(0.15)
 
 
-ch.bar.ask_first.setChecked(False)
+w.state["agent.ask_first"] = False
 ch.reset()
 pump()
 send("Job A")

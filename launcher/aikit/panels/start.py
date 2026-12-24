@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget
 
 from .. import icons
 
@@ -25,6 +25,7 @@ class Example(QPushButton):
         self.setAccessibleName(f"{name}: {text}")
         self.setToolTip(text)
         self.setMinimumHeight(112)
+        self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Preferred)      # (all cards of a row are as high as the highest)
         self.tool, self.pic = tool, _label("", "startPic")
         lay = QVBoxLayout(self)
         lay.setContentsMargins(14, 12, 14, 12)
@@ -34,8 +35,13 @@ class Example(QPushButton):
         row.addWidget(self.pic)
         row.addWidget(_label(name, "startName"), 1)
         lay.addLayout(row)
-        lay.addWidget(_label(text if len(text) <= 104 else text[:104].rsplit(" ", 1)[0] + " …", "startText", True), 1, Qt.AlignTop)
+        self.words = _label(text if len(text) <= 104 else text[:104].rsplit(" ", 1)[0] + " …", "startText", True)
+        lay.addWidget(self.words, 1, Qt.AlignTop)
         self.restyle()
+
+    def resizeEvent(self, e) -> None:
+        super().resizeEvent(e)                       # as high as its words need at this width
+        self.setMinimumHeight(max(112, 66 + self.words.heightForWidth(max(80, self.width() - 28))))
 
     def restyle(self) -> None:
         self.pic.setPixmap(icons.tile(self.tool, 30, self.devicePixelRatioF()))

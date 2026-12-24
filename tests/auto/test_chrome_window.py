@@ -72,7 +72,7 @@ try:
     w.select_mode("browser")
     V.pump(0.3)
     b = w.panels["browser"]
-    ok("off to start with, on both pages", "off" in b.chrome_b.text() and "off" in w.agent_tools.chrome.text() and not own.connected)
+    ok("off to start with, on both pages", "off" in b.chrome_b.text() and "off" in w.panels["chat"].chromeb.text() and not own.connected)
     b.chrome_b.click()
     d = b.chrome_b.dialog
     V.pump(0.3)
@@ -101,7 +101,7 @@ try:
     ok("nothing allowed yet: said so", "cannot open anything yet" in d.state.text(), d.state.text())
     d.sites.setPlainText("https://www.flats.localhost/x\n")
     ok("a site counts as soon as it is typed", V.pump(2, lambda: own.rules.sites == ["flats.localhost"]) and "on · 1 site · read only" in b.chrome_b.text() and
-       b.chrome_b.text() == w.agent_tools.chrome.text(), (own.rules, b.chrome_b.text()))
+       b.chrome_b.text() == w.panels["chat"].chromeb.text(), (own.rules, b.chrome_b.text()))
     d.typing.click()
     d.attach.click()
     ok("typing, then attaching", own.rules.typing and own.rules.attach)

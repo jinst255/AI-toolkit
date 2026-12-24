@@ -19,6 +19,12 @@
 - **Long jobs hold up better**: it thinks first when it goes in circles, keeps its know-how and findings after condensing, makes proper patches of what it changed, and
   no longer waits for a command that hangs.
 - **Downloads**, new: several at a time, badges for what suits this PC, one button for a good set, search, and they go on after a restart.
+- **Easier to find**: one arrow for the model settings; questions first, the browser window and My Chrome stand under the typing box beside Auto, Manual and Plan;
+  each switch says what it does the first time you use it.
+- **Voice cloning** in the Agent: attach a recording and have anything read in that voice. It asks for the person's permission first.
+- **Memory moves in and out**: import what Claude, ChatGPT, Gemini or another AI remembers about you (paste, or their file), and export yours the way they read it.
+- The memory view names pictures, video and music separately. The browser reads star ratings that a page only draws.
+- The speed shown for llama.cpp models is the real one (it was far too high on average).
 - **Formulas and units** it used from memory are worked out a second time before it finishes, a “one-page” PDF really has one page, and a new PDF is looked at before the job ends.
 - **Without a graphics card** the first answer comes much sooner: the instructions are read once and then kept.
 - **Resumes and letters** hold only what you told it: it checks each skill and number against your own notes.

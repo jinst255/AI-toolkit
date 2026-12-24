@@ -270,6 +270,23 @@ MARK_JS = r"""(e) => {
   setTimeout(() => { m.style.opacity = '0'; setTimeout(() => m.remove(), 450); }, 900);
 }"""
 
+# A rating that is only drawn (stars) is in no text: read it from the label or the class ("star-rating Three", "4.5 out of 5"). Models guessed it otherwise.
+STARS_FN = r"""const stars = (root, alone) => {                // alone: "" when it holds the ratings of several things
+  const WORD = {one: 1, two: 2, three: 3, four: 4, five: 5};
+  const value = (e) => {
+    const label = e.getAttribute('aria-label') || e.title || '', cls = typeof e.className === 'string' ? e.className : (e.getAttribute('class') || '');
+    let m = label.match(/(\d(?:[.,]\d+)?)\s*(?:out of|of|\/)\s*5\b/i) || label.match(/^\D{0,20}(\d(?:[.,]\d+)?)\s*-?\s*stars?\b/i);
+    if (m) return +m[1].replace(',', '.');
+    m = cls.match(/(?:stars?|rating)[-_ ]+(one|two|three|four|five)\b/i); if (m) return WORD[m[1].toLowerCase()];
+    m = cls.match(/(?:stars?|rating)[-_]+(\d(?:[-_.]\d)?)(?![\w-])/i); return m ? +m[1].replace(/[-_]/, '.') : 0; };
+  const found = [];
+  for (const e of [...root.querySelectorAll('[class*="star" i],[class*="rating" i],[aria-label*="star" i],[aria-label*="out of" i],[title*="out of" i]')].slice(0, 40)) {
+    const v = value(e); if (!(v > 0 && v <= 5) || /\d/.test(e.innerText || '')) continue;
+    if ([...e.parentElement.children].some(x => x !== e && value(x) && value(x) !== v)) continue;       // (star-1, star-2 …: the single stars)
+    if (!found.some(x => x[0].contains(e))) found.push([e, v]); }
+  return !found.length || alone && found.length > 1 ? '' : found[0][1] + ' of 5 stars'; };
+"""
+
 PAGE_JS = r"""
 ([limit, menuLimit, itemLimit, first]) => {
   // (links: every address on the page, to check the ones in the answer; all: every item, for the cheapest ones)
@@ -326,7 +343,10 @@ PAGE_JS = r"""
     let box = c.card;
     for (let up = 0; up < 3 && box.parentElement; up++) { const q = box.parentElement;
       if (q.textContent.length > 1500 || q.querySelectorAll('a[href]').length > 14) break; box = q; }
-    let more = tidy(box.innerText).replace(title, '');
+    let more = tidy(box.innerText).replace(title, ''); let drawn = '';
+    for (let q = c.card, up = 0; q && q !== document.body && up < 5 && !drawn; q = q.parentElement, up++) {      // (only while it is this item alone)
+      if ([...cards.values()].some(x => x !== c && q.contains(x.link))) break; drawn = stars(q); }
+    if (drawn) more = drawn + ' ' + more;
     for (const p of c.prices) more = more.replace(p, '');
     n++; c.link.setAttribute('data-kit', n);
     box.querySelectorAll('a[href]').forEach(a => { if (clean(a.getAttribute('href')) === url) inItem.add(a); });
@@ -430,10 +450,17 @@ TEXT_JS = r"""() => {
     for (const s of e ? [...e.querySelectorAll('select')].slice(0, 60) : []) { const all = flat(s.innerText), o = s.options[s.selectedIndex];
       if (s.options.length > 3 && all.length > 20) t = t.replace(all, () => (o ? o.text : '')); }
     return t; };
+  // the rating beside the page's own title
+  let rated = ''; const h1 = document.querySelector('h1');
+  for (let b = h1 && h1.parentElement, i = 0; b && i < 4 && !rated && b !== document.body && b.querySelectorAll('h1').length === 1; b = b.parentElement, i++) { rated = stars(b, true); if (!rated && stars(b)) break; }
+  const head = rated ? `${flat(h1.innerText).slice(0, 120)}: ${rated} (drawn on the page)\n` : '';
   const whole = words(document.body);
   const mains = [...document.querySelectorAll('main,[role=main]')].map(words).sort((a, b) => b.length - a.length);
-  return mains.length && mains[0].length > Math.max(400, whole.length * 0.25) ? mains[0] : whole;
+  return mains.length && mains[0].length > Math.max(400, whole.length * 0.25) ? head + mains[0] : head + whole;
 }"""
+
+for _name in ("PAGE_JS", "TEXT_JS"):
+    globals()[_name] = globals()[_name].replace("=> {\n", "=> {\n" + STARS_FN, 1)
 
 # "Reject all" on a cookie pop-up, so that no step is spent on it (never "Accept")
 COOKIES_JS = r"""() => {

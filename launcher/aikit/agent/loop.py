@@ -207,7 +207,7 @@ def tidy_command(command: str) -> str:
 def full_request(name: str, args: dict) -> str:
     """The whole of what a tool was asked, for the steps' details (describe() is one short line)."""
     key = {"run_command": "command", "research": "question", "browse_web": "task", "look_at": "question",
-           "make_picture": "prompt", "make_video": "prompt", "make_song": "style", "speak": "text",
+           "make_picture": "prompt", "make_video": "prompt", "make_song": "style", "speak": "text", "clone_voice": "file",
            "ask_user": "question", "computer_command": "command"}.get(name)
     return str((args or {}).get(key) or "")[:2000] if key else ""
 
@@ -223,6 +223,7 @@ def describe(name: str, args: dict) -> str:
         "make_video": f"🎬 Video ({a.get('quality', 'quick')}): {short(a.get('prompt', ''))}",
         "make_song": f"🎵 Song: {short(a.get('style', ''))}",
         "change_song": f"🎵 {str(a.get('action', '')).replace('_', ' ').capitalize()}: {a.get('file', '')}",
+        "clone_voice": f"🎙 New voice “{short(a.get('name', ''), 30)}” from {short(a.get('file', ''), 50)}",
         "speak": f"🔊 Read aloud: {short(a.get('text', ''), 70)}",
         "research": f"🔎 Research: {short(a.get('question', ''))}",
         "browse_web": f"🌐 Browse: {short(a.get('task', ''))}" + (f" ({len(a['items'])} times)" if isinstance(a.get("items"), list) and

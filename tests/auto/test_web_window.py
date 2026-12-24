@@ -99,13 +99,13 @@ ok("and can be taken out", b.files == [] and b.files_b.text() == "Files")
 told, sw = [], w.runtime.switches
 w.runtime.running = lambda name: name == "browser"
 runtime.urllib.request.urlopen, real = lambda r, timeout=0: told.append((r.full_url, json.loads(r.data))) or open("/dev/null"), urllib.request.urlopen
-box = w.agent_tools.hidden
-ok("the browser is shown, unless the user says otherwise", b.window_b.text() == "Window" and not box.isChecked() and
+box = w.panels["chat"].windowb
+ok("the browser is shown, unless the user says otherwise", b.window_b.text() == "Window" and not box.hide_a.isChecked() and
    w.runtime.browser_window() == {"hidden": False, "no_checks": False})
 b.window_b.hide_a.trigger()
-ok("Hidden in Browse is hidden in Agent too", V.pump(3, lambda: b.window_b.text() == "Hidden" and box.isChecked() and told))
+ok("Hidden in Browse is hidden in Agent too", V.pump(3, lambda: b.window_b.text() == "Hidden" and box.hide_a.isChecked() and told))
 ok("the running browser hears it at once", told[-1][0].endswith("/api/window") and told[-1][1]["hidden"] is True)
-box.click()
+box.show_a.trigger()
 ok("and back again from Agent", V.pump(3, lambda: b.window_b.text() == "Window" and told[-1][1]["hidden"] is False))
 b.window_b.checks_a.trigger()
 ok("robot checks: asking can be switched off", V.pump(3, lambda: told[-1][1]["no_checks"] is True) and not b.window_b.checks_a.isChecked())

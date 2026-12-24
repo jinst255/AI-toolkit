@@ -298,6 +298,8 @@ class Runtime:
         from . import comfy, hw
         name = f"comfy{helper + 1}" if helper else "comfy"
         port = PORTS[name]
+        if not self.running(name):
+            comfy.HOLDS.pop(port, None)                 # (a new one holds nothing yet)
         amd = [g for g in hw.gpus() if g.index in gpus and g.is_amd]
         # an AMD card: its jobs go to vkmedia through Vulkan; ComfyUI itself runs on the processor (idle helpers)
         if not helper:

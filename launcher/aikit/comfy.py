@@ -270,6 +270,7 @@ def upscale_graph(img: str, scale: int) -> dict:
     return g
 
 
+HOLDS: dict[int, str] = {}       # port -> what the ComfyUI there has loaded: "image", "video" or "music" (for the memory view)
 CHOSEN: dict[str, str] = {}      # page -> the model you added that is chosen there (workflows.py); the Agent uses it too
 
 
@@ -394,6 +395,7 @@ def run_job(job: dict, emit, worker) -> None:
                 node["inputs"]["filename_prefix"] += f"_c{port() % 100}"
     if job.get("note"):
         emit("step", job["note"])
+    HOLDS[port()] = "image" if job["mode"] == "upscale" else job["mode"]
     cid = uuid.uuid4().hex
     ws = None
     try:

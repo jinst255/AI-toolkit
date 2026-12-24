@@ -1,14 +1,16 @@
 """Manage memory: everything the AI remembers about the user, to read, search, add, edit, pin, switch off, delete
-(with Undo), export and clear, and the switches for memory as a whole."""
+(with Undo), import, export and clear, and the switches for memory as a whole."""
 from __future__ import annotations
 
 import time
+from pathlib import Path
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QInputDialog, QLabel,
-                               QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QVBoxLayout)
+                               QLineEdit, QListWidget, QListWidgetItem, QMenu, QMessageBox, QPlainTextEdit, QPushButton, QToolButton, QVBoxLayout)
 
-from . import OUTPUTS, desk, icons, memories, theme
+from . import OUTPUTS, REAL_HOME, desk, icons, memories, theme
 
 
 class MemoryDialog(QDialog):
@@ -82,9 +84,21 @@ class MemoryDialog(QDialog):
         self.undob.clicked.connect(self.do_undo)
         lay.addLayout(btns)
         bottom = QHBoxLayout()
-        exp = QPushButton("Export…")
-        exp.setToolTip("Save all memories as a Markdown file in your outputs folder (and show it).")
-        exp.clicked.connect(self.export)
+        imp = icons.put(QPushButton("Import…"), "download")
+        imp.setToolTip("Bring over what Claude, ChatGPT, Gemini or another AI remembers about you.")
+        imp.clicked.connect(self.bring_in)
+        self.exp = exp = icons.put(QToolButton(), "share-2")
+        exp.setText("Export")
+        exp.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+        exp.setObjectName("menuButton")
+        exp.setPopupMode(QToolButton.InstantPopup)
+        menu = QMenu(exp)
+        menu.setToolTipsVisible(True)
+        menu.addAction("Copy for another AI", self.copy_out).setToolTip("Then paste it where that AI imports memory (in Claude and Gemini: Settings, "
+                                                                        "Import memory), or into a chat. Without the switched-off ones.")
+        menu.addAction("Save as a file (Markdown)", self.export).setToolTip("All memories, in your outputs folder. Import reads it again.")
+        exp.setMenu(menu)
+        bottom.addWidget(imp)
         clear = QPushButton("Delete all…")
         clear.clicked.connect(self.clear_all)
         bottom.addWidget(exp)
@@ -108,7 +122,7 @@ class MemoryDialog(QDialog):
         c = theme.C
         for m in shown:
             when = time.strftime("%d %b %Y", time.localtime(m["t"]))
-            who = "you" if m.get("by") == "you" else "the AI"
+            who = {"you": "you", "import": "import"}.get(m.get("by"), "the AI")
             src = f" · from “{m['source'][:40]}”" if m.get("source") and m["source"] != "typed" else ""
             used = f" · used {m['used']}×" if m.get("used") else " · not used yet"
             flags = ("📌 " if m.get("pinned") else "") + ("⏸ " if m.get("off") else "")
@@ -201,6 +215,19 @@ class MemoryDialog(QDialog):
         self.undo = None
         self.fill()
 
+    def bring_in(self) -> None:
+        d = ImportDialog(self)
+        if d.exec() and d.ids:
+            self.undo = [{"_new": i} for i in d.ids]
+            self.fill()
+            self.empty.setText(f"Added {len(d.ids)} memories. Undo takes them out again.")
+
+    def copy_out(self) -> None:
+        text = memories.as_text(everything=False)
+        if text:
+            QGuiApplication.clipboard().setText(text)
+        self.empty.setText("Copied. Paste it where the other AI imports memory, or into a chat with it." if text else "There is nothing to copy yet.")
+
     def export(self) -> None:
         OUTPUTS.mkdir(parents=True, exist_ok=True)
         f = OUTPUTS / f"memories-{time.strftime('%Y-%m-%d')}.md"
@@ -215,3 +242,100 @@ class MemoryDialog(QDialog):
             self.undo = items
             self.fill()
 
+
+
+class ImportDialog(QDialog):
+    """Memories from another AI: ask it (the question is ready to copy), paste its answer or choose its export file, tick what to keep.
+    Nothing is saved before Add: imported text is given to the AI later, so the user sees every line of it first."""
+
+    def __init__(self, parent) -> None:
+        super().__init__(parent)
+        self.ids: list[str] = []
+        self.found: list[dict] = []
+        self.setWindowTitle("Import memories")
+        self.resize(620, 600)
+        lay = QVBoxLayout(self)
+
+        def words(text: str) -> QLabel:
+            w = QLabel(text)
+            w.setWordWrap(True)
+            return w
+        row = QHBoxLayout()
+        row.addWidget(words("<b>1. Ask the other AI</b> (Claude, ChatGPT, Gemini…): paste this question into a chat with it."), 1)
+        self.askb = icons.put(QPushButton("Copy the question"), "copy")
+        self.askb.setToolTip(memories.QUESTION)
+        self.askb.clicked.connect(self.copy_question)
+        row.addWidget(self.askb)
+        lay.addLayout(row)
+        row = QHBoxLayout()
+        row.addWidget(words("<b>2. Paste its answer here</b>, or choose a file: Claude's memory export (.zip), .md, .txt or .json."), 1)
+        self.fileb = icons.put(QPushButton("Choose a file…"), "folder-open")
+        self.fileb.clicked.connect(self.choose)
+        row.addWidget(self.fileb)
+        lay.addLayout(row)
+        self.text = QPlainTextEdit()
+        self.text.setPlaceholderText("## Preferences\n[2026-01-31] - Likes short answers")
+        self.text.setMaximumHeight(130)
+        self.text.textChanged.connect(self.typed)
+        lay.addWidget(self.text)
+        self.say = words("<b>3. Tick what to keep.</b>")
+        lay.addWidget(self.say)
+        self.list = QListWidget()
+        self.list.setWordWrap(True)
+        self.list.itemChanged.connect(self.count)
+        lay.addWidget(self.list, 1)
+        bb = QDialogButtonBox(QDialogButtonBox.Cancel)
+        self.addb = bb.addButton("Add", QDialogButtonBox.AcceptRole)
+        self.addb.setProperty("primary", True)
+        bb.accepted.connect(self.add)
+        bb.rejected.connect(self.reject)
+        lay.addWidget(bb)
+        self.count()
+
+    def copy_question(self) -> None:
+        QGuiApplication.clipboard().setText(memories.QUESTION)
+        self.askb.setText("Copied")
+
+    def typed(self) -> None:
+        self.show_found(memories.read_text(self.text.toPlainText()[:memories.MAX_FILE]), "another AI")
+
+    def choose(self) -> None:
+        from .panels.base import pick
+        f = pick(self, "Memories from another AI", REAL_HOME / "Downloads", filt="Memories (*.zip *.md *.txt *.json)")
+        if f:
+            self.read(f)
+
+    def read(self, f: str) -> None:
+        try:
+            self.show_found(memories.read_file(Path(f)), Path(f).name)
+        except (ValueError, OSError) as e:
+            self.show_found([], "")
+            self.say.setText(str(e))
+
+    def show_found(self, found: list[dict], source: str) -> None:
+        self.found, self.source = found, source
+        have = memories.load()
+        self.list.blockSignals(True)
+        self.list.clear()
+        for m in found:
+            old = memories.known(m["text"], have)
+            it = QListWidgetItem(f"{m['text']}\n    {memories.KINDS[m['kind']]}" + (" · you have this already" if old else ""))
+            it.setFlags(it.flags() | Qt.ItemIsUserCheckable)
+            it.setCheckState(Qt.Unchecked if old else Qt.Checked)
+            self.list.addItem(it)
+        self.list.blockSignals(False)
+        self.count()
+
+    def ticked(self) -> list[dict]:
+        return [m for i, m in enumerate(self.found) if self.list.item(i).checkState() == Qt.Checked]
+
+    def count(self, *_) -> None:
+        n = len(self.ticked())
+        self.addb.setText(f"Add {n}" if n else "Add")
+        self.addb.setEnabled(n > 0)
+        self.say.setText("<b>3. Tick what to keep.</b> " + (f"{len(self.found)} found. The AI will read these as facts about you, so leave out what you don't recognise."
+                                                             if self.found else ""))
+
+    def add(self) -> None:
+        self.ids = memories.take_in(self.ticked(), self.source)
+        self.accept()

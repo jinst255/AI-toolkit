@@ -255,6 +255,11 @@ class Main(QMainWindow):
         self.show_update_button(False)
         for w in (self.dl_btn, self.files_btn, self.help_btn, self.feedback_btn, self.update_btn):
             top.addWidget(w)
+        self.room_btn = icons.put(QToolButton(), "maximize-2", "muted")
+        self.room_btn.setAccessibleName("More room")
+        self.room_btn.setToolTip("More room: hide this bar and the page title (Ctrl+Shift+F).")
+        self.room_btn.clicked.connect(lambda: self.set_focus_mode(True))
+        top.addWidget(self.room_btn)
         top.addSpacing(6)
         top.addWidget(self.dark_sw)
         outer.addWidget(self.header)
@@ -299,7 +304,7 @@ class Main(QMainWindow):
                 k = grid.count()
                 grid.addWidget(b, k // 2, k % 2)
             if m["id"] == "chat":                 # the Agent's tools, right under it
-                self.agent_tools = AgentTools(self.state, self.runtime.switches, self.runtime.own)
+                self.agent_tools = AgentTools(self.state, self.runtime.switches)
                 ml.addWidget(self.agent_tools)
         ml.addSpacing(4)
         sec = QLabel("PERFORMANCE")
@@ -356,6 +361,8 @@ class Main(QMainWindow):
                                "settings and change them, to install things or find and fix a problem. The mode beside the "
                                "message box says how: Auto (works alone), Manual (asks you first) or Plan. Off: it only reaches its own task folder.")
         self.sw_sys.clicked.connect(self._system_clicked)
+        self.sw_net.clicked.connect(lambda on: self.explain("internet", on))
+        self.sw_cmd.clicked.connect(lambda on: self.explain("commands", on))
         pl.addWidget(self.sw_net)
         pl.addWidget(self.sw_cmd)
         pl.addWidget(self.sw_sys)
@@ -427,6 +434,11 @@ class Main(QMainWindow):
         side.setMaximumWidth(420)
         return side
 
+    def explain(self, key: str, on: bool) -> None:
+        """The first time: what this switch just changed."""
+        from . import firsttime
+        firsttime.tell(self, {"internet": self.sw_net, "commands": self.sw_cmd, "system": self.sw_sys}[key], key, on, self.state)
+
     def _system_clicked(self, on: bool) -> None:
         """Off at once; on only after the warning was read."""
         if on:
@@ -437,12 +449,14 @@ class Main(QMainWindow):
                 return
             self.state["system.admin"] = d.admin.isChecked()
             self.runtime.switches.set("system", True)
+            self.explain("system", True)
             if d.admin.isChecked():                   # the password now: the window is the system's own (it waits, the kit does not)
                 from .agent.system import user_env
                 off = lambda: not self.runtime.switches.get("system")  # noqa: E731
                 threading.Thread(target=self.runtime.admin.start, args=(off, user_env()), daemon=True).start()
             return
         self.runtime.switches.set("system", on)
+        self.explain("system", False)
 
     def show_changes(self) -> None:
         from .system_ui import ChangesDialog
@@ -530,6 +544,7 @@ class Main(QMainWindow):
             self._system_clicked(on)
             return
         (self.sw_net if key == "internet" else self.sw_cmd).setChecked(on)
+        self.explain(key, on)
 
     def _main_area(self) -> QWidget:
         area = QWidget()
@@ -613,10 +628,11 @@ class Main(QMainWindow):
         hl.addWidget(self.badge)
         hl.addWidget(self.adv_btn)
         hl.addWidget(self.start_btn)
-        self.top_btn = icons.put(QToolButton(), "chevron-up")
+        self.top_btn = icons.put(QToolButton(), "minimize-2")          # only there while the top bar is hidden (its own button is in the top bar)
         self.top_btn.setObjectName("cardFold")
-        self.top_btn.setToolTip("Hide the top bar and the page title, for more room (Ctrl+Shift+F).")
-        self.top_btn.clicked.connect(lambda: self.set_focus_mode(not self.state.get("focus", False)))
+        self.top_btn.setAccessibleName("Show the top bar")
+        self.top_btn.setToolTip("Show the top bar and the page title again (Ctrl+Shift+F).")
+        self.top_btn.clicked.connect(lambda: self.set_focus_mode(False))
         hl.addWidget(self.top_btn)
         self.card.lay.addLayout(hl)
         # loading
@@ -795,8 +811,7 @@ class Main(QMainWindow):
         self.state["focus"] = on
         self.header.setVisible(not on)
         self.head_box.setVisible(not on)
-        icons.put(self.top_btn, "chevron-down" if on else "chevron-up")
-        self.top_btn.setToolTip(("Show" if on else "Hide") + " the top bar and the page title (Ctrl+Shift+F).")
+        self.top_btn.setVisible(on)
 
     # ------------------------------------------------------------------ mode + settings
     def select_mode(self, mid: str, came_from: str | None = None, record: bool = True) -> None:

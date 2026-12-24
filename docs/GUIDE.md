@@ -109,6 +109,8 @@ How much it asks. The button left under the typing box, or **Shift+Tab** (also w
   install"), Allow all in this task, or Don't. You can also type what you want instead.
 - **Plan**: only looks and researches, then shows a plan. Do it, Do it but ask me before each change, or Keep planning.
 
+**Ask me questions first**, in the same menu, goes with any of the three: up to three short questions before a big job.
+
 With a small model (under 9 GB), Auto asks you before it changes your real computer: tests showed that small models are not a good enough check.
 The Code page has the same button. Scheduled jobs always run in Auto, and never on your real computer.
 
@@ -122,9 +124,10 @@ Without a graphics card and with less than 24 GB of memory, pictures, video and 
 - **Read aloud, Read text and speech**: on the processor. Text from scans, photos and PDFs; what is said or sung, with times and subtitles.
 - **Files and apps**: write and search files, try web apps in a browser, make ZIPs, join and convert media (ffmpeg).
 - **Looking at pictures** (with See pictures ticked): it compares pictures, checks what it made, watches frames of a video, looks at screenshots.
-- **Ask me questions first**: before a big job it asks up to three short questions. Otherwise it only asks when a choice is really yours, with
+- **Voice cloning**: attach a recording and say "read this in that voice". It asks once whether you have the person's permission, and keeps the voice for next time.
+- **Questions**: with "Ask me questions first" (in the Auto menu) it asks up to three short ones before a big job. Otherwise it only asks when a choice is really yours, with
   a ❓ and buttons. If it names a default, it waits that long and goes on with it.
-- **Browse hidden**, **My Chrome**: see Browse for me.
+- **Window / Hidden** and **My Chrome**, under the typing box: how it uses websites; see Browse for me.
 
 ## Apps, games and phones
 Ask for an app, game, web page, diagram, table or document. It shows in the results panel, and apps are tested in a browser first.
@@ -153,7 +156,10 @@ Every step is a checkpoint, kept for two weeks.
 ## Memory
 The AI keeps short facts about you between chats, only on this computer (home/memory). Each new one shows under the chat with Undo.
 - **Memory** button: click to use no memory in this chat (it then also ignores earlier work). Right-click to manage: search, add, edit, pin,
-  switch off, delete, export, or save only when you ask.
+  switch off, delete, or save only when you ask.
+- **Import…** (in that window) brings over what Claude, ChatGPT, Gemini or another AI knows about you: copy the question, paste the answer, tick what to keep.
+  It also reads Claude's memory export (.zip) and .md, .txt or .json files.
+- **Export**: copy it all in the layout Claude and Gemini import, or save it as a file.
 - Typed: /remember …, /forget …, /memory, /nomemory.
 
 ## Skills
@@ -387,7 +393,7 @@ Typed in the chat: /compact (condense), /remember …, /forget …, /memory, /no
 
 ## Layout
 Drag a divider (the short grey bar) to resize; double-click resets it. Ctrl+B hides the side bar, Ctrl+Shift+S folds the settings card,
-Ctrl+Shift+F hides the top bar. Sizes are remembered.
+Ctrl+Shift+F (or the arrows in the top bar) hides the top bar. Sizes are remembered.
 
 ## Files
 - **outputs/** (My files): media, music, speech, research, chats, tasks, benchmarks. **models/**: the models. **home/logs/**: logs.

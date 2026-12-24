@@ -177,4 +177,47 @@ T.can_see = lambda rt: False
 a.st["looked"] = {}
 ok("not asked of a model that cannot see", a.unseen() == "")
 T.can_see = see
+
+# ---- the live speed of llama.cpp: from the reply that is being written
+from aikit import engines as E  # noqa: E402
+srv = E.LlmServer()
+srv.choice = types.SimpleNamespace(port=1, engine="llama.cpp")
+look = {}
+get, E._get = E._get, lambda url: [look] if url.endswith("/slots") else None
+clock, E.time = E.time, types.SimpleNamespace(time=lambda: look["t"])
+def at(t: float, n: int, task: int = 1, busy: bool = True):  # noqa: E302
+    look.update(t=t, is_processing=busy, id_task=task, next_token=[{"n_decoded": n}])
+    return srv.speed()
+ok("live speed: tokens since the last look", at(100, 5) is None and at(101, 20) == 15 and at(103, 50) == 15)  # noqa: E305
+ok("a new reply starts afresh, and idle is idle", at(104, 3, 2) is None and at(105, 18, 2) == 15 and at(106, 0, 2, False) is None and at(107, 40, 3) is None)
+E._get, E.time = get, clock
+
+# ---- a voice from a recording: only with the person's permission
+import subprocess as sp  # noqa: E402
+keep = T.VOICES, T._have
+T.VOICES, T._have = store.TASKS.parent / "voices", lambda i: True
+a = agent(store.Task.new("read it in my voice"))
+sp.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=300:duration=12", str(a.task.workspace / "me.mp3")], check=True)
+asked = []
+a.ctx.ask = lambda q, choices, default, wait, card=None: asked.append((q, default)) or "No"
+def clone(**k):  # noqa: E302
+    try:
+        return T.clone_voice(a.ctx, **k)[0]
+    except T.ToolError as e:
+        return "refused: " + str(e)
+ok("no permission, no voice", "do not copy" in clone(file="me.mp3", name="My voice") and T.my_voices() == [] and "said yes" in asked[0][0] and asked[0][1] == "")  # noqa: E305
+a.ctx.ask = lambda *x, **k: None
+ok("no answer is no permission", "do not copy" in clone(file="me.mp3", name="My voice"))
+a.ctx.ask = lambda q, choices, *x, **k: choices[0]
+ok("with it, the voice is there for speak", "my_voice='my-voice'" in clone(file="me.mp3", name="My voice", seconds=10) and T.my_voices() == ["my-voice"])
+ok("too short, or a name that is taken: said why", "at least 5" in clone(file="me.mp3", name="b", start=9) and "already" in clone(file="me.mp3", name="my voice"))
+ok("its own tick in the list", "clone_voice" in T.allowed_tools({"clone"}) and "clone_voice" not in T.allowed_tools({"voice"}))
+T.VOICES, T._have = keep
+
+# ---- the memory view names what the media engine holds
+from aikit import comfy as CF, meminfo as MI, PORTS as PT  # noqa: E402
+CF.HOLDS[PT["comfy"]] = "music"
+ok("music is called music", MI.KIT_NAMES[MI.media_key(PT["comfy"])] == "Music" and MI.KIT_NAMES[MI.media_key(1)] == "Media engine (no model yet)"
+   and len({MI.COLOURS[f"comfy-{k}"] for k in ("image", "video", "music")}) == 3)
+CF.HOLDS.clear()
 done()

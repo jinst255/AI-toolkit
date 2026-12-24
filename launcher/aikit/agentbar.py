@@ -1,4 +1,4 @@
-"""The Agent's part of the side bar: which tools it may use (all this PC can run are ticked to start with), and how it works.
+"""The Agent's part of the side bar: which tools it may use (all this PC can run are ticked to start with).
 
 The ticks can change at any time, also while a task runs: the agent reads them before every step.
 None ticked = a plain chat."""
@@ -9,8 +9,6 @@ from PySide6.QtWidgets import QCheckBox, QGridLayout, QHBoxLayout, QLabel, QPush
 
 from . import hw, icons, theme
 from .agent import tools as T
-from .chrome_ui import ChromeButton
-from .sandbox import HIDDEN
 
 NEEDS = {"research": "internet", "browse": "internet", "commands": "commands"}
 BLOCKED = {"internet": "Internet is blocked", "commands": "Run commands is blocked"}
@@ -26,7 +24,7 @@ def too_big() -> set[str]:
 class AgentTools(QWidget):
     changed = Signal()
 
-    def __init__(self, state: dict, switches, own=None) -> None:
+    def __init__(self, state: dict, switches) -> None:
         super().__init__()
         self.state, self.switches = state, switches
         saved = state.get("agent.tools")
@@ -71,24 +69,6 @@ class AgentTools(QWidget):
             grid.addWidget(mark, row, 1, Qt.AlignRight)
             self.boxes[g], self.marks[g] = cb, mark
         lay.addLayout(grid)
-        self.ask_first = QCheckBox("Ask me questions first")
-        self.ask_first.setToolTip("Before a big job, the Agent asks up to three short questions when something "
-                                  "important is unclear. Answer, then leave it to work.\nOff: it decides by itself "
-                                  "and notes what it assumed.")
-        self.ask_first.setChecked(state.get("agent.ask_first", False))
-        self.ask_first.toggled.connect(lambda on: state.__setitem__("agent.ask_first", on))
-        lay.addSpacing(4)
-        lay.addWidget(self.ask_first)
-        self.hidden = QCheckBox("Browse hidden (headless)")
-        self.hidden.setToolTip("Off: when the Agent uses websites you can watch its browser window.\nOn: it works without a window. Some "
-                               "sites refuse a hidden browser: for those the window appears.\nYou can change it in the middle of a job.")
-        self.hidden.setChecked(switches.get(HIDDEN))
-        self.hidden.clicked.connect(lambda on: switches.set(HIDDEN, on))
-        lay.addWidget(self.hidden)
-        if own is not None:
-            self.chrome = ChromeButton(own)
-            self.chrome.setObjectName("smallButton")
-            lay.addWidget(self.chrome)
         switches.listeners.append(lambda *_: self.refresh())
         self.refresh()
 
@@ -118,7 +98,6 @@ class AgentTools(QWidget):
 
     def refresh(self) -> None:
         """Mark the ticked tools a permission (bottom of the side bar) keeps from working."""
-        self.hidden.setChecked(self.switches.get(HIDDEN))
         for g, mark in self.marks.items():
             need = NEEDS.get(g)
             blocked = need and not self.switches.get(need) and g in self.on

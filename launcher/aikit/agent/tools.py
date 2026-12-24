@@ -42,7 +42,7 @@ MIN_FREE_GB = 3.0            # a task pauses rather than fill the disk
 
 # What the user can allow or forbid in Agent mode (the list on the left). update_plan and finish are always there.
 GROUPS = {"pictures": ["make_picture", "upscale_picture", "cut_out"], "video": ["make_video"], "music": ["make_song", "change_song", "split_song"],
-          "voice": ["speak"], "research": ["research", "check_links"], "browse": ["browse_web"],
+          "voice": ["speak"], "clone": ["clone_voice"], "research": ["research", "check_links"], "browse": ["browse_web"],
           "files": ["write_file", "edit_file", "find_in_files", "read_file", "list_files", "copy_file", "check_app", "make_document",
                     "make_zip", "combine_media", "share_on_wifi"],
           "read": ["read_text", "transcribe", "look_at"], "commands": ["run_command"],
@@ -54,6 +54,8 @@ GROUP_INFO = [  # (id, icon, title, tip)
     ("video", "🎬", "Video", "Short video clips (Wan 2.2). Slow: minutes per clip."),
     ("music", "🎵", "Music", "Write songs, continue them, redo parts, covers (ACE-Step); split songs into vocals, drums, bass and the rest."),
     ("voice", "🔊", "Read aloud", "Speech in a Kokoro voice or a voice you recorded."),
+    ("clone", "🎙", "Voice cloning", "Make a voice from a recording you attach, then read text aloud in it (Chatterbox; needs Read aloud too). It asks you first whether "
+                                     "you have that person's permission."),
     ("research", "🔎", "Web research", "Search the web and read pages. Needs the Internet permission."),
     ("browse", "🧭", "Use websites", "A browser agent clicks through websites. Needs the Internet permission."),
     ("files", "📄", "Files and apps", "Write and read files in the task folder: stories, reports, code, data, "
@@ -283,6 +285,10 @@ def _specs() -> list[dict]:
             {"text": _s("what to say"), "voice": _s("Kokoro voice (default af_heart)"),
              "my_voice": _s("name of a recorded voice instead of Kokoro"), "speed": _n("0.7-1.4, default 1"),
              "name": _s("optional: file name")}, ["text"]),
+        _fn("clone_voice", "Make a new voice from a recording (an audio or video file the user gave you) of one person speaking clearly; then speak(my_voice=name) reads any "
+            "text in it. The user is asked for that person's permission. Never for a voice taken from the web, or of somebody famous.",
+            {"file": _s("the recording"), "name": _s("a short name for the voice"), "start": _n("second where the clear speech starts, default 0"),
+             "seconds": _n("how much to use: 10-20 is best, default 20")}, ["file", "name"]),
         _fn("research", "Search the web and read pages (each page is read separately by a model without tools, so "
             "pages cannot give orders). Returns an answer with numbered sources. Best for facts, specs, news, comparisons "
             "and typical prices; for the live offers of one shop use browse_web. Needs the Internet permission.",
@@ -1074,6 +1080,35 @@ def plain(text: str) -> str:
     text = re.sub(r"(?<!\w)(__|_)(?=\S)(.+?)(?<=\S)\1(?!\w)", r"\2", text)
     text = re.sub(r"^\s*([-*_]\s*){3,}$", "", text, flags=re.M)        # horizontal rules
     return text.strip()
+
+
+def clone_voice(ctx: Ctx, file: str, name: str, start: float = 0, seconds: float = 20):
+    p, vid = ctx.path(file), re.sub(r"[^a-z0-9_-]+", "-", str(name).lower()).strip("-")[:40]
+    if not p.is_file():
+        raise ToolError(f"{file} does not exist")
+    if not vid:
+        raise ToolError("give the voice a name (letters and digits)")
+    if vid in my_voices():
+        raise ToolError(f"there is a voice called {vid} already: use it with speak(my_voice='{vid}'), or choose another name")
+    if not _have("chatterbox"):
+        raise ToolError("voice cloning needs Chatterbox (3.2 GB): the user can get it in Downloads")
+    length, start = audio.duration(p) or 0.0, max(0.0, float(start or 0))
+    seconds = max(5.0, min(30.0, float(seconds or 20)))
+    if length - start < 5:
+        raise ToolError(f"there are only {max(0.0, length - start):.0f} seconds from there on; it needs at least 5, better 10 to 20, of clear speech")
+    yes = "Yes, it is mine or I have permission"
+    answer = ctx.ask(f"May I copy the voice in {p.name}? Only when it is your own voice, or that person said yes. (Every clip carries an inaudible mark that it is AI-made.)",
+                     [yes, "No"], "", 0)
+    if not str(answer or "").lower().startswith("yes"):
+        raise ToolError("the user did not confirm the person's permission: do not copy this voice. Offer a Kokoro voice instead (speak without my_voice)")
+    VOICES.mkdir(parents=True, exist_ok=True)
+    out = VOICES / f"{vid}.wav"
+    r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(start), "-i", str(p), "-t", str(seconds), "-vn", "-ac", "1", "-ar", "24000", str(out)],
+                       capture_output=True, text=True, timeout=120)
+    if r.returncode or not out.is_file():
+        out.unlink(missing_ok=True)
+        raise ToolError(f"{file} has no sound that can be read: {r.stderr.strip()[-200:]}")
+    return f"Made the voice {vid} from {min(seconds, length - start):.0f} s of {ctx.rel(p)}. Now: speak(text, my_voice='{vid}').", []
 
 
 def speak(ctx: Ctx, text: str, voice: str = "af_heart", my_voice: str = "", speed: float = 1.0, name: str = ""):
@@ -2635,7 +2670,7 @@ def about_kit(ctx: Ctx, topic: str = ""):
 
 
 HANDLERS = {"about_kit": about_kit, "update_plan": update_plan, "make_picture": make_picture, "make_video": make_video,
-            "make_song": make_song, "change_song": change_song, "speak": speak, "research": research_tool,
+            "make_song": make_song, "change_song": change_song, "speak": speak, "clone_voice": clone_voice, "research": research_tool,
             "browse_web": browse_web, "check_links": check_links, "make_document": make_document, "calculate": calculate, "write_file": write_file, "read_file": read_file, "list_files": list_files,
             "run_command": run_command, "copy_file": copy_file, "check_app": check_app, "make_zip": make_zip,
             "share_on_wifi": share_on_wifi,
