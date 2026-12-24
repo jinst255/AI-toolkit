@@ -1,7 +1,7 @@
 {
  "kit": "ai-kit",
- "serial": 1798152227,
- "version": "1.2.1 (24 Dec 2026)",
+ "serial": 1798155096,
+ "version": "1.3 (24 Dec 2026)",
  "files": {
   ".gitignore": [
    "644",
@@ -10,8 +10,8 @@
   ],
   "CHANGES.md": [
    "644",
-   4885,
-   "7b51e61cd7c0b3cc098d892751ac25353d3396392a39c079224e8e62eec20f51"
+   5297,
+   "ae7fbe582bc1396cc50587543bf59d6e1401842f59ab53fe36a216dba870472d"
   ],
   "DISCLAIMER.md": [
    "644",
@@ -25,13 +25,13 @@
   ],
   "README.md": [
    "644",
-   7523,
-   "bf445f0b6b7f6cb82f6e234161d73540fbbfbd2f2b8625a4f568cece9ce77b8c"
+   7595,
+   "eaaf68dc9f75097cfa0cde25b48d711b0d04c75b7de7ee145d3ce117b8443a37"
   ],
   "catalog/catalog.json": [
    "644",
-   40938,
-   "1ca30ef5e48ee5f01e69ec7886615d828a40ec8a7f9d4ab89671545ffd9b4b9b"
+   41043,
+   "c839ebedb295045edce311652d8f3aa581ba05691d3866a46fc3f32d4ef81b9d"
   ],
   "catalog/measured.json": [
    "644",
@@ -50,13 +50,13 @@
   ],
   "docs/GUIDE.md": [
    "644",
-   34505,
-   "fc818d00da6f4e4ccee5fa19a44495ba28d5646c3a51ac2aa190f4df095c14e0"
+   34971,
+   "d7bf739449593d7fd825c27206be3f785da3f30a1010d5be49144ac85c68d015"
   ],
   "docs/RESULTS.md": [
    "644",
-   63638,
-   "f8f73ab9794183b6807226518bd67e49af6e491ca2c97f4e097f4951d6ae38c5"
+   65370,
+   "316eb71ef24d91ed03c6db5d8a0bc9324bd4cdd962f182e472bd14bba31c0447"
   ],
   "docs/env-versions/README.md": [
    "644",
@@ -235,8 +235,8 @@
   ],
   "launcher/aikit/agent/loop.py": [
    "644",
-   98049,
-   "8c77a61fa92f92d26dff146798eb55a76ae72b6d50bbe52011279966e1902034"
+   98166,
+   "fb12271b4e3d297fdcfe7099ed145a1bde2d243ec2cac1700d237c90960478a5"
   ],
   "launcher/aikit/agent/modes.py": [
    "644",
@@ -280,8 +280,8 @@
   ],
   "launcher/aikit/app.py": [
    "644",
-   116525,
-   "58fc1a9881c475f3655620b73d7c1750038e95dc71e66b651280a0552285105c"
+   118450,
+   "63e248ad512b81d450b01e401626d6bbfbd823d332fb2b40194f8738a022a179"
   ],
   "launcher/aikit/audio.py": [
    "644",
@@ -350,8 +350,8 @@
   ],
   "launcher/aikit/engines.py": [
    "644",
-   22977,
-   "2dc981524b144a74b7dcb9304ebfc193da08a293f787240553ed617cad145cbf"
+   23316,
+   "217bdd117c0c959c1b297923e9231c81b9897cb47492126c3ff91b047ea963af"
   ],
   "launcher/aikit/feedback.py": [
    "644",
@@ -365,8 +365,8 @@
   ],
   "launcher/aikit/fit.py": [
    "644",
-   17145,
-   "29c8cdb2a56c9b86c499051bc8e330466a81fef083bb6a3ac5d09c2bc103d084"
+   19790,
+   "ad86a5d8de0418baaae0b74b7fe3dcff5629b4119d020b8cf90fd106fa1a7ded"
   ],
   "launcher/aikit/help.py": [
    "644",
@@ -486,7 +486,7 @@
   "launcher/aikit/panels/tools.py": [
    "644",
    27000,
-   "8cf69e0af664dd02393328770019e391a91728a9ca560260873699bd3897f75f"
+   "50436d08206fbfa57abfc1409a2639a9772718491965bc2bf7e84f32636ed6de"
   ],
   "launcher/aikit/peek.py": [
    "644",
@@ -1200,8 +1200,8 @@
   ],
   "tests/auto/test_cards.py": [
    "644",
-   3597,
-   "76b64a51d6c9cb90fa97e719f04065a2ba22b97a906a8c82c66a2c05d158ffa9"
+   6424,
+   "9805b1240ddb6c801571334e0207d515a9e271808c00a844f19082ada76ca6f6"
   ],
   "tests/auto/test_chats.py": [
    "644",
@@ -1290,8 +1290,8 @@
   ],
   "tests/auto/test_window.py": [
    "644",
-   13282,
-   "c70ac7b688292a1ebd2601642ab8f530e8d372aa9e1672806e8753699ceb5435"
+   14796,
+   "91912645fd4e6d8c69367797f050155c9978ab1e3ba1df86f8015507149e4754"
   ],
   "tests/auto/test_workflows.py": [
    "644",
