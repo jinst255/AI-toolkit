@@ -171,6 +171,26 @@ threading.Thread(target=away.serve_forever, daemon=True).start()
 r = subprocess.run(["python3", str(copy / "launcher/aikit/update.py"), "check"], capture_output=True, text=True,
                    env={**ENV, "AIKIT_UPDATE_API": f"http://127.0.0.1:{away.server_address[1]}"})
 ok("sent on to another address: not followed", "could not be reached" in r.stderr)
+
+
+class Busy(Quiet):
+    left = 2
+
+    def do_GET(self):
+        if Busy.left:
+            Busy.left -= 1
+            self.send_error(503)
+        else:
+            super().do_GET()
+
+
+busy = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Busy, directory=str(site)))
+threading.Thread(target=busy.serve_forever, daemon=True).start()
+look = lambda: subprocess.run(["python3", str(copy / "launcher/aikit/update.py"), "check"], capture_output=True, text=True,    # noqa: E731
+                              env={**ENV, "AIKIT_UPDATE_API": f"http://127.0.0.1:{busy.server_address[1]}"})
+ok("GitHub is busy for a moment: it tries again", "there is a new version" in look().stdout)
+Busy.left = 99
+ok("busy for longer: it says so", "error (503)" in look().stderr and Busy.left == 96)
 site.joinpath(f"repos/{REPO}/commits").write_text("[]")
 ok("commits that are not signed yet are no update", "up to date" in upd("check"))
 site.joinpath(f"repos/{REPO}/commits").write_text("<html>")

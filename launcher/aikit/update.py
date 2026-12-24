@@ -98,7 +98,13 @@ class _Stay(urllib.request.HTTPRedirectHandler):
 
 def _open(url: str, timeout: float):
     req = urllib.request.Request(url, headers={"User-Agent": "ai-kit-updater", "Accept": "application/vnd.github+json, */*"})
-    return urllib.request.build_opener(_Stay).open(req, timeout=timeout)
+    for wait in (1.5, 4, 0):                     # GitHub is sometimes busy for a moment (502, 503…): that is no reason to give up
+        try:
+            return urllib.request.build_opener(_Stay).open(req, timeout=timeout)
+        except urllib.error.HTTPError as e:
+            if e.code < 500 or not wait:
+                raise
+            time.sleep(wait)
 
 
 def _get(url: str, timeout: float = 20) -> bytes:

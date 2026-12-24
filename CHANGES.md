@@ -1,5 +1,9 @@
 # What's new
 
+## 1.2.1 (24 Dec 2026)
+### Fixed
+- Looking for updates no longer gives up when GitHub is busy for a moment.
+
 ## 1.2 (24 Dec 2026)
 ### New
 - **Updates by themselves**: the kit looks for a new version when it starts, shows what changed and asks before installing. One switch turns it off.
