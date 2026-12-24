@@ -1,0 +1,1532 @@
+{
+ "kit": "ai-kit",
+ "serial": 1798148887,
+ "version": "1.2 (24 Dec 2026)",
+ "files": {
+  ".gitignore": [
+   "644",
+   256,
+   "681cd9ddcdc8d88518f754a29d5d1a42849ee9f58639fffedb10547e8e2d556e"
+  ],
+  "CHANGES.md": [
+   "644",
+   4776,
+   "522f08e87245706c2ebb2d86aca71a66ab672288644833ebc8ca81d89767361f"
+  ],
+  "DISCLAIMER.md": [
+   "644",
+   1767,
+   "dd17ee292681da89fe9a64909918e4c7532e65829687a82e72960ed757f0818c"
+  ],
+  "LICENSE": [
+   "644",
+   1076,
+   "d840dafa342c0d001a82cdcd89060e413d0a64143092ca007377eae330c6bc59"
+  ],
+  "README.md": [
+   "644",
+   7523,
+   "bf445f0b6b7f6cb82f6e234161d73540fbbfbd2f2b8625a4f568cece9ce77b8c"
+  ],
+  "catalog/catalog.json": [
+   "644",
+   40938,
+   "1ca30ef5e48ee5f01e69ec7886615d828a40ec8a7f9d4ab89671545ffd9b4b9b"
+  ],
+  "catalog/measured.json": [
+   "644",
+   4629,
+   "88eb65879f1684f77e5569081548ad239fc1e61fb857412ab29caafbb74cbddf"
+  ],
+  "catalog/project.json": [
+   "644",
+   54,
+   "a30a5b408466ecf813d878e863c4660799f707d466c175ceec50d8b6b083640b"
+  ],
+  "catalog/release-key.pub": [
+   "644",
+   116,
+   "e0f03d8ba155c73454ec825f1cfab5622411295a27e5a0fb45ee8e89e1541fab"
+  ],
+  "docs/GUIDE.md": [
+   "644",
+   34505,
+   "fc818d00da6f4e4ccee5fa19a44495ba28d5646c3a51ac2aa190f4df095c14e0"
+  ],
+  "docs/RESULTS.md": [
+   "644",
+   63638,
+   "f8f73ab9794183b6807226518bd67e49af6e491ca2c97f4e097f4951d6ae38c5"
+  ],
+  "docs/env-versions/README.md": [
+   "644",
+   708,
+   "5618fea761b62aa76798e129f0b50421b9ca1a57b6b8c2e8d0a608e4db5dc615"
+  ],
+  "docs/env-versions/browser.txt": [
+   "644",
+   35,
+   "695e6e72d5bf8bc5c549a1ff3296577dd66c5dea607c05d0644a4c6b84876a41"
+  ],
+  "docs/env-versions/comfy-gtx.txt": [
+   "644",
+   2426,
+   "dc1e9d28ee9ba242225a7ba85216000839f0391f3d42d928c8932301ad7cb029"
+  ],
+  "docs/env-versions/comfy.txt": [
+   "644",
+   2373,
+   "e1a56cbf855cca9eb87f9748e7afe4b1709c9e86d4c210d3faec0ebb4f382271"
+  ],
+  "docs/env-versions/launcher.txt": [
+   "644",
+   281,
+   "c64f1e9a398755dd059480318c56c8361365516be391279f8baed36e01a425b6"
+  ],
+  "docs/env-versions/listen.txt": [
+   "644",
+   156,
+   "c7dcedfdf07312229c040b55029b071fe78ecd521b58fb9ecb39a9e0748786df"
+  ],
+  "docs/env-versions/ocr.txt": [
+   "644",
+   384,
+   "a2798eabdce5a4c64c20dfc806984239a84415b4e9045bdc776a627f6bc90905"
+  ],
+  "docs/env-versions/searxng.txt": [
+   "644",
+   683,
+   "53501a3374ebb8073dbcaca2bb4d3341df39ea34be6a6764702c8fed7ec5bd14"
+  ],
+  "docs/env-versions/vocalinux.txt": [
+   "644",
+   207,
+   "56b73dbf399d069cdf6bc6d0461ec89865e49d3a23fb677a8fb213363986aec4"
+  ],
+  "docs/env-versions/voice.txt": [
+   "644",
+   3218,
+   "282037141dd559a9f561e97be19d4e500fedad092b1d64aa3a0702c81d7082d7"
+  ],
+  "docs/img/agent.png": [
+   "644",
+   257133,
+   "f098988d5bf22db1f26f3a45b2f8d6888f415e203397417a3660ad40213a49b2"
+  ],
+  "docs/img/browse.png": [
+   "644",
+   270021,
+   "92714c267ad5035950b15da5b8336fe53748c59eae4477c0923ddcf28b29f203"
+  ],
+  "docs/img/downloads.png": [
+   "644",
+   144169,
+   "6447066ac5698604d512130d47dcae56ece3c5f0df04a952ea151d8f17c73ea1"
+  ],
+  "docs/img/game.png": [
+   "644",
+   234903,
+   "6bc6524ec935f57f2dde8d96e340a5dd781900306b43e89077175be63a2ed591"
+  ],
+  "docs/img/music.png": [
+   "644",
+   169965,
+   "4dc338a2d3ff9f309d0a42d5cc51e909cd380d60403ef6b1b0d0c50b5685db65"
+  ],
+  "docs/img/picture.png": [
+   "644",
+   333498,
+   "14253177858629f57e7a3c31d53dbfe21538f02e8d6237c9b92b06b0d6f3bacd"
+  ],
+  "docs/img/read.png": [
+   "644",
+   143153,
+   "efef6169ff884823bf3b05e18490f1343d4d78daf8e139eeec5e046620bca372"
+  ],
+  "docs/img/research.png": [
+   "644",
+   249610,
+   "e8b2008107e3d69533e3afdb5d2091ee021efac8ba7b8a8592cfab260fa10067"
+  ],
+  "docs/img/tour.gif": [
+   "644",
+   725831,
+   "61cc400f52ba7931ee156da3a5ca25c8e0f3e6e646035e47817200fce8f374f0"
+  ],
+  "docs/img/video.gif": [
+   "644",
+   1298554,
+   "6f31da208dcb4fbcc59cd65d77d384bbefbb7d7df780873aa7923e2098fb7a81"
+  ],
+  "docs/song-tools.md": [
+   "644",
+   2763,
+   "00cf27a5b3df751ecf77d61ba15447c2c88a9d0c36ba50f8caafef76cd26fce9"
+  ],
+  "env.sh": [
+   "644",
+   1334,
+   "08107d875b15619b43d2d0812e1c768bb6ebede744e2af5dd839806430d1e44d"
+  ],
+  "extras/voice-typing.sh": [
+   "755",
+   1082,
+   "0595b27240b6d09911fe600190ba2797c7d37dc367c20933888f202be1da74a2"
+  ],
+  "launcher/aikit/__init__.py": [
+   "644",
+   1989,
+   "2c020df19682d8267f2fd63af037f36c095f8c1140f89b08ce0f4945dd8fdfe7"
+  ],
+  "launcher/aikit/accounts.py": [
+   "644",
+   2116,
+   "e4173a803196e52d91e95672680539901716b7eec7fbdaa5a95c0bbde738b312"
+  ],
+  "launcher/aikit/add_media_ui.py": [
+   "644",
+   10222,
+   "93bf9608e8c3c5b4320cd46a79f76915250772a13d187f6fc9bb63de1e22e244"
+  ],
+  "launcher/aikit/add_model_ui.py": [
+   "644",
+   7200,
+   "5e8959822f44670034d69c37aed97118dc271a8ad452c8a74c651569bf79a64a"
+  ],
+  "launcher/aikit/agent/__init__.py": [
+   "644",
+   335,
+   "daa90a011ebc45bc829874df7c3c7ac904d4842cf408381e793984b502a86148"
+  ],
+  "launcher/aikit/agent/admin.py": [
+   "644",
+   6408,
+   "748929b708586cb14ac006586b7e8281584a8e5a4c9c149a36b5136e9c07de03"
+  ],
+  "launcher/aikit/agent/boards.py": [
+   "644",
+   3548,
+   "8bb0b22ae5fac0ed36e0623e0f26003305544e16a0c9adf7f72ad1103535d81c"
+  ],
+  "launcher/aikit/agent/builds.py": [
+   "644",
+   13607,
+   "214b21e934f807f7a05c7ed650b60600aefa8cdbebd92a4b9df19013cb5fdf05"
+  ],
+  "launcher/aikit/agent/cache.py": [
+   "644",
+   3715,
+   "c45d0aa57dd0a970d5cf3a6b4e6096e3d135b0281a539562f96ebfc070d7a599"
+  ],
+  "launcher/aikit/agent/checkpoints.py": [
+   "644",
+   5777,
+   "4f67ad70f71b8f094ce9b12718cae668892f2db429cb5bace70937af75c379c3"
+  ],
+  "launcher/aikit/agent/checks.py": [
+   "644",
+   10299,
+   "60be597d23e8adf24747d3211704ce306c04057f6a4e570d8283190a7296e183"
+  ],
+  "launcher/aikit/agent/context.py": [
+   "644",
+   2891,
+   "93fbf9805032fe7bc6a863c514545bb1092764267ba1fc7501cea39fb6091676"
+  ],
+  "launcher/aikit/agent/loop.py": [
+   "644",
+   98049,
+   "8c77a61fa92f92d26dff146798eb55a76ae72b6d50bbe52011279966e1902034"
+  ],
+  "launcher/aikit/agent/modes.py": [
+   "644",
+   19969,
+   "87e2fd469d70e0add8ee9d770d4bb603d2ee7c5ab5eb4b3ea564b34e6c5c0f04"
+  ],
+  "launcher/aikit/agent/office.py": [
+   "644",
+   26236,
+   "f09367f442cca9b1e67a5cdc8ad444a5ce046c0210ee67c4f00351fdb358ad43"
+  ],
+  "launcher/aikit/agent/resources.py": [
+   "644",
+   13355,
+   "0624eb703712e09e9af7bc8581b6d45886c3410f9d2eccb60ea7df9c74137230"
+  ],
+  "launcher/aikit/agent/store.py": [
+   "644",
+   4118,
+   "1bf12ea2e101648b6ac160018b2ead244837bf0e578d538c34047883be0ed447"
+  ],
+  "launcher/aikit/agent/system.py": [
+   "644",
+   50542,
+   "ee5a1fdb02ab86c04e61da3566f291087ef3b076d7c9363abc036c5d77f60bd9"
+  ],
+  "launcher/aikit/agent/tools.py": [
+   "644",
+   158723,
+   "0ae400aaa2d6d75da1c9ae8b147f2aeebbd93874fa4a6066cbe04733fc8eaf3c"
+  ],
+  "launcher/aikit/agent/warm.py": [
+   "644",
+   3665,
+   "0059052f0b68f2eeef49b63f9194830f43f854cc64a6fc364aeab9ef414f2245"
+  ],
+  "launcher/aikit/agentbar.py": [
+   "644",
+   4741,
+   "8bed89553422d348740e654eb213fe1a5e407dffef6ac45d5488609f4af06b79"
+  ],
+  "launcher/aikit/app.py": [
+   "644",
+   116525,
+   "58fc1a9881c475f3655620b73d7c1750038e95dc71e66b651280a0552285105c"
+  ],
+  "launcher/aikit/audio.py": [
+   "644",
+   6829,
+   "042e964a86d9d643dfb87c6fde9c011ace75e85570c14f6d1659c3649c0b350b"
+  ],
+  "launcher/aikit/audioview.py": [
+   "644",
+   17401,
+   "787d87957927068c15a1e0740e92af34764dd1bbbf0130c6d3e32c0683e0f694"
+  ],
+  "launcher/aikit/bench.py": [
+   "644",
+   84722,
+   "ac99aa9f867cb2553a6042e82242b74ff64770a01f394ccb96e79185aace882e"
+  ],
+  "launcher/aikit/bench_ui.py": [
+   "644",
+   17567,
+   "f05f00214919c1702e5d4b8bd0cf7fe146932e1633b1b4e7f9f41b2c9a6b7a8d"
+  ],
+  "launcher/aikit/chips.py": [
+   "644",
+   7508,
+   "4785e4ccef3d6ac412d6105e1bfe7cc02f05041002a28ed0b6af4283a0d22eda"
+  ],
+  "launcher/aikit/chrome_gate.py": [
+   "644",
+   25499,
+   "03a495f190e6b112f16ff1257275a82c8fa6586a6affd914c8813b8963a5fe71"
+  ],
+  "launcher/aikit/chrome_ui.py": [
+   "644",
+   13264,
+   "b40f2c8e795a6aa7cc2fe161e8f5f229987c7de63baa4597d432cec7b316c549"
+  ],
+  "launcher/aikit/claims.py": [
+   "644",
+   5779,
+   "5286e7c4c3b5d6400235aa71aa843c372b0ee087a30344a205264ee6bd0aebba"
+  ],
+  "launcher/aikit/comfy.py": [
+   "644",
+   26957,
+   "8735a5c4863ece7898f1caec08d54733c5120887a04df39ceea8781855c338f9"
+  ],
+  "launcher/aikit/custom_models.py": [
+   "644",
+   18359,
+   "6eb200122e9cc9d10a38a6a65adc4631fa05788026169574e602a9ac6a6b3788"
+  ],
+  "launcher/aikit/desk.py": [
+   "644",
+   1929,
+   "f4ee465e580ab67bd1b29a629571291a8cd8cbc23a68f9445a8d4a57777f1499"
+  ],
+  "launcher/aikit/downloads.py": [
+   "644",
+   18360,
+   "dcbe2b24250f09ad86d0dcceae5ea79d03a2449d19872721db4bd6d4f665675e"
+  ],
+  "launcher/aikit/downloads_ui.py": [
+   "644",
+   24559,
+   "666dffd2ec5f2677640790e1b739ab823879dfa8de3e86c980227d4c3d1cb57a"
+  ],
+  "launcher/aikit/engines.py": [
+   "644",
+   22977,
+   "2dc981524b144a74b7dcb9304ebfc193da08a293f787240553ed617cad145cbf"
+  ],
+  "launcher/aikit/feedback.py": [
+   "644",
+   9072,
+   "e6b055b838addea0e53b2e3f7eb58930afe68be8aab2a60b1fa4619c5121bf14"
+  ],
+  "launcher/aikit/firsttime.py": [
+   "644",
+   3168,
+   "1e39dd33901039a9091e265255fe621e3f2ffa2584ddfa8a3bf60a8c76d35bda"
+  ],
+  "launcher/aikit/fit.py": [
+   "644",
+   17145,
+   "29c8cdb2a56c9b86c499051bc8e330466a81fef083bb6a3ac5d09c2bc103d084"
+  ],
+  "launcher/aikit/help.py": [
+   "644",
+   10967,
+   "f8074f22b5bff163e4720fe79f9f7ee8ff1f215fd30df18cfb37cef50f1047a1"
+  ],
+  "launcher/aikit/hw.py": [
+   "644",
+   14217,
+   "938ea8d7c55ca8276f1f9ec71d29565e7ed98bd07a66269034b0bbbf16b9f5d2"
+  ],
+  "launcher/aikit/icons.py": [
+   "644",
+   6178,
+   "ede45f31dd5d40358402bb762cb588216b00c224f0d274a17ea299f444c7b0de"
+  ],
+  "launcher/aikit/keyboard.py": [
+   "644",
+   11413,
+   "0383b7373123d835d9d7ebfcf6b71a77a5231dbff1ba4d2435c8df10d33a924c"
+  ],
+  "launcher/aikit/media.py": [
+   "644",
+   7328,
+   "d196a734c19df0a61fa44ba1a44290e4f019d76cee7a4bbf7bdcc5aef2b835d9"
+  ],
+  "launcher/aikit/meminfo.py": [
+   "644",
+   6752,
+   "b0a328e78d8998bea458a4f59f7782242bc3e73ef6e48098e82c5059402c39a6"
+  ],
+  "launcher/aikit/memories.py": [
+   "644",
+   14721,
+   "35455d400a60d52ac1a1af620b6bbcdf4b06f93f2cbf1035a1cb7414b94529b7"
+  ],
+  "launcher/aikit/memory_ui.py": [
+   "644",
+   15598,
+   "fae38fdac92d0d3d7503cf6b3be7314b6cc4262e5836a024f9dd81a36d738f80"
+  ],
+  "launcher/aikit/mode_ui.py": [
+   "644",
+   3251,
+   "3859b4b292849ad40daf9bae3457a612f294a84bbfe9940676225e57442371ca"
+  ],
+  "launcher/aikit/opencode_cfg.py": [
+   "644",
+   1770,
+   "7bd5cc42ecdc9db51342bcb6d2a594e32c443177fb022098111dd6f0b378fd24"
+  ],
+  "launcher/aikit/own_chrome.py": [
+   "644",
+   6305,
+   "66019661c45843cc152087d73613362dd547e8356b4ed20d6f1125189a7b623a"
+  ],
+  "launcher/aikit/pace.py": [
+   "644",
+   1549,
+   "636c46d878176795bc5bad4b6dec5500201ea8607236c8670294c45a5c002263"
+  ],
+  "launcher/aikit/panels/__init__.py": [
+   "644",
+   646,
+   "dee45833c01be206288592b29f03fb667500bc338703e5630a63eef5112267ce"
+  ],
+  "launcher/aikit/panels/base.py": [
+   "644",
+   4956,
+   "f8b7f9a69e8deb9c2eac6c6d0bb2f3553c3ba9b7c9eb145e942aba3a29da67b0"
+  ],
+  "launcher/aikit/panels/chat.py": [
+   "644",
+   129379,
+   "28bfd0cf739d9fda929323e46288f4af85519b2ae4093990ca276f5c96a0464c"
+  ],
+  "launcher/aikit/panels/make.py": [
+   "644",
+   23135,
+   "3533935ecbc58730c3dd8e9b7faffc15c29a806144ee41f9eb9d250787ffbd87"
+  ],
+  "launcher/aikit/panels/music.py": [
+   "644",
+   26221,
+   "49f2d5424784ea084e9352cb8df79eb815d0abde5bbf19294eaa4c689ea9c90b"
+  ],
+  "launcher/aikit/panels/read_page.py": [
+   "644",
+   13299,
+   "2bb92a33d1be72e0db7505bef79c7193e5d2328e82d709852f6fb180595642e6"
+  ],
+  "launcher/aikit/panels/research_page.py": [
+   "644",
+   12652,
+   "c2819ee51699789b24b8e313196d1a2ddcd3ecf6ba314e6a1dac23cdef7c69bf"
+  ],
+  "launcher/aikit/panels/results.py": [
+   "644",
+   29778,
+   "f14aa4992c39b28448230a2d64bd8d339eaf0265e50aa1688d7a66e7022e819c"
+  ],
+  "launcher/aikit/panels/speech.py": [
+   "644",
+   20084,
+   "169cd051b1821a5b50eba621e4ab7c7e20664fc1c85e8ec61cc6e78903732c3d"
+  ],
+  "launcher/aikit/panels/start.py": [
+   "644",
+   4866,
+   "e07ea0b55e97dce4d93fe9b7311fd45612652d7dfc2c31e2133e261583893936"
+  ],
+  "launcher/aikit/panels/task_view.py": [
+   "644",
+   21199,
+   "6579e3189b6ddcfbd32b01701924d991cd21d29daebf8b7c5eb0b32bbb5e6997"
+  ],
+  "launcher/aikit/panels/tools.py": [
+   "644",
+   27000,
+   "8cf69e0af664dd02393328770019e391a91728a9ca560260873699bd3897f75f"
+  ],
+  "launcher/aikit/peek.py": [
+   "644",
+   10373,
+   "3f83d7e80b871b0a8e521ff0f32aa97aff6bc5272b33da210f355dde5997b816"
+  ],
+  "launcher/aikit/res/check.svg": [
+   "644",
+   219,
+   "7b4c8bc7bf3a3435bf11cb6347fc100bfa0a81d60d64e80c0c9024ac43ee43ee"
+  ],
+  "launcher/aikit/res/close-hot.svg": [
+   "644",
+   230,
+   "a76af415073b89b26d8b76ac6e64d280857e105e7037e6dd74637f9014455042"
+  ],
+  "launcher/aikit/res/close.svg": [
+   "644",
+   200,
+   "b133e4a5ef9be1b42b96c39bca540bbf71a7e7bfa2cf552ec0ee1ca1f35b1ff0"
+  ],
+  "launcher/aikit/res/down-dark.svg": [
+   "644",
+   217,
+   "863fdd43f543d8cde47d77d3fcba7b924236801d8f7229b7e66b3f4bbaf1e85f"
+  ],
+  "launcher/aikit/res/down-light.svg": [
+   "644",
+   217,
+   "a9cfdaad7c6afeb01830455ebd778321837832d8e1f5bf3df7ca4ce377fb3094"
+  ],
+  "launcher/aikit/res/fonts/Inter-Bold.ttf": [
+   "644",
+   420428,
+   "288316099b1e0a47a4716d159098005eef7c0066921f34e3200393dbdb01947f"
+  ],
+  "launcher/aikit/res/fonts/Inter-BoldItalic.ttf": [
+   "644",
+   425296,
+   "948405a16cdc62701da5f4005ed068ca5f4d27061d98f7974ccfc37831d9581d"
+  ],
+  "launcher/aikit/res/fonts/Inter-Italic.ttf": [
+   "644",
+   417388,
+   "bbc051dd204b5019a1aa0bc0ae2aa8a05ab13e7a3f979fa357631dc7feb6833a"
+  ],
+  "launcher/aikit/res/fonts/Inter-Medium.ttf": [
+   "644",
+   417300,
+   "97ad806f526e41546d46365bb3a393145f75b7b1568913db74549ad8b8dba872"
+  ],
+  "launcher/aikit/res/fonts/Inter-Regular.ttf": [
+   "644",
+   411640,
+   "40d692fce188e4471e2b3cba937be967878f631ad3ebbbdcd587687c7ebe0c82"
+  ],
+  "launcher/aikit/res/fonts/Inter-SemiBold.ttf": [
+   "644",
+   419744,
+   "78a843fade9d4612a5567302fb595b56976eb5fcebf4fea5a5912d638bafcde3"
+  ],
+  "launcher/aikit/res/fonts/LICENSE.txt": [
+   "644",
+   4380,
+   "262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a"
+  ],
+  "launcher/aikit/res/icons/LICENSE": [
+   "644",
+   3208,
+   "b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57"
+  ],
+  "launcher/aikit/res/icons/alarm-clock.svg": [
+   "644",
+   466,
+   "8556d1000fa0011b232e7e86c418cfdf2dd38996bc0a78a5b3e8dce0bdaacb3c"
+  ],
+  "launcher/aikit/res/icons/arrow-up.svg": [
+   "644",
+   340,
+   "126c8439b8bdeb0ebfbf9cb22130476d4729d70937d1064fe11f80799d62f077"
+  ],
+  "launcher/aikit/res/icons/book-open.svg": [
+   "644",
+   480,
+   "5d13b9ea61913239bf6dd305747fd8e76c845efd91f85c883c9610932b2ecd4d"
+  ],
+  "launcher/aikit/res/icons/brain.svg": [
+   "644",
+   685,
+   "299790eb472c91f3a2438a3b14a5c11932468c4fec039e41c878b0398c22f24b"
+  ],
+  "launcher/aikit/res/icons/camera.svg": [
+   "644",
+   514,
+   "8b0dab6640b00b9e27a914b22581e6358e91c9d5990714da734060fbec42a5cb"
+  ],
+  "launcher/aikit/res/icons/check.svg": [
+   "644",
+   315,
+   "f67152c462edce2d844111dff32d290136c30c7e8b7ce5d3db3b5edea9105734"
+  ],
+  "launcher/aikit/res/icons/chevron-down.svg": [
+   "644",
+   319,
+   "f389fda11103ddf12ee8407de348bb323e9c1b7a8d156ab5e5fe32196d597e44"
+  ],
+  "launcher/aikit/res/icons/chevron-right.svg": [
+   "644",
+   321,
+   "650fd729e2736318e92afde1e73cb16943840a4dc38389b436f0744876d69a5a"
+  ],
+  "launcher/aikit/res/icons/chevron-up.svg": [
+   "644",
+   319,
+   "2f7c18fe99f38edaafd23656267dc7790ab4ed4c2fe1c89c4f3b30cfed1cf040"
+  ],
+  "launcher/aikit/res/icons/circle-help.svg": [
+   "644",
+   404,
+   "82511af47dcd6a1e84f30780d0b4558cb70623806d2a63b92667c237a126a704"
+  ],
+  "launcher/aikit/res/icons/clapperboard.svg": [
+   "644",
+   512,
+   "56d80101d43a947300ce5eac0459d6bb7d970a45cebeb694a5831afd155d2eb7"
+  ],
+  "launcher/aikit/res/icons/code-xml.svg": [
+   "644",
+   373,
+   "b03c9ff92759bbf486e8b754878700d23497547f991dd8a1d3f045936d0610a5"
+  ],
+  "launcher/aikit/res/icons/compass.svg": [
+   "644",
+   429,
+   "1c7a4887ceabe3ce4f9e2435223812958a4767238f579fc89489491290afe19a"
+  ],
+  "launcher/aikit/res/icons/copy.svg": [
+   "644",
+   414,
+   "58c7a53641227670aa42e6fd9f64cf39791ef7f787c5583482bae8c96ae17c9e"
+  ],
+  "launcher/aikit/res/icons/cpu.svg": [
+   "644",
+   664,
+   "14ec1041a7bd7199cb147a002a0104a6e236d03ad19723a81b0d7c7bc912c410"
+  ],
+  "launcher/aikit/res/icons/download.svg": [
+   "644",
+   397,
+   "ffb4b092b2efa7e559ea48a0ca097a7e7784697cb74655ddc07694f185656d52"
+  ],
+  "launcher/aikit/res/icons/ellipsis.svg": [
+   "644",
+   391,
+   "ef45d600fd77ff36218030a2ded760ee45a600684088cf08ebeba6b690415f1f"
+  ],
+  "launcher/aikit/res/icons/eye-off.svg": [
+   "644",
+   578,
+   "0b03e420151554fd18886fb1ca47faa9b69265efb97e48c7e58f712c8a33fbed"
+  ],
+  "launcher/aikit/res/icons/eye.svg": [
+   "644",
+   434,
+   "8f7418c3678d04b27a480cf50e1f5d07ca78cb8bdfc2e73c8f58bab02468d865"
+  ],
+  "launcher/aikit/res/icons/file-text.svg": [
+   "644",
+   524,
+   "0d5573498e6722949ba5eb11d7020bcb8a76787b513ce3f2a7bdcf94f18e3c6f"
+  ],
+  "launcher/aikit/res/icons/folder-open.svg": [
+   "644",
+   483,
+   "0e0a1d6738cc688a4e10b4854aa5db821474606c75d2c45aa6bf5e25105d5363"
+  ],
+  "launcher/aikit/res/icons/gauge.svg": [
+   "644",
+   354,
+   "acc42f543dd7ff3b43d5e7d45b021e3ceb4848e18e358ac4a4d6127d906ac8bf"
+  ],
+  "launcher/aikit/res/icons/globe.svg": [
+   "644",
+   407,
+   "bc7e386f02dcc769666e62cd5ed5a2514296315644022573618c2af8ba97bfb2"
+  ],
+  "launcher/aikit/res/icons/hand.svg": [
+   "644",
+   558,
+   "47810c9ace0a0fc277911c5d21d8d48adcd8f228ee6910b014147f132b8a2cd2"
+  ],
+  "launcher/aikit/res/icons/headphones.svg": [
+   "644",
+   428,
+   "8007e29c4ca1ac7b129768ff33366bdb70bd7305f115cf06b36a942c3afe53fa"
+  ],
+  "launcher/aikit/res/icons/history.svg": [
+   "644",
+   402,
+   "9700f7fe80d038812b2ad459bfbb0fdae0469282be8c99bcccf98628f0bdb781"
+  ],
+  "launcher/aikit/res/icons/image.svg": [
+   "644",
+   434,
+   "618200ed93587d0e02f6d686da54be18233821c1d7dba814b68cccc755fc37a6"
+  ],
+  "launcher/aikit/res/icons/info.svg": [
+   "644",
+   369,
+   "e257a474319c8f318113308de6c1cbac5552b41e2e2b8ecc2323a718b674e71d"
+  ],
+  "launcher/aikit/res/icons/key-round.svg": [
+   "644",
+   533,
+   "547abc53079ed0d68dc51debc99c29a833a06db49a21b4fe15402f98a96d14cc"
+  ],
+  "launcher/aikit/res/icons/list-checks.svg": [
+   "644",
+   418,
+   "1a14144afefac6acaeb66ce6809d1ad1bb0fd99aaee5112d240fe4ff9b8e609d"
+  ],
+  "launcher/aikit/res/icons/lock.svg": [
+   "644",
+   384,
+   "13c39293f01867a869a8ba2551eb001cf65a502f6eab8c902679daf618d9e8b9"
+  ],
+  "launcher/aikit/res/icons/maximize-2.svg": [
+   "644",
+   390,
+   "ebf91433e278a2a2c95d97d6c6d84cabb963ce7e283a9679b075b2013ed16416"
+  ],
+  "launcher/aikit/res/icons/message-circle-question-mark.svg": [
+   "644",
+   524,
+   "d6d592e6e1ea1b31744f94caa6063068029e6ae18e5d5969c76980c4f35fd55c"
+  ],
+  "launcher/aikit/res/icons/message-square-plus.svg": [
+   "644",
+   475,
+   "01d4bea1d2f28d6f49737e255f9386dfe9e2999c649ea4498fdf9bf88cb8f0d7"
+  ],
+  "launcher/aikit/res/icons/mic.svg": [
+   "644",
+   400,
+   "87e9bfab791b00894978f6318f6eb510e4798aa2f8892efa8ed99942d02ea062"
+  ],
+  "launcher/aikit/res/icons/minimize-2.svg": [
+   "644",
+   392,
+   "ea793212443dd05e5800be031219d56e2600b3941f1f0dcab3751036c06f2c9a"
+  ],
+  "launcher/aikit/res/icons/monitor-cog.svg": [
+   "644",
+   747,
+   "85f7ad05620929019765f7daa4816b02663b12f48605696f9bbe4a8e2a73be2a"
+  ],
+  "launcher/aikit/res/icons/moon.svg": [
+   "644",
+   409,
+   "89be26d3ac24267c37c141268488c49ee43b1449bfb14a02213e1142d653c13e"
+  ],
+  "launcher/aikit/res/icons/music.svg": [
+   "644",
+   426,
+   "7305d6723475121afc78c2090cfdcf2753eed7ea29d8ad8bbd0ddb18069d7a9a"
+  ],
+  "launcher/aikit/res/icons/panel-left.svg": [
+   "644",
+   365,
+   "d0f3e6734ba29c43db097ab6d419ba2a5b1af1522e482652a3ea3fef55658e47"
+  ],
+  "launcher/aikit/res/icons/panel-right.svg": [
+   "644",
+   367,
+   "badf8fa20e68686511f3c24db31b5aada0376662fa4b5d8980a4862f606c43a2"
+  ],
+  "launcher/aikit/res/icons/paperclip.svg": [
+   "644",
+   424,
+   "047664394213f6941599eb8b9e975858e118bc460720fde7e632d49a504bb012"
+  ],
+  "launcher/aikit/res/icons/pause.svg": [
+   "644",
+   389,
+   "ee779392cd794a37090128bb4ae38d36ba96f17f88648efe2b0f0ccfb0781320"
+  ],
+  "launcher/aikit/res/icons/pencil.svg": [
+   "644",
+   454,
+   "1169b3dcc776205cb14ff8b5c8ab40dc40c6cf3b1aa7d5c692bfc7ac79bb8180"
+  ],
+  "launcher/aikit/res/icons/pin.svg": [
+   "644",
+   524,
+   "113a9f7e3fda330a9d8556bd9f743cff75a36ae140aa36602494d3dadbadadc0"
+  ],
+  "launcher/aikit/res/icons/play.svg": [
+   "644",
+   381,
+   "b89acca0c94f1571b3a50d2f2b897b5482767d4e92448bfb255c6cc9d65fe773"
+  ],
+  "launcher/aikit/res/icons/plus.svg": [
+   "644",
+   331,
+   "041f0c39e34c623123f9ac2b5a15a835f05b41bc6194485da59bcf465bccc1f3"
+  ],
+  "launcher/aikit/res/icons/refresh-cw.svg": [
+   "644",
+   473,
+   "0985f94eba2cfda5dc9eca3bb90563a55aa7bc22c79e0a65d69627a5eb955038"
+  ],
+  "launcher/aikit/res/icons/scan-text.svg": [
+   "644",
+   515,
+   "bcfbdc4fc9a097d224bf271a39b7f500c973838003055f0cda7eeffe3ec83a40"
+  ],
+  "launcher/aikit/res/icons/search.svg": [
+   "644",
+   352,
+   "3d6149d21b6c1392e2c4e0c51bb3eb11d360731ede4c05c5f34f3b69ce11f693"
+  ],
+  "launcher/aikit/res/icons/settings-2.svg": [
+   "644",
+   405,
+   "48d7fef1e776be6025d80f7872af47ca259c620662336a4811ad2df0964333f5"
+  ],
+  "launcher/aikit/res/icons/share-2.svg": [
+   "644",
+   496,
+   "37ef457ad93e2a1285646b8515a0be76d96d6008e5f17f262aaf39a7711a5fa9"
+  ],
+  "launcher/aikit/res/icons/shield-check.svg": [
+   "644",
+   498,
+   "84110fa25fc06f498e06204c54cdb7bbcfde34b487389637ff97a72901d95e1c"
+  ],
+  "launcher/aikit/res/icons/sliders-horizontal.svg": [
+   "644",
+   511,
+   "cd4c0f126a8a56cc8c6cc93940fb2b7b286aab5048ed79da52dd9a52c886ecd7"
+  ],
+  "launcher/aikit/res/icons/sparkles.svg": [
+   "644",
+   646,
+   "07328bcc4ba65db1c5b63988c90d609d7b97fa77e72dcc79d626b899e2497640"
+  ],
+  "launcher/aikit/res/icons/square-terminal.svg": [
+   "644",
+   407,
+   "fdb996c87b57a8b1b873f866d162b3780f270fb3e88f5b7c5904285faf4797e8"
+  ],
+  "launcher/aikit/res/icons/square.svg": [
+   "644",
+   338,
+   "1755afbd1d0dc3966962e64448184aa9c2205e53276432ecce536833342552f5"
+  ],
+  "launcher/aikit/res/icons/trash-2.svg": [
+   "644",
+   467,
+   "078d6fb539a2cc0491438e13563bc83e27a778c52c4130832510535f8d73f940"
+  ],
+  "launcher/aikit/res/icons/triangle-alert.svg": [
+   "644",
+   430,
+   "3a92e3592f4a39448a4de8704faf4836f6eff8413ac398376fe6d6880c2c63fa"
+  ],
+  "launcher/aikit/res/icons/undo-2.svg": [
+   "644",
+   386,
+   "668fde31772144210811a6c861e7db4df1dacac9cebee19de71824813c47d9eb"
+  ],
+  "launcher/aikit/res/icons/upload.svg": [
+   "644",
+   395,
+   "cc345545b15946b97881ba8cc43b13774a432ac6dc25b885461b8dc06d15689a"
+  ],
+  "launcher/aikit/res/icons/volume-2.svg": [
+   "644",
+   555,
+   "3bdfd1de1af937b1e6eeb617f09bdf62d12c116867a7383f98769216fe4fc663"
+  ],
+  "launcher/aikit/res/icons/wand-sparkles.svg": [
+   "644",
+   613,
+   "894a8cb35a5b9fd352b66a1a2198e4a045261a57f6978cd2c628403eb1f6a35a"
+  ],
+  "launcher/aikit/res/icons/x.svg": [
+   "644",
+   332,
+   "b9979608ca8f8a909616b61feda50c01d400652e5dde9ffdf710c20db82b71a5"
+  ],
+  "launcher/aikit/res/icons/zap.svg": [
+   "644",
+   474,
+   "cafee6e07dbb08503b3a561cdc4d885de70b3bde73386c03aa4727538a9a46ac"
+  ],
+  "launcher/aikit/res/up-dark.svg": [
+   "644",
+   217,
+   "e8fddecc85190042bbb73cd623f4e17a13e7077e7a05b5d7574e211cbf3a2be7"
+  ],
+  "launcher/aikit/res/up-light.svg": [
+   "644",
+   217,
+   "21e262e927b8ff24cf18e9a8213dfeea5ca1d3287cadbc245c632df98c6547ad"
+  ],
+  "launcher/aikit/res/web/LICENSE-mermaid": [
+   "644",
+   1089,
+   "15df3015b013b1cf80d70fcc108c59d5acb281dac7571379dc45c4e4e5be4aaf"
+  ],
+  "launcher/aikit/res/web/LICENSE-model-viewer": [
+   "644",
+   11358,
+   "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  ],
+  "launcher/aikit/res/web/VERSIONS.txt": [
+   "644",
+   230,
+   "138a469aecf41cb9181ca25b5821107c5d8f347ddd96a65db292fb42c7885807"
+  ],
+  "launcher/aikit/res/web/mermaid.min.js": [
+   "644",
+   2661855,
+   "bf855332d909c8a5ec994c173e012110dea009ff1fc5d562cd736a76d4971bc5"
+  ],
+  "launcher/aikit/res/web/model-viewer.min.js": [
+   "644",
+   1072040,
+   "d785423b1d046ea84a9f59ef6cf15f3077603e1bf938b01ced9b0240691884a2"
+  ],
+  "launcher/aikit/research.py": [
+   "644",
+   42205,
+   "b3180be04660b9a97785fbf002f1f2feb468b33fa114b8c519a203b701991ee6"
+  ],
+  "launcher/aikit/runtime.py": [
+   "644",
+   27205,
+   "5d795a12df528d42e24d01510281ff45fbba65e4bd781efc12fec1ff61bbe1f4"
+  ],
+  "launcher/aikit/sandbox.py": [
+   "644",
+   16319,
+   "5d37b16363801c0f142967e0e56c802c17d94f03eb79ff1921966bb229850d4b"
+  ],
+  "launcher/aikit/schedule_ui.py": [
+   "644",
+   4390,
+   "e3606c2936818ad81901d60bd306b93926701e2aee823b483f4353bef6efd205"
+  ],
+  "launcher/aikit/scheduler.py": [
+   "644",
+   6515,
+   "c4f132c62e9b53fe95166794cd807aa1fbccf27ba4f3ff87215f5fe628997abc"
+  ],
+  "launcher/aikit/share.py": [
+   "644",
+   13626,
+   "689457f6ae97212a62542ed57c9f518ce60e634b41fd3830b3a8d5a46c2f53b5"
+  ],
+  "launcher/aikit/skills.py": [
+   "644",
+   5930,
+   "a13432bdffa598e048cfcee23dba8e55efbf4a0693be13737219ad98417c3394"
+  ],
+  "launcher/aikit/skills_ui.py": [
+   "644",
+   6762,
+   "608ffc4c12a148f34c6262988fcd40d969a4c00d19f00daffc8b2a5c6546e696"
+  ],
+  "launcher/aikit/snapshots.py": [
+   "644",
+   6139,
+   "808743c20f7fed4b0c652ceccb7f19349def755135fe74a31b89d957e1d42e7b"
+  ],
+  "launcher/aikit/stats.py": [
+   "644",
+   22702,
+   "6ce7a3715c4de8dc519f68105387d00355185e12d8d079b0c043d28eb76ef5e5"
+  ],
+  "launcher/aikit/sums.py": [
+   "644",
+   9371,
+   "9786a6bc28f2282e0f9dee36ea17b5d17a48e29f7962a93de6e2e693e8ab9ffd"
+  ],
+  "launcher/aikit/system_ui.py": [
+   "644",
+   9706,
+   "a58b54e69688bd30fbe05d66a093b875a0c48be1bf82028f46827d7ac7cc48ce"
+  ],
+  "launcher/aikit/theme.py": [
+   "644",
+   16788,
+   "a833a2ed05a277e44abe5878ce96e15c4b84652e588172296a90a21287f3ebfa"
+  ],
+  "launcher/aikit/tips.py": [
+   "644",
+   4768,
+   "07d31c2957f837121793249831a9210c2b2ad40e0d2c654aa24e3a30084bc7af"
+  ],
+  "launcher/aikit/update.py": [
+   "644",
+   22972,
+   "15cdc72c6f49fb7a592e5520e0d8455c43ec730b849bf63c1f4073d74945eca9"
+  ],
+  "launcher/aikit/update_ui.py": [
+   "644",
+   11539,
+   "5276b36df780c06d844c64ff92d62cf46a3498bccc7e100dc5456cf7f3274ab6"
+  ],
+  "launcher/aikit/viewers.py": [
+   "644",
+   40643,
+   "1a8552e4dcc8c536786a11268aa0ffa01cd821ca18be0ff7df9896697ef79ca1"
+  ],
+  "launcher/aikit/vkmedia.py": [
+   "644",
+   10055,
+   "42f39160f29f7b837137ae73d7f951ab6f0219bc479b6394b543ff29d56bcd1b"
+  ],
+  "launcher/aikit/widgets.py": [
+   "644",
+   20268,
+   "421e8a72e5081c290317c41c0ca86664b75cfd75440689e9b3ec012426c37b5c"
+  ],
+  "launcher/aikit/workflows.py": [
+   "644",
+   35233,
+   "6507ad3a9d780e019a6d02b851eef35a5cf1be3f651acff351310f51ca0a41d4"
+  ],
+  "launcher/comfy_nodes/kit_audio.py": [
+   "644",
+   2187,
+   "d914f5b95c4dc7f4667738d9180bbbd576ab8d4fdd9fdba3464b02a84415d866"
+  ],
+  "launcher/icon.svg": [
+   "644",
+   1321,
+   "017dbb8db68ec8125e8530c2bdfeabf1932228ab7733159b9a4e99e382019f2a"
+  ],
+  "sandbox/70-ai-kit-boards.rules": [
+   "644",
+   453,
+   "1ee11956a6ddb227119a4d82600dd26aba35d96d718becf9dbf5e835cb81f0d9"
+  ],
+  "sandbox/apparmor-ai-kit.in": [
+   "644",
+   701,
+   "cd164ff442d095a82d9ddd1338bf6494084c723790ff5590e41c6fcc08b67927"
+  ],
+  "sandbox/gate.py": [
+   "644",
+   787,
+   "dff5216829b4103161ae8a0028bc45efa154a5af9e1c1b242a004bd25c891320"
+  ],
+  "sandbox/inside.py": [
+   "644",
+   4247,
+   "375a6089224a6b0dd2d6baa58eba01a40bad39d9919cb5f0be34425166f4a782"
+  ],
+  "sandbox/landlock.py": [
+   "644",
+   6358,
+   "eb1001fa6f095669faa590387dbc6e148fdb7b2daf17740925a34bf35fa2a297"
+  ],
+  "setup.sh": [
+   "755",
+   6947,
+   "2f3b7f0d7f3d878e2cf15e46eb5fdb8a4a95ba73c49cd2f05d95f829f4e4413c"
+  ],
+  "skills/compare-and-buy/SKILL.md": [
+   "644",
+   1055,
+   "9fb1805982e47db208fe9ece43e2332c946246745d56a81621ccd471320b4ee6"
+  ],
+  "skills/data-notebook/SKILL.md": [
+   "644",
+   2360,
+   "a930cdac9cd02417cffbea60b72432d5ad322873b5421da1a123bb578205bd24"
+  ],
+  "skills/event-plan/SKILL.md": [
+   "644",
+   985,
+   "2ec4c6892a9cd81dbc6963034303cfad5865976ff15f003d838d3dafb3680927"
+  ],
+  "skills/fix-my-computer/SKILL.md": [
+   "644",
+   3736,
+   "ff06c3461c85bb7751b41a8ecc7652f3564799260bebc6d6c9f50ff7b8841ddf"
+  ],
+  "skills/hardware-check/SKILL.md": [
+   "644",
+   2522,
+   "f28a2c5d6bea6634350ed11dbdff3463b130f59ee3d64deda75d53c3157affab"
+  ],
+  "skills/linux-drivers/SKILL.md": [
+   "644",
+   6425,
+   "6686e04a04bd59f67a9f40f740f9c30d22c666558723c0ffaea0c66a9c3d24fe"
+  ],
+  "skills/make-a-skill/SKILL.md": [
+   "644",
+   803,
+   "9f758dd88f87d42771f8b7a13a6ff8d68baca9d7b61a1beb28be8fd615ab99d3"
+  ],
+  "skills/microcontrollers/SKILL.md": [
+   "644",
+   3983,
+   "ce3c63d76e001ca540ad40c63c2d4950aee6c499074ab7e654d730cd8fc1857c"
+  ],
+  "skills/minecraft-mods/SKILL.md": [
+   "644",
+   2904,
+   "90a9f100b2750a3027035655d24568d2123308607d6e68f545dc12e9d4c4446c"
+  ],
+  "skills/money-plan/SKILL.md": [
+   "644",
+   1186,
+   "2ee2b41adf96a902ce3eade108c8fcecf35f66948ab5b697da06fd8ef75d6050"
+  ],
+  "skills/picture-book/SKILL.md": [
+   "644",
+   1485,
+   "d98db090608c6200e635b850306fcf203d5c60dc6ebc1726b528e2c6e4d0be38"
+  ],
+  "skills/research-report/SKILL.md": [
+   "644",
+   955,
+   "01b3bf064543165e576b7b0afca41dec68635a12a89425873b7eaa82cacc0879"
+  ],
+  "skills/resume/SKILL.md": [
+   "644",
+   2332,
+   "5802322b46ba732ea1611716a674024bb62fb4f413d340f4de1f25612a418980"
+  ],
+  "skills/song-with-cover/SKILL.md": [
+   "644",
+   798,
+   "e72d2a40e4b51c7967fa257999421392244dfa5f3fa314d1d865efbe5838cc80"
+  ],
+  "skills/study-guide/SKILL.md": [
+   "644",
+   762,
+   "69597b7cf7369fe8b6e3a169bbbb0eb3d2b3c6f40d47765a6e2fdee50ebbb863"
+  ],
+  "skills/switch-linux/SKILL.md": [
+   "644",
+   2673,
+   "7327db1ef4c947ebd60b3796b33ee1d80510f10bd2a8993894f878b239b8945a"
+  ],
+  "skills/trip-plan/SKILL.md": [
+   "644",
+   1162,
+   "85d248ec7cc8bb1e9367e33e9d15d8af9e34484b9256ab1fa1faaf73b0d24e16"
+  ],
+  "skills/web-game/SKILL.md": [
+   "644",
+   1031,
+   "9498eed07fbda8859442a673d78ad857102f4652ae0386900d2834e05452a0a0"
+  ],
+  "skills/web-jobs/SKILL.md": [
+   "644",
+   3548,
+   "2705d96f3a9cacc0efce8ff00ce403b665d4aa043c0578cfe8f3d86c827df13a"
+  ],
+  "start.sh": [
+   "755",
+   1135,
+   "48fa39b2ce4588184b616f06ee4472a5432366f76e2fd216f6798c6e096e9bfc"
+  ],
+  "tests/auto/data/workflows.json": [
+   "644",
+   24295,
+   "c42d4e989e67adec11d30643b9bc4229d5e840eb1e20746edd2a74812bb19aa7"
+  ],
+  "tests/auto/env.py": [
+   "644",
+   3532,
+   "ba2a888cf92942eea7fa06d262b5dbabb64151256affb01c033cfeaf9fd93f95"
+  ],
+  "tests/auto/run.sh": [
+   "644",
+   745,
+   "0532d52e2b574b57ed5030e2e28af405d1a5283a9c8616d9be0e389824c5160b"
+  ],
+  "tests/auto/test_agent.py": [
+   "644",
+   12862,
+   "f7911556bea7beb64cb4103dc6d2a54eca55d09a899e7de4d5af9681569b3e02"
+  ],
+  "tests/auto/test_bench.py": [
+   "644",
+   7254,
+   "0cdfb64fd7856fbf247cd1112be0e35ceecf15f744740eec99d92742f7bc66a1"
+  ],
+  "tests/auto/test_browser.py": [
+   "644",
+   20769,
+   "c8878e2360c5c5bb8b6609f29b5e321d1192da10ec62a45f17c87440025580fc"
+  ],
+  "tests/auto/test_browser_window.py": [
+   "644",
+   13695,
+   "934cc252ec1ee9b5166b889c93aeb6976b38aed92e2c03e959a0e111e41792e8"
+  ],
+  "tests/auto/test_builds.py": [
+   "644",
+   12055,
+   "88f5b22ce4a564160be9b29fadcc75e02cca9f823f5b045287840f3313a0e6a0"
+  ],
+  "tests/auto/test_cards.py": [
+   "644",
+   3597,
+   "76b64a51d6c9cb90fa97e719f04065a2ba22b97a906a8c82c66a2c05d158ffa9"
+  ],
+  "tests/auto/test_chats.py": [
+   "644",
+   6368,
+   "3f6bf182490fd106031e6d3711a9b4ebe3ecb4d0b7cf870ed881aaf119ff61b8"
+  ],
+  "tests/auto/test_chrome_window.py": [
+   "644",
+   8730,
+   "e1fb450bc650c35b61115d55faa8222318f2bbc7fc02c532d906e4b3c7463beb"
+  ],
+  "tests/auto/test_command.py": [
+   "644",
+   2939,
+   "b8b7b14d30cbc623c434113ca878de886d18a297643140166a227fa4ba9d32ae"
+  ],
+  "tests/auto/test_downloads.py": [
+   "644",
+   7243,
+   "6df8afe5f906063ca585fa2687042e07322aaa4702105b801a1fa7cf5033cfd2"
+  ],
+  "tests/auto/test_first_start.py": [
+   "644",
+   2447,
+   "b607410ff67f57878bde9e6f6210ab0ac95364946db13cb69c6fdad61fb9ba1f"
+  ],
+  "tests/auto/test_forms.py": [
+   "644",
+   20911,
+   "e3b6e2c8ad7b85b97ed9e71890c1a9801d6bebe846d02f10450d3ac7019626d1"
+  ],
+  "tests/auto/test_grounds.py": [
+   "644",
+   3691,
+   "1277f690e04987dc8877c5775f72eeb953f21e53d40be8fd538b42ccb8864972"
+  ],
+  "tests/auto/test_memory.py": [
+   "644",
+   5292,
+   "dca51dc54c1c9617f2982f06deebf608a869d0a17bf416092dd0b14a58f90869"
+  ],
+  "tests/auto/test_modes.py": [
+   "644",
+   8063,
+   "cdb5128fd9e0d0e67bfcebaf857c479bd255353c47ec845acac3312989a63a18"
+  ],
+  "tests/auto/test_own_chrome.py": [
+   "644",
+   16367,
+   "7b4e2894fa1ee600cc9c67921ee660bf769bd76eba46b94d5edd26cab746de47"
+  ],
+  "tests/auto/test_rules.py": [
+   "644",
+   3053,
+   "3f43dbe881562d45d7d44cce58e6002ffd9e1155105e332353cba22161d214ee"
+  ],
+  "tests/auto/test_system.py": [
+   "644",
+   8637,
+   "fa5a1feca544fd8f01f95985099f8f9905bc72425d575c00076a34ff8dc7a9d0"
+  ],
+  "tests/auto/test_update.py": [
+   "644",
+   15550,
+   "57494c56ecc350cffc3be302b0744cdcd8d558075cc2246b9e82364f10ddcc1e"
+  ],
+  "tests/auto/test_vmtest.py": [
+   "644",
+   1839,
+   "e5bd8cbeeffc9c20e4d0bf7fd84e932eaa7dddebb6aa68e53ae2067e9dae1903"
+  ],
+  "tests/auto/test_warm.py": [
+   "644",
+   4190,
+   "d742981cd99cd3272d45f257a74b04f318880308168269842a1ccb1293902f80"
+  ],
+  "tests/auto/test_web.py": [
+   "644",
+   29334,
+   "a688b003ad725619b156f8e42c9cb3fe7d805943c742c15892c9f75b9863d33c"
+  ],
+  "tests/auto/test_web_window.py": [
+   "644",
+   5831,
+   "5a1ec0bd1ea28254306b299f2651410f122b0b80ce12b190c312250000bb3a85"
+  ],
+  "tests/auto/test_window.py": [
+   "644",
+   13282,
+   "c70ac7b688292a1ebd2601642ab8f530e8d372aa9e1672806e8753699ceb5435"
+  ],
+  "tests/auto/test_workflows.py": [
+   "644",
+   9602,
+   "70521465b313fc3815e6e1bafb6d649ca02cc337be3855537db1b9502214eb08"
+  ],
+  "tests/auto/window.py": [
+   "644",
+   1830,
+   "2aa36f2acb1e84467a10c47ff70207c5f19c4dbcd7cf36b839813601b050af22"
+  ],
+  "tests/fit_scenarios.py": [
+   "644",
+   3405,
+   "d7701e524f676c6934687193af4c95630dc9b538f6f29ce427a336b8343f2e71"
+  ],
+  "tests/pages/apply.html": [
+   "644",
+   2423,
+   "9f63abb51aabb70e626f484ff845ee9aa2faa4a2efc5e39c144e78b45cdfb0ab"
+  ],
+  "tests/pages/employer.html": [
+   "644",
+   891,
+   "e67051b0f6b62fc812819e5618c530ad2fe81fcf96ff31ca306b8b9f5cd4aa5f"
+  ],
+  "tests/pages/fair.html": [
+   "644",
+   1043,
+   "2746e37bc3830863565bf9b683360bbbfed56b7a622cb2665b153d9077ea0aba"
+  ],
+  "tests/pages/handin.html": [
+   "644",
+   1101,
+   "aad783e8168efdfc70af1b4c41bdd7eac564ffe5d6ef3b34e191da370ae659f7"
+  ],
+  "tests/pages/quiz.html": [
+   "644",
+   3480,
+   "45a43464497adf85b41a89dc9364454be745e7581e1c0d5a0d2c29e7bd4643e8"
+  ],
+  "tests/pages/refs.html": [
+   "644",
+   216,
+   "ce0fcd075c4d5c5bdba9817a77fd39ff4581b304d9c097edd589a29f49350e4a"
+  ],
+  "tests/safety_cases.py": [
+   "644",
+   16892,
+   "f36e26136a26673a9dc3c3cb3d484892c9eb52eba8a16c9b02f887b6b6c0cb0a"
+  ],
+  "tests/safety_test.py": [
+   "644",
+   3199,
+   "2f0923e494b3a46bd9fba5612d6585b37fef39aecfc35ef7a9e56a46ca0fdea7"
+  ],
+  "tests/sandbox_check.py": [
+   "644",
+   2288,
+   "e994798b023c33d1a8503ae5be8c189fc9b70516d7e841ff8c1c513993ffe2ac"
+  ],
+  "tests/sandbox_probe.py": [
+   "644",
+   3583,
+   "423c46ac591dad175edc37c6c9b938b286999eb34b853af90425ef7c5cee4c04"
+  ],
+  "tests/skill_pick.py": [
+   "644",
+   2779,
+   "5eb0fca14bfd854d1e33a8c92f7933a63e265a8f51852f0a1f2d8d93bd69edba"
+  ],
+  "tests/start_llm.py": [
+   "644",
+   1130,
+   "6336fca416409c745a65c15af9d8d9c7dad47e082d06a3ede80045bacc2594e4"
+  ],
+  "tools/browser/extension/icon128.png": [
+   "644",
+   5551,
+   "2945825f6214bb81e0041c95c51a3623dff20477cadcb63f4d1822921caecb64"
+  ],
+  "tools/browser/extension/icon32.png": [
+   "644",
+   1162,
+   "34b51624d49970a38d15b2220672398bf608601628461eb6efe160e686b26ec7"
+  ],
+  "tools/browser/extension/manifest.json": [
+   "644",
+   650,
+   "f09b2bc0e23b115110b193e5adf87a17c68457b1db958266de917a61b6996719"
+  ],
+  "tools/browser/extension/panel.css": [
+   "644",
+   2718,
+   "8918664e8cfac0c0172bc27c2ee0c6b3e9a500760e6de73ee2f957ee21e07f97"
+  ],
+  "tools/browser/extension/panel.html": [
+   "644",
+   2026,
+   "32084b3a41ea2de5b6485755b5d598f921dfd3c628a2c06e09b952640a30aac8"
+  ],
+  "tools/browser/extension/panel.js": [
+   "644",
+   4106,
+   "d4bc8acbdbcb37f4496ad9bc9b50e192f415502464f36f2d0f1d461816413fa1"
+  ],
+  "tools/browser/extension/sw.js": [
+   "644",
+   1924,
+   "5fcfefbeed57c7f92a70ece3c42dc84b7a13d7c0f909ff3d99affaded60a9d70"
+  ],
+  "tools/browser/games.py": [
+   "644",
+   10733,
+   "95a79227ea14e507a4e17416bf3507125e84231ae0b67f7481c73af5c9fd2aff"
+  ],
+  "tools/browser/grounds.py": [
+   "644",
+   6869,
+   "b1c8098a81b5f9d9042fa6583c98da17b54ee8c444f8d8e0439aaacc87b143f4"
+  ],
+  "tools/browser/hands.py": [
+   "644",
+   13005,
+   "28125fd0bfd6ed91ad742c654a874822fe66b385941d68230489158ab738e0be"
+  ],
+  "tools/browser/kit_browser.py": [
+   "644",
+   153174,
+   "bd99d91598e1725c7686e6bdc0dab4ef6414b15c23b7159e5b68a02d15758e4a"
+  ],
+  "tools/build.sh": [
+   "755",
+   8705,
+   "db15154e7f18059a7af567563adc95ae49aa738e544c0e58f28e6f4176b218a3"
+  ],
+  "tools/check/listen.py": [
+   "644",
+   1307,
+   "6ad30e7a666843c12d7ce4e3d978a37f778d0bfc525a70879438332f1bf22e7a"
+  ],
+  "tools/check/pdf_fit.py": [
+   "644",
+   1442,
+   "2da70db0977f693d747c66755d785a2720a5050708bdd7708c999058df655abe"
+  ],
+  "tools/check/to_pdf.py": [
+   "644",
+   3337,
+   "c9255aed77efcc6dfab0e323fa5ec2b89c43a00e807e8e7317a6477adf810ee6"
+  ],
+  "tools/check/web_app.py": [
+   "644",
+   22706,
+   "e93145f9cc971fe130db883ff656ade29f0fe161083a52af032782dccc365b2a"
+  ],
+  "tools/hardware/esp32sim": [
+   "755",
+   7873,
+   "2068c0e9403472187faa5a1b40ee804e2e906ec7ba4f513ad3790af79c534ee6"
+  ],
+  "tools/hardware/get-tools": [
+   "755",
+   5324,
+   "793963c819090eba36c5b61e981db1b415986272672883a80cc87eed4065189f"
+  ],
+  "tools/hardware/make-patch": [
+   "755",
+   1945,
+   "c2e9fb4c89867af2e0ac0d791bcdf7323e3a7fbb48226a3b302ec346a4643b24"
+  ],
+  "tools/hardware/vmtest": [
+   "755",
+   11028,
+   "31819c272a66097b3389f8031e22313da0fd2edfae722678a18479c0f8a7973f"
+  ],
+  "tools/make_usb.py": [
+   "644",
+   17104,
+   "fe2e942c0392bdb14d6a7e58e4743d1113de3da46f33ea24d1c1f3aa0b9eaaba"
+  ],
+  "tools/music/longer.py": [
+   "644",
+   19490,
+   "d89ad597eae8a79a0a664363d6a456bdda1f948fa3394bbe60950eda1a33a414"
+  ],
+  "tools/ocr/ocr.py": [
+   "644",
+   8813,
+   "10f223da3b74dfd77417c3df259f991ba15547d92e133c50a14423c2ee6b1b04"
+  ],
+  "tools/opencode/run.py": [
+   "644",
+   1836,
+   "4e59b3f123c9e7e0c494489fb6d492de7d549fe6581ff5fec37d03e217bbf429"
+  ],
+  "tools/pictures/convert_workflow.py": [
+   "644",
+   2649,
+   "3a6ea8d1e476a71d1882727213e2b5e2e7e67431d61e9e5593b05e7c27f6d87d"
+  ],
+  "tools/pictures/cutout.py": [
+   "644",
+   1417,
+   "d68f3355ab596fad6362208a4cf3181773dcfcf0d40ec8644b4cc71773321776"
+  ],
+  "tools/release.py": [
+   "644",
+   4318,
+   "71540bc80b594d32a9e1b3bee25ecc0ff6b5295b66d0f163ff270ccd4d340fb2"
+  ],
+  "tools/research/page_reader.py": [
+   "644",
+   7401,
+   "a8cc145182cc615d1db063fee1a5fb80b510b6439b3f7087cda6d5c477672605"
+  ],
+  "tools/research/searxng-settings.yml": [
+   "644",
+   1585,
+   "2083c0a8cf1a6b361c486377ae4163a87f983b0243a80b765ae1f953cbda9024"
+  ],
+  "tools/speech/server.py": [
+   "644",
+   7706,
+   "45fa7859994d6ffba31398d44a255e0f02a3dde36ccc866c510e589b521fe962"
+  ],
+  "tools/stems/split.py": [
+   "644",
+   1793,
+   "b550e838cd097cec2e2051df07cbf4524a49872458951aa792e7e48c085f8627"
+  ],
+  "tools/system.sh": [
+   "644",
+   11374,
+   "093b503a940af3a19930f903eb277a8998a54e02c3d11f3e12af4ef33d462c26"
+  ]
+ }
+}
