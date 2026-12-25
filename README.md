@@ -10,8 +10,8 @@ the internet on.
 
 | | |
 |---|---|
-| ![A fact sheet made by the Agent, open beside the chat](docs/img/agent.png) | ![A game made by the Agent, running beside the chat](docs/img/game.png) |
-| *"Make a one-page illustrated fact sheet about lighthouses as a PDF …"* It painted the picture, worked out the numbers, drew the chart and made the PDF. | *"Make a colourful snake game with sounds, a high score and a start screen."* It wrote the game, then played it in a browser to test it. |
+| ![A poster made by the Agent, open beside the chat](docs/img/agent.png) | ![A game made by the Agent, running beside the chat](docs/img/game.png) |
+| *"Make a one-page poster for our village flower show as a PDF …"* It painted the picture, set the programme, drew the chart and checked the finished PDF, in 6 minutes. | *"Make a colourful snake game with sounds, a high score and a start screen."* It wrote the game, then played it in a browser to test it. |
 
 - **It finishes what it starts.** Jobs can run for hours. It saves after every step, and goes on after a restart.
 - **It checks itself.** Apps are clicked through like a person would, links opened again, sums calculated instead of guessed, formulas worked out twice.
