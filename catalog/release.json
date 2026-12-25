@@ -1,7 +1,7 @@
 {
  "kit": "ai-kit",
- "serial": 1798155096,
- "version": "1.3 (24 Dec 2026)",
+ "serial": 1798227531,
+ "version": "1.3.1 (25 Dec 2026)",
  "files": {
   ".gitignore": [
    "644",
@@ -10,8 +10,8 @@
   ],
   "CHANGES.md": [
    "644",
-   5297,
-   "ae7fbe582bc1396cc50587543bf59d6e1401842f59ab53fe36a216dba870472d"
+   5517,
+   "bd2372b6725aad15cc5100d95040492562ac19fb566a0cb592faee26bf103d7a"
   ],
   "DISCLAIMER.md": [
    "644",
@@ -25,8 +25,8 @@
   ],
   "README.md": [
    "644",
-   7595,
-   "eaaf68dc9f75097cfa0cde25b48d711b0d04c75b7de7ee145d3ce117b8443a37"
+   7606,
+   "1aa66335c0c032e23836574f91ef9037cc772a295238e4dc8eaeefe238532e9d"
   ],
   "catalog/catalog.json": [
    "644",
@@ -110,48 +110,48 @@
   ],
   "docs/img/agent.png": [
    "644",
-   257133,
-   "f098988d5bf22db1f26f3a45b2f8d6888f415e203397417a3660ad40213a49b2"
+   361915,
+   "bdcc36aec01367513b972ca6359780d88e86f3b1f092a8a2ffaf4edee8711002"
   ],
   "docs/img/browse.png": [
    "644",
-   270021,
-   "92714c267ad5035950b15da5b8336fe53748c59eae4477c0923ddcf28b29f203"
+   210864,
+   "6da2cdf42462e8f2cd8d6f32cd59629eb68ab04d9d813860b986da06fc5dffee"
   ],
   "docs/img/downloads.png": [
    "644",
-   144169,
-   "6447066ac5698604d512130d47dcae56ece3c5f0df04a952ea151d8f17c73ea1"
+   144190,
+   "5ad764904e85d740d54b315ee15fdd47c3d36b076ce856224129a9d5b55e758e"
   ],
   "docs/img/game.png": [
    "644",
-   234903,
-   "6bc6524ec935f57f2dde8d96e340a5dd781900306b43e89077175be63a2ed591"
+   255770,
+   "41751cfc2889b4bc40b61742df5ee324c0f925a7f56a797a5baabbf10e105cbb"
   ],
   "docs/img/music.png": [
    "644",
-   169965,
-   "4dc338a2d3ff9f309d0a42d5cc51e909cd380d60403ef6b1b0d0c50b5685db65"
+   166665,
+   "7681a0aa6bbc13ffb4a157f6ec8614423eb7dac23c029cc045c565e91d1f991a"
   ],
   "docs/img/picture.png": [
    "644",
-   333498,
-   "14253177858629f57e7a3c31d53dbfe21538f02e8d6237c9b92b06b0d6f3bacd"
+   332779,
+   "839b356a48eaa729b242449c32966b8f754fd4ee139b9a87d9b83e819856121a"
   ],
   "docs/img/read.png": [
    "644",
-   143153,
-   "efef6169ff884823bf3b05e18490f1343d4d78daf8e139eeec5e046620bca372"
+   156842,
+   "fd9381e08499c2ce26e882459d18a6308ec99012c21a344f37cc4c9ac12d861e"
   ],
   "docs/img/research.png": [
    "644",
-   249610,
-   "e8b2008107e3d69533e3afdb5d2091ee021efac8ba7b8a8592cfab260fa10067"
+   250838,
+   "1141b421c8ade8a1b77a30b5211d643c26188ab0680c71177426d289f064e553"
   ],
   "docs/img/tour.gif": [
    "644",
-   725831,
-   "61cc400f52ba7931ee156da3a5ca25c8e0f3e6e646035e47817200fce8f374f0"
+   728413,
+   "afa90319af13d998404ecd15f2a13c011cb8ce473658b1fae3b4fb08dd766c63"
   ],
   "docs/img/video.gif": [
    "644",
@@ -440,8 +440,8 @@
   ],
   "launcher/aikit/panels/chat.py": [
    "644",
-   129379,
-   "28bfd0cf739d9fda929323e46288f4af85519b2ae4093990ca276f5c96a0464c"
+   129903,
+   "4d87a38db495ac795ec249a3f109196a58fd12a131451a7a29a894747888bb0e"
   ],
   "launcher/aikit/panels/make.py": [
    "644",
@@ -965,8 +965,8 @@
   ],
   "launcher/aikit/stats.py": [
    "644",
-   22702,
-   "6ce7a3715c4de8dc519f68105387d00355185e12d8d079b0c043d28eb76ef5e5"
+   23062,
+   "2ca354ac44de60f43d7a399c8d01d7fe21ea49a625e1127cd092c583db5532a3"
   ],
   "launcher/aikit/sums.py": [
    "644",
@@ -980,8 +980,8 @@
   ],
   "launcher/aikit/theme.py": [
    "644",
-   16788,
-   "a833a2ed05a277e44abe5878ce96e15c4b84652e588172296a90a21287f3ebfa"
+   17017,
+   "621255d1c0a48bd11ffec500da3827ca84b10ceb0ece95f9f489003413c85303"
   ],
   "launcher/aikit/tips.py": [
    "644",
@@ -1010,8 +1010,8 @@
   ],
   "launcher/aikit/widgets.py": [
    "644",
-   20268,
-   "421e8a72e5081c290317c41c0ca86664b75cfd75440689e9b3ec012426c37b5c"
+   20604,
+   "6098fc9495e9ed761a69d0d4791060f1ab76d9aae50dc9fa7abe0d61f8acf8e7"
   ],
   "launcher/aikit/workflows.py": [
    "644",
@@ -1290,8 +1290,8 @@
   ],
   "tests/auto/test_window.py": [
    "644",
-   14796,
-   "91912645fd4e6d8c69367797f050155c9978ab1e3ba1df86f8015507149e4754"
+   16314,
+   "d8361a6db98110e45f770f3ca6f7397309e54437f8e3a6b8df13aad13d4c870b"
   ],
   "tests/auto/test_workflows.py": [
    "644",
