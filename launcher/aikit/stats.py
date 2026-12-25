@@ -266,6 +266,7 @@ class ContextRing(QWidget):
         self.cache: dict | None = None             # the last request: {"prompt", "reused", "read", "ms"}
         self.on_compact = None                     # "Condense now"
         self.short = False                         # only "13%", where there is little room
+        self.bare = False                          # only the ring, where there is hardly any
         self.setCursor(Qt.PointingHandCursor)
         self.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
         self.setToolTip("How much of the model's memory (context) this chat uses. Click for what fills it.")
@@ -286,9 +287,18 @@ class ContextRing(QWidget):
     def frac(self) -> float:
         return min(1.0, self.used / self.size_) if self.size_ else 0.0
 
+    def room(self) -> int:
+        """How long its words are when nothing is left out (0: not shown)."""
+        return 0 if self.isHidden() else len(self.words())
+
     def label(self) -> str:
+        if self.bare:
+            return ""
         if self.short:
             return f"{self.frac() * 100:.0f}%"
+        return self.words()
+
+    def words(self) -> str:
         return f"{self.frac() * 100:.0f}% · {self.used / 1000:.1f}k / {self.size_ // 1000}k"
 
     def sizeHint(self):

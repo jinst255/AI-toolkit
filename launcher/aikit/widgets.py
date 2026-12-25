@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QEvent, QPointF, QPropertyAnimation, QRectF, QSize, Qt, QTimer, Property
-from PySide6.QtGui import QColor, QFont, QPainter, QPen, QTextTable
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen, QTextTable
 from PySide6.QtWidgets import (QAbstractButton, QFrame, QLabel, QPushButton, QScrollArea, QSizePolicy, QSplitter,
                                QSplitterHandle, QTextBrowser)
 
@@ -39,6 +39,12 @@ class ModeButton(QPushButton):
         self.setMinimumHeight(28 if compact else 54)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
 
+    def words(self) -> str:
+        return self.mode.get("short") or self.mode["title"]
+
+    def words_rect(self):
+        return self.rect().adjusted(28, 0, -12 if self.running else -4, 0)
+
     def paintEvent(self, e) -> None:
         super().paintEvent(e)
         p = QPainter(self)
@@ -48,11 +54,13 @@ class ModeButton(QPushButton):
         f = QFont(self.font())
         if self.compact:
             p.drawPixmap(8, (h - 16) // 2, icons.pixmap(name, tint, 16, dpr))
+            r, words = self.words_rect(), self.words()
             f.setWeight(QFont.DemiBold if on else QFont.Normal)
+            if on and QFontMetrics(f).horizontalAdvance(words) > r.width():
+                f.setWeight(QFont.Normal)          # (the whole name, rather than a bold one with its end cut off)
             p.setFont(f)
             p.setPen(QColor(theme.C["text"]))
-            r = self.rect().adjusted(29, 0, -14 if self.running else -4, 0)
-            p.drawText(r, Qt.AlignLeft | Qt.AlignVCenter, p.fontMetrics().elidedText(self.mode.get("short") or self.mode["title"], Qt.ElideRight, r.width()))
+            p.drawText(r, Qt.AlignLeft | Qt.AlignVCenter, p.fontMetrics().elidedText(words, Qt.ElideRight, r.width()))
         else:
             if on:                                 # on the gradient: the tile is a light pane
                 p.setPen(Qt.NoPen)
@@ -74,7 +82,7 @@ class ModeButton(QPushButton):
         if self.running:                       # a green dot: this tool is running
             p.setPen(Qt.NoPen)
             p.setBrush(QColor("#22c55e"))
-            p.drawEllipse(QRectF(self.width() - 13, h / 2 - 3.5, 7, 7) if self.compact else QRectF(self.width() - 20, 12, 8, 8))
+            p.drawEllipse(QRectF(self.width() - 10, h / 2 - 3.5, 7, 7) if self.compact else QRectF(self.width() - 20, 12, 8, 8))
 
 
 class Switch(QAbstractButton):

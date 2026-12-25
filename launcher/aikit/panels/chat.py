@@ -1270,7 +1270,7 @@ class ChatPanel(Panel):
         self.update_memory_button()
 
     def fit_row(self) -> None:
-        """The buttons under the typing box, as wide as there is room for: with words, with fewer, or only their icons."""
+        """The buttons under the typing box, as wide as there is room for: with words, with fewer, or only their icons, close together at last."""
         row = getattr(self, "note_row", None)
         if row is None or not hasattr(self, "_left"):
             return
@@ -1281,15 +1281,22 @@ class ChatPanel(Panel):
         self.chromeb.refresh()
         words = [(self.attachb, "Attach"), (self.windowb, self.windowb.text()), (self.chromeb, self.chromeb.text()), (self.files_b, "Results"),
                  (self.memb, self.memb.property("words") or "Memory")]
-        for level in range(4):                    # 0 all words, 1 the mode, the memory ring and Pause shorter, 2 icons for the others, 3 Pause and Send too
+        buttons = (self.modeb, self.attachb, self.windowb, self.chromeb, self.files_b, self.memb, self.schedb, self.stopb, self.send)
+        # 0 all words, 1 the mode, the memory ring and Pause shorter, 2 icons for the others, 3 Pause and Send too, 4 less room around the icons, 5 the ring alone
+        for level in range(6):
+            for b in buttons:
+                if bool(b.property("tight")) != (level > 3):
+                    b.setProperty("tight", level > 3)
+                    b.style().unpolish(b)
+                    b.style().polish(b)
             if self.modeb.short != (level > 0):
                 self.modeb.short = level > 0
                 self.modeb.refresh()
             self.modeb.setMinimumWidth(self.modeb.sizeHint().width())
-            self.meter.short = level > 0
+            self.meter.short, self.meter.bare = level > 0, level > 4
             self.meter.setFixedSize(self.meter.sizeHint())
             if self.stopb.property("task"):
-                self.stopb.setText(("Pause task", "Pause", "Pause", "")[level])
+                self.stopb.setText(("Pause task", "Pause", "Pause", "")[min(level, 3)])
                 icons.put(self.stopb, "square", "danger", 14)
             if level > 2 or not self.send.text():
                 self.send.setText("" if level > 2 else self.send.accessibleName() or "Send")
@@ -1299,7 +1306,7 @@ class ChatPanel(Panel):
                 if b.text() != ("" if level > 1 else w):
                     b.setText("" if level > 1 else w)
                     icons.put(b, b.property("icon_name"), b.property("icon_role"))
-            shown = [b for b in (self.modeb, self.attachb, self.windowb, self.chromeb, self.files_b, self.memb, self.schedb, self.meter, self.stopb, self.send) if not b.isHidden()]
+            shown = [b for b in (*buttons, self.meter) if not b.isHidden()]
             if sum(b.sizeHint().width() for b in shown) + (len(shown) + 1) * max(row.spacing(), 6) <= self._left.width():
                 break
 
@@ -2424,11 +2431,13 @@ class ChatPanel(Panel):
     def show_meter(self) -> None:
         if not self.visible_now():
             return
-        ctx = self.context()
-        if not self.used_tokens or not ctx:
+        ctx, before = self.context(), self.meter.room()
+        if self.used_tokens and ctx:
+            self.meter.set(self.used_tokens, ctx, self.usage_parts or None)
+        else:
             self.meter.clear()
-            return
-        self.meter.set(self.used_tokens, ctx, self.usage_parts or None)
+        if self.meter.room() != before:            # it came, went or got longer: the buttons beside it may need fewer words
+            self.fit_row()
 
     def unqueue(self) -> None:
         """Take back a message that has not gone out yet: its words and files go back in the box."""

@@ -1,5 +1,10 @@
 # What's new
 
+## 1.3.1 (25 Dec 2026)
+### Fixed
+- The buttons under the typing box no longer cut each other off or overlap in a smaller window or during a job.
+- "Read & hear" in the side bar shows its whole name when it is selected.
+
 ## 1.3 (24 Dec 2026)
 ### New
 - **Memory up to 1M tokens**: 256K, 512K and 1M, as far as the model was made for and your PC has room. The list says what is too big.

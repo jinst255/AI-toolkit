@@ -286,6 +286,35 @@ c.fit_row()
 pump(0.3)
 right = lambda b: b.mapTo(w, b.rect().topRight()).x()  # noqa: E731
 ok("nothing runs off the right edge", right(c.pane) <= w.width() and right(c.send) < c.pane.mapTo(w, c.pane.rect().topLeft()).x())
+
+
+def squeezed() -> list:
+    """Buttons under the typing box that are cut short, or lie over the next one."""
+    row = sorted((b for b in (c.modeb, c.attachb, c.windowb, c.chromeb, c.files_b, c.memb, c.schedb, c.meter, c.stopb, c.send) if not b.isHidden()), key=lambda b: b.x())
+    return [(b.accessibleName(), b.width(), b.sizeHint().width()) for b in row if b.width() < b.sizeHint().width()] + \
+        [(x.accessibleName(), "over", y.accessibleName()) for x, y in zip(row, row[1:]) if x.x() + x.width() > y.x()]
+
+
+keep, c.context, c.visible_now = (c.context, c.visible_now), lambda: 32768, lambda: True
+c.pane.hide()
+c.set_usage(0)
+pump(0.2)
+c.set_usage(20500)                                  # in the middle of a job: only the counter changes
+pump(0.2)
+ok("the memory counter appears: the buttons make room", not c.meter.isHidden() and not squeezed()) or print(squeezed())
+c.pane.show()
+for size in (1000, 1100, 1240, 1280):
+    w.resize(size, 800)
+    pump(0.2)
+    ok(f"results open, {size} wide: nothing cut or on top of each other", not squeezed()) or print(squeezed())
+c.context, c.visible_now = keep
+from PySide6.QtGui import QFont, QFontMetrics  # noqa: E402
+for b in w.mode_buttons.values():
+    b.running = True
+f = QFont(w.mode_buttons["read"].font())
+ok("every tool's name fits on its button, also with the green dot", all(QFontMetrics(f).horizontalAdvance(b.words()) <= b.words_rect().width() for b in w.mode_buttons.values() if b.compact))
+for b in w.mode_buttons.values():
+    b.running = False
 c.pane.hide()
 w.resize(1500, 800)
 pump(0.3)

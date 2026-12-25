@@ -127,6 +127,9 @@ def stylesheet(c: dict) -> str:
     QToolButton:checked {{ background: {c['accent_soft']}; color: {c['accent']}; border: 1px solid {c['accent']}; }}
     QToolButton::menu-indicator {{ image: url({down}); subcontrol-position: right center; right: 2px; }}
     QToolButton[popupMode="2"] {{ padding-right: 18px; }}
+    QPushButton[tight="true"], QPushButton[primary="true"][tight="true"] {{ padding: 6px 7px; }}
+    QToolButton[tight="true"] {{ padding: 5px 5px; }}
+    QToolButton[popupMode="2"][tight="true"] {{ padding: 5px 15px 5px 5px; }}
     QMenu {{ background: {c['surface']}; border: 1px solid {c['border']}; padding: 5px; border-radius: 10px; }}
     QMenu::item {{ padding: 6px 18px; border-radius: 7px; }}
     QMenu::item:selected {{ background: {c['accent_soft']}; color: {c['text']}; }}
