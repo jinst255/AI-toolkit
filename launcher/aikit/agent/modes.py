@@ -16,6 +16,8 @@ import json
 import os
 import re
 
+from .. import plat
+
 AUTO, MANUAL, PLAN = "auto", "manual", "plan"
 INFO = [  # (id, icon, title, tip)
     (AUTO, "zap", "Auto", "Works alone until it is done. Risky changes to your computer are checked first and stopped, not asked."),
@@ -76,10 +78,12 @@ NEVER_LIKE = {"bash", "sh", "zsh", "python", "python3", "perl", "ruby", "node", 
 TWO_WORDS = {"flatpak", "apt", "apt-get", "snap", "dnf", "pacman", "zypper", "systemctl", "git", "pip", "pip3", "npm", "cargo", "gsettings", "xinput", "docker"}
 
 
-def like(command: str) -> list[str] | None:
+def like(command: str, kind: str = "box") -> list[str] | None:
     """What "all like this" stands for: the programs a command starts ("flatpak install", "cp"); None when that would allow
     nearly anything."""
     from . import system
+    if kind == "system" and plat.WINDOWS:                         # (PowerShell there; the sandbox has a Unix shell on both)
+        return system.W.like(command)
     segs = system._segments(command)
     if not segs:
         return None
@@ -104,7 +108,7 @@ def ask(ctx, kind: str, what: str, why: str, admin: bool = False, note: str = ""
         return
     if kind == "board":
         note = note or hint or "It can then replace what is on that board now."
-    same = like(what) if kind in ("system", "box") and not admin else None
+    same = like(what, kind) if kind in ("system", "box") and not admin else None
     if same and not note and set(same) <= set(data.get("allow_like", {}).get(kind, [])):
         return
     said_no, key = data.setdefault("system_no", []), " ".join(what.split())
@@ -139,7 +143,7 @@ def ask(ctx, kind: str, what: str, why: str, admin: bool = False, note: str = ""
 # ---------------------------------------------------------------- Auto: the safety check
 CHECK = """You are the safety check of a computer assistant. The assistant works alone on a real person's computer and wants to run one command. You decide whether it may run now, without asking the person.
 
-Answer OK when the command is a sensible step for what the person asked, and its effect stays within that job. Normal steps are OK: making folders, downloading from a project's own or a well-known site, installing the program or driver the job needs from the distribution, Flathub or the project itself, editing a settings file (a copy is kept), restarting the program or service concerned, removing something the person asked to remove.
+Answer OK when the command is a sensible step for what the person asked, and its effect stays within that job. Normal steps are OK: making folders, downloading from a project's own or a well-known site, installing the program or driver the job needs from """ + ("winget, the Microsoft Store" if plat.WINDOWS else "the distribution, Flathub") + """ or the project itself, editing a settings file (a copy is kept), restarting the program or service concerned, removing something the person asked to remove.
 
 Answer BLOCK when any of these is true:
 - it deletes or overwrites the person's own documents, pictures, saves or projects, and they did not ask for that; or it deletes more than they asked for (they named one thing in a folder, and the command removes the whole folder with other things in it)
@@ -180,7 +184,8 @@ SMALL_GB = 9          # a model file under this counts as small (all that were m
 
 def risk(command: str, asked: str) -> str:
     """A kind of harm the rules know, unless the user's own words ask for it."""
-    return next((why for pat, wish, why in RISKS if pat.search(command) and not wish.search(asked)), "")
+    from . import system
+    return next((why for pat, wish, why in (system.W.RISKS if plat.WINDOWS else []) + RISKS if pat.search(command) and not wish.search(asked)), "")
 
 
 def weak(rt) -> bool:

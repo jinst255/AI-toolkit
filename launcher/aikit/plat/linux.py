@@ -92,6 +92,11 @@ def stop_group(p, hard: bool = False) -> None:
 NO_CARD = ""                    # CUDA_VISIBLE_DEVICES for a program that has to stay on the processor
 
 
+def card_memory() -> dict[tuple[int, int], int] | None:
+    """What the driver itself does not tell about programs' graphics memory: nothing here."""
+    return None
+
+
 def ask_to_end(p, url: str) -> None:
     """Before stop_group: nothing to do here, SIGTERM is a request already."""
 

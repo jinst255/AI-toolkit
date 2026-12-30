@@ -337,6 +337,14 @@ def only_for(box: str) -> SecurityAttributes:
     return SecurityAttributes(ctypes.sizeof(SecurityAttributes), sd, False)
 
 
+def only_for_me() -> SecurityAttributes:
+    """For a named pipe: this user's programs and administrators (no box, no other user, no network)."""
+    sd = P()
+    if not adv.ConvertStringSecurityDescriptorToSecurityDescriptorW(f"D:P(D;;GA;;;NU)(A;;GA;;;{_my_sid()})(A;;GA;;;BA)", 1, ctypes.byref(sd), None):
+        raise ctypes.WinError(ctypes.get_last_error())
+    return SecurityAttributes(ctypes.sizeof(SecurityAttributes), sd, False)
+
+
 def _my_sid() -> str:
     adv.OpenProcessToken.argtypes = [w.HANDLE, w.DWORD, P]
     adv.GetTokenInformation.argtypes = [w.HANDLE, ctypes.c_int, P, w.DWORD, P]

@@ -46,9 +46,9 @@ used -= {"here", "WINDOWS", "py", "appcontainer", "winjob", "winpipe"}
 ok("everything the kit asks for is on both systems", used <= lin.keys() & win.keys(), used - (lin.keys() & win.keys()))
 diff = [n for n in used if lin.get(n) != win.get(n)]
 ok("with the same parameters", not diff, diff)
-# system calls that only one of them has belong in plat/ (agent/system.py and admin.py are still Linux only, sandbox.py builds bubblewrap's line)
+# system calls that only one of them has belong in plat/ (agent/system.py and admin.py are Linux's, each with a file for Windows beside it; sandbox.py builds bubblewrap's line)
 ONLY = re.compile(r"\bfcntl\b|os\.killpg|os\.setsid|\bwinreg\b|\bmsvcrt\b|/sys/class/drm|xdg-open|notify-send|posix_fadvise|systemd-inhibit")
-loose = sorted({f.name for f, t in code.items() if ONLY.search(t)} - {"system.py", "admin.py", "sandbox.py"})
+loose = sorted({f.name for f, t in code.items() if ONLY.search(t)} - {"system.py", "admin.py", "sandbox.py", "system_windows.py", "admin_windows.py"})
 ok("no system calls outside of plat/", not loose, loose)
 
 # ---- this system

@@ -19,7 +19,7 @@ TERMINAL_HINT = "No console window could be opened."
 FFMPEG_HINT = "Quick edits need ffmpeg: get the part “Sound and video files” (Downloads → Program parts)."
 FULL_SANDBOX = "AppContainer"
 WEB_AGENT = "Windows NT 10.0; Win64; x64"
-CAN_WORK_ON_COMPUTER = False                    # not yet: its safety check knows Linux commands only (docs/WINDOWS.md)
+CAN_WORK_ON_COMPUTER = False                    # until tests/auto/test_system_windows.py has passed on a real PC (docs/WINDOWS-STATUS.md)
 ONLY_IN_SANDBOX = ("files", "commands")        # tool groups that stay off when there is no full sandbox
 NEW_CONSOLE = {"creationflags": subprocess.CREATE_NEW_CONSOLE}
 
@@ -400,6 +400,59 @@ def amd_cards(vulkan) -> list[dict]:
     seen = " ".join(d[1].lower() for d in vulkan())
     return [{"name": c["name"] if c["name"].startswith("AMD") else "AMD " + c["name"], "total": c["total"], "used": 1 << 29, "util": 0, "temp": 0}
             for c in cards if c["name"].lower().replace("(tm)", "").split("amd ")[-1].strip() in seen.replace("(tm)", "") or len(cards) == 1 and "amd" in seen]
+
+
+class _PdhItem(ctypes.Structure):
+    _fields_ = [("name", w.LPWSTR), ("status", w.DWORD), ("value", ctypes.c_int64)]
+
+
+class _Luid(ctypes.Structure):
+    _fields_ = [("low", w.DWORD), ("high", w.LONG)]
+
+
+_buses: dict[tuple[int, int], int | None] = {}
+
+
+def _bus_of(high: int, low: int) -> int | None:
+    """The PCI bus of a graphics card that Windows names by a number of its own."""
+    if (high, low) not in _buses:
+        gdi, bus = ctypes.WinDLL("gdi32"), None
+
+        class Open(ctypes.Structure):
+            _fields_ = [("luid", _Luid), ("handle", w.UINT)]
+
+        class Ask(ctypes.Structure):
+            _fields_ = [("handle", w.UINT), ("kind", ctypes.c_int), ("data", ctypes.c_void_p), ("size", w.UINT)]
+        o = Open(_Luid(low, high))
+        if gdi.D3DKMTOpenAdapterFromLuid(ctypes.byref(o)) == 0:
+            where = (w.UINT * 3)()
+            if gdi.D3DKMTQueryAdapterInfo(ctypes.byref(Ask(o.handle, 6, ctypes.addressof(where), 12))) == 0:
+                bus = where[0]
+            gdi.D3DKMTCloseAdapter(ctypes.byref(w.UINT(o.handle)))
+        _buses[(high, low)] = bus
+    return _buses[(high, low)]
+
+
+def card_memory() -> dict[tuple[int, int], int] | None:
+    """{(process, PCI bus of the card): bytes of its own memory}, from the counters Task Manager shows. (NVIDIA's driver does not tell it on Windows.)"""
+    pdh, q, c, out = ctypes.WinDLL("pdh"), ctypes.c_void_p(), ctypes.c_void_p(), {}
+    if pdh.PdhOpenQueryW(None, None, ctypes.byref(q)):
+        return None
+    try:
+        size, n = w.DWORD(0), w.DWORD(0)
+        if pdh.PdhAddEnglishCounterW(q, "\\GPU Process Memory(*)\\Dedicated Usage", None, ctypes.byref(c)) or pdh.PdhCollectQueryData(q):
+            return None
+        pdh.PdhGetFormattedCounterArrayW(c, 0x400, ctypes.byref(size), ctypes.byref(n), None)
+        buf = ctypes.create_string_buffer(size.value or 1)
+        if pdh.PdhGetFormattedCounterArrayW(c, 0x400, ctypes.byref(size), ctypes.byref(n), buf):
+            return None
+        for x in ctypes.cast(buf, ctypes.POINTER(_PdhItem))[:n.value]:
+            m = re.match(r"pid_(\d+)_luid_0x([0-9A-F]+)_0x([0-9A-F]+)", x.name or "", re.I)
+            if m and x.status in (0, 1) and x.value > 0 and (bus := _bus_of(int(m[2], 16), int(m[3], 16))) is not None:
+                out[(int(m[1]), bus)] = out.get((int(m[1]), bus), 0) + x.value
+        return out
+    finally:
+        pdh.PdhCloseQuery(q)
 
 
 def ran_out_of_ram(minutes: int = 3) -> bool:

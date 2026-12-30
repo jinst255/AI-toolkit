@@ -250,8 +250,14 @@ def gpu_used_by_pids(pids: set[int]) -> dict[int, float]:
     res: dict[int, float] = {}
     if not _NVML:
         return res
+    windows = plat.card_memory()                  # (only Windows itself knows it there)
     for g in range(pynvml.nvmlDeviceGetCount()):
         h = pynvml.nvmlDeviceGetHandleByIndex(g)
+        if windows is not None:
+            bus = pynvml.nvmlDeviceGetPciInfo(h).bus
+            if used := sum(n for (pid, b), n in windows.items() if pid in pids and b == bus):
+                res[g] = used / GB
+            continue
         try:
             for pr in pynvml.nvmlDeviceGetComputeRunningProcesses(h):
                 if pr.pid in pids and pr.usedGpuMemory:

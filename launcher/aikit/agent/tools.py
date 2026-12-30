@@ -398,17 +398,17 @@ def _specs() -> list[dict]:
             {"about": _s("the area", ["overview", "crashes", "graphics", "input", "sound", "network", "storage", "apps"])},
             ["about"]),
         _fn("computer_command", "Run a command on the user's real computer (not the sandbox), in their home folder. "
-            "Commands that only look (logs, lists, cat, grep, a plain curl of a web page) run at once; anything that changes "
-            "something is checked or shown to the user first. No sudo: set as_admin. Not interactive: pass -y where a program asks. "
+            "Commands that only look (" + ("logs, lists, Get-*, a plain Invoke-RestMethod of a web page" if plat.WINDOWS else "logs, lists, cat, grep, a plain curl of a web page") + ") run at once; anything that changes "
+            "something is checked or shown to the user first. No sudo: set as_admin. Not interactive: pass " + ("-Confirm:$false, --silent or the like" if plat.WINDOWS else "-y") + " where a program asks. "
             "One change per call.",
-            {"command": _s("the bash command"),
+            {"command": _s("the Windows PowerShell 5.1 command (no && or ||)" if plat.WINDOWS else "the bash command"),
              "why": _s("for the user, in plain words: what this does and why, e.g. 'Install the Iris mod, which shaders need'"),
-             "as_admin": {"type": "boolean", "description": "needs administrator rights (the system asks for the password)"},
+             "as_admin": {"type": "boolean", "description": "needs administrator rights (the system asks for the " + ("user's yes)" if plat.WINDOWS else "password)")},
              "undo": _s("the command that reverses it, if there is one"),
              "timeout": _n("seconds before it is stopped (default 300)")}, ["command", "why"]),
         _fn("computer_file", "Change or create a settings file anywhere on the user's computer. A copy of the old file is "
             "kept. To change a part, give old_text (copied exactly) and new_text; for a whole new file only new_text.",
-            {"path": _s("full path, e.g. ~/.config/app/settings.ini"), "new_text": _s("the new text"),
+            {"path": _s("full path, e.g. ~/" + ("AppData/Roaming" if plat.WINDOWS else ".config") + "/app/settings.ini"), "new_text": _s("the new text"),
              "old_text": _s("the exact text it replaces (leave out for a whole file)"),
              "why": _s("for the user, in plain words")}, ["path", "new_text", "why"]),
         _fn("undo_computer_change", "Undo a change made with computer_command or computer_file (files are put back from "
@@ -1704,7 +1704,8 @@ def toolchains() -> tuple[Path, dict[str, str]]:
                "ARDUINO_DIRECTORIES_DOWNLOADS": f"{d}/arduino/staging", "IDF_TOOLS_PATH": f"{d}/espressif", "CARGO_HOME": f"{d}/cargo",
                "RUSTUP_HOME": f"{d}/rustup", "GOPATH": f"{d}/go", "CCACHE_DIR": f"{d}/ccache", "TOOLCHAINS": str(d),
                # what get-tools installed (tools/hardware): libraries with their headers
-               "PKG_CONFIG_PATH": f"{d}/packages/lib/pkgconfig:{d}/packages/share/pkgconfig", "CMAKE_PREFIX_PATH": f"{d}/packages"}
+               "PKG_CONFIG_PATH": os.pathsep.join(f"{d}/packages/{x}/pkgconfig" for x in (("Library/lib", "Library/share") if plat.WINDOWS else ("lib", "share"))),
+               "CMAKE_PREFIX_PATH": f"{d}/packages" + ("/Library" if plat.WINDOWS else "")}
 
 
 ORIGINALS = ".original"
@@ -1773,7 +1774,15 @@ def run_command(ctx: Ctx, command: str, timeout: int = 600, about: str = "", por
         who |= {"ORIGINALS": str(ctx.ws / ORIGINALS), "TASK_FOLDER": str(ctx.ws)}           # (tools/hardware/make-patch)
     env = {**who, "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "init.defaultBranch", "GIT_CONFIG_VALUE_0": "main", "PYTHONUSERBASE": str(pylib), "PIP_USER": "1", "PIP_BREAK_SYSTEM_PACKAGES": "1",
            "PATH": plat.command_path(KIT, pylib, chain), **chain_env}
-    if devices and port:
+    board = None
+    if devices and port and plat.WINDOWS:          # (a sandbox there has no devices: the port comes to it over the network protocol for serial ports)
+        from ..plat import winserial
+        try:
+            board = winserial.Bridge(devices[0])
+        except OSError as e:
+            raise ToolError(f"{devices[0]} could not be opened ({e}). Another program may be using it: a serial monitor, the Arduino program…") from None
+        env["BOARD_PORT"] = board.address
+    elif devices and port:
         env["BOARD_PORT"] = devices[0]
     # a home folder it can write to, kept between this task's commands: programs that find none stop (Jupyter), or print a
     # warning that ends up in the user's notebook (matplotlib)
@@ -1784,7 +1793,7 @@ def run_command(ctx: Ctx, command: str, timeout: int = 600, about: str = "", por
     if plat.WINDOWS:
         env["USERPROFILE"] = h
     env.update(XDG_CONFIG_HOME=h + "/.config", XDG_CACHE_HOME=h + "/.cache", XDG_DATA_HOME=h + "/.local/share", XDG_STATE_HOME=h + "/.local/state")
-    spec = Spec("task-command", plat.shell((READ_ON if BUILDS.search(command) else "") + command), out_ports=[PORTS["proxy"]],
+    spec = Spec("task-command", plat.shell((READ_ON if BUILDS.search(command) else "") + command), out_ports=[PORTS["proxy"]] + ([board.port] if board else []),
                 rw=[str(ctx.ws), str(chain)] + [str(f) for f in ctx.folders if f.is_dir()], cwd=str(ctx.ws), gate_shells=True,
                 devices=devices,
                 env=env, tmp=str(task_tmp(ctx.task)))     # /tmp is kept between this task's commands (a venv there)
@@ -1818,6 +1827,8 @@ def run_command(ctx: Ctx, command: str, timeout: int = 600, about: str = "", por
                 break
             time.sleep(0.3)
     ctx.rt.sandboxes.stop("task-command")
+    if board:
+        board.close()
     ctx.check()
     out = log.read_text(errors="replace")
     log.unlink(missing_ok=True)

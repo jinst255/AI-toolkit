@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import window as V
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QPushButton
-from env import KIT, SCRATCH, chromium, done
+from env import SCRATCH, chromium, done
 from env import ok as check
 from aikit import PORTS, own_chrome, runtime
 

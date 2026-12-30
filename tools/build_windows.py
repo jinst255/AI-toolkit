@@ -273,8 +273,16 @@ class Build:
         env = {**os.environ, "UV_CACHE_DIR": str(self.data / "home" / ".cache" / "uv"), "UV_PYTHON_INSTALL_DIR": str(self.data / "home" / "dl" / "none"),
                "UV_PYTHON_DOWNLOADS": "never", "UV_NO_PROGRESS": "1", "UV_HTTP_TIMEOUT": "120", "NO_COLOR": "1"}
         self._run(cmd, env)
+        self.compiled(new / "python.exe", new / "Lib")
         remove(to)
         os.replace(new, to)
+
+    def compiled(self, python: Path, *folders: Path) -> None:
+        """Python keeps what it compiled beside each file. In the sandbox it may not, and would compile everything again at every start (a minute
+        and a half for ComfyUI): so it is done here, once. (Marked by content, not by date, so that a copied folder keeps it.)"""
+        say("  compiling")
+        subprocess.run([str(python), "-m", "compileall", "-q", "-j", "0", "--invalidation-mode", "unchecked-hash", *map(str, folders)],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=NO_WINDOW)        # (some packages carry files for other Pythons: those fail)
 
     def _run(self, cmd: list[str], env: dict | None = None, cwd: Path | None = None) -> None:
         p = subprocess.Popen(cmd, env=env, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True,
@@ -372,6 +380,11 @@ class Build:
     def do_research(self) -> None:
         self._put("searxng", self.data / "apps" / "searxng", strip=1)
         self.env("searxng")
+        site = self.data / "envs" / "searxng" / "Lib" / "site-packages"
+        (site / "searxng.pth").write_text("../../../../apps/searxng\n")            # (relative: the data folder can be moved)
+        self.compiled(site.parents[1] / "python.exe", self.data / "apps" / "searxng" / "searx")
+        # it asks who the user is only to connect to a database that the kit does not use; Windows' Python does not have this module
+        (site / "pwd.py").write_text("def getpwuid(uid):\n    raise KeyError(uid)\n")
 
     def do_voice(self) -> None:
         self.env("voice")
@@ -380,6 +393,7 @@ class Build:
         self._put("comfyui", self.data / "apps" / "ComfyUI", strip=1)
         for e in self._comfy_envs():
             self.env(e)
+        self.compiled(self.data / "envs" / "comfy" / "python.exe", self.data / "apps" / "ComfyUI")
 
     def do_code(self) -> None:
         self._put("opencode", self.data / "apps" / "opencode")

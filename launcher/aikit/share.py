@@ -28,7 +28,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import DATA, PORTS
+from . import DATA, PORTS, plat
 
 CERT_DIR = DATA / "home" / "share"
 FIRST_PORT = PORTS["llm"] + 230         # 47310 and up (fixed and unusual, like the kit's other ports)
@@ -84,14 +84,23 @@ def ca_files() -> tuple[Path, Path]:
     CERT_DIR.mkdir(parents=True, exist_ok=True)
     crt, key, der = CERT_DIR / "ca.crt", CERT_DIR / "ca.key", CERT_DIR / "ca.der"
     if not (crt.exists() and key.exists()):
+        name = f"AI Kit on this computer ({secrets.token_hex(3)}), home network only"
+        if plat.WINDOWS:
+            from .plat import wincert
+            wincert.authority(crt, key, name)
+            wincert.der(crt, der)
+            return crt, der
         _ssl("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "3650", "-keyout", str(key), "-out", str(crt),
-             "-subj", f"/CN=AI Kit on this computer ({secrets.token_hex(3)}), home network only",
+             "-subj", f"/CN={name}",
              "-addext", "basicConstraints=critical,CA:TRUE,pathlen:0",
              "-addext", "keyUsage=critical,keyCertSign,cRLSign",
              "-addext", f"nameConstraints=critical,{_PRIVATE}")
         key.chmod(0o600)
         der.unlink(missing_ok=True)
-    if not der.exists():
+    if not der.exists() and plat.WINDOWS:
+        from .plat import wincert
+        wincert.der(crt, der)
+    elif not der.exists():
         _ssl("x509", "-in", str(crt), "-outform", "der", "-out", str(der))
     return crt, der
 
@@ -103,7 +112,11 @@ def _cert(ip: str) -> tuple[Path, Path]:
     crt, key, tag = CERT_DIR / "site.crt", CERT_DIR / "site.key", CERT_DIR / "site.ip"
     fresh = crt.exists() and key.exists() and tag.exists() and tag.read_text() == ip and \
         time.time() - crt.stat().st_mtime < 380 * 86400
-    if not fresh:
+    if not fresh and plat.WINDOWS:
+        from .plat import wincert
+        wincert.site(ip, ca, CERT_DIR / "ca.key", crt, key)
+        tag.write_text(ip)
+    elif not fresh:
         csr, ext = CERT_DIR / "site.csr", CERT_DIR / "site.ext"
         ext.write_text(f"subjectAltName=IP:{ip},IP:127.0.0.1\nbasicConstraints=critical,CA:FALSE\n"
                        "keyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\n"

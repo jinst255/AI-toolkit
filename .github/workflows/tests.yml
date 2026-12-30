@@ -1,0 +1,86 @@
+# DRAFT. Checks both systems, and builds the Windows installer. No model is loaded and no graphics card is needed.
+# It never publishes anything: for a tag it only prepares a draft release, which waits for a person's click.
+name: Tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - name: System packages (bubblewrap for the sandbox, and what Qt's offscreen windows need)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq bubblewrap openssh-client libegl1 libgl1 libxkbcommon0 libdbus-1-3 libfontconfig1 libnss3 libpulse0 libasound2t64
+          # (Ubuntu 24.04 lets only programs with an AppArmor rule make a sandbox; setup.sh adds the kit's own on a real computer)
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: The window's own Python, and the browser's
+        run: |
+          source ./env.sh
+          curl -fsSL -o /tmp/uv.tar.gz https://github.com/astral-sh/uv/releases/download/0.12.3/uv-x86_64-unknown-linux-gnu.tar.gz
+          echo "600cf9a742aca00d292673b16b5acffaa7b8c269a364ad0c2e79498dcb1fe101  /tmp/uv.tar.gz" | sha256sum -c
+          mkdir -p bin && tar xzf /tmp/uv.tar.gz -C bin --strip-components=1 uv-x86_64-unknown-linux-gnu/uv
+          bin/uv python install 3.12.13
+          for e in launcher browser; do
+            bin/uv venv -q --python 3.12.13 "envs/$e"
+            bin/uv pip install -q --python "envs/$e/bin/python" -r "docs/env-versions/$e.txt"
+          done
+          envs/browser/bin/python -m playwright install --with-deps chromium
+      - name: Automatic tests
+        run: bash tests/auto/run.sh
+
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    env:
+      AIKIT_DATA: ${{ github.workspace }}\..\kit-data
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: {python-version: "3.12"}
+      - name: The parts the tests use
+        run: |
+          python tools/build_windows.py --keep-downloads --runtime "$env:AIKIT_DATA\envs\launcher"
+          python tools/build_windows.py --keep-downloads --no-models shell sound browser
+      - name: Automatic tests (with the sandbox's break-out tests)
+        run: '& "$env:AIKIT_DATA\envs\launcher\python.exe" -X utf8 tests/auto/run_windows.py'
+      - name: Installer
+        run: '& "$env:AIKIT_DATA\envs\launcher\python.exe" -X utf8 tools/make_windows_installer.py --work "$env:RUNNER_TEMP\work" --out "$env:RUNNER_TEMP\out"'
+      - name: Install that copy, look whether it starts, and take it off again
+        run: |
+          $setup = (Get-ChildItem "$env:RUNNER_TEMP\out\*.exe").FullName
+          Start-Process $setup -Wait -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/CURRENTUSER', "/DATA=$env:RUNNER_TEMP\installed-data"
+          python tools/check_windows_install.py --remove
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-installer
+          path: ${{ runner.temp }}\out\*
+          if-no-files-found: error
+
+  draft-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: {name: windows-installer, path: out}
+      - name: A draft, not published
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "AI Kit ${GITHUB_REF_NAME#v}" --notes "See CHANGES.md. Linux: README.md. Windows 10 and 11: AI-Kit-Setup." out/*
