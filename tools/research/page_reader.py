@@ -163,7 +163,7 @@ def main() -> None:
             self.reply({"error": "unknown"}, 404)
 
     print(f"kit page reader at http://127.0.0.1:{a.port}/", flush=True)
-    ThreadingHTTPServer(("127.0.0.1", a.port), Handler).serve_forever()
+    ThreadingHTTPServer((os.environ.get("AIKIT_BIND", "127.0.0.1"), a.port), Handler).serve_forever()
 
 
 if __name__ == "__main__":

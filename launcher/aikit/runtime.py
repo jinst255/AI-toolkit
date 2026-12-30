@@ -307,7 +307,7 @@ class Runtime:
         for d in (out, user / "input", user / "user", user / "temp", user / "triton"):
             d.mkdir(parents=True, exist_ok=True)
         cmd = [str(plat.env_python(env_dir)), str(DATA / "apps" / "ComfyUI" / "main.py"),
-               "--listen", "127.0.0.1", "--port", str(port), "--disable-auto-launch", "--offline",
+               "--listen", self.sandboxes.address(name), "--port", str(port), "--disable-auto-launch", "--offline",
                "--output-directory", str(out), "--input-directory", str(user / "input"),
                "--user-directory", str(user / "user"), "--temp-directory", str(user / "temp"),
                "--models-directory", str(DATA / "models" / "comfy"),
@@ -370,7 +370,7 @@ class Runtime:
         secret = (sx / "secret").read_text() if (sx / "secret").exists() else os.urandom(24).hex()
         (sx / "secret").write_text(secret)
         settings.write_text(tpl.replace("@SECRET@", secret).replace("@PORT@", str(PORTS["searxng"]))
-                            .replace("@PROXY@", f"http://127.0.0.1:{PORTS['proxy']}"))
+                            .replace("@PROXY@", f"http://{self.sandboxes.address('searxng')}:{PORTS['proxy']}").replace("@AT@", self.sandboxes.address("searxng")))
         cmd = [str(env_python("searxng")), "-m", "searx.webapp"]
         spec = Spec("searxng", cmd, out_ports=[PORTS["proxy"]], in_ports=[PORTS["searxng"]], rw=[str(sx)],
                     gate_shells=False, env={"SEARXNG_SETTINGS_PATH": str(settings)}, cwd=str(sx))
@@ -515,6 +515,7 @@ class Runtime:
         self.admin.stop()
         self.own.gate.close()                  # first of all: the user's own Chrome is let go
         self.stop_tool()
+        self.sandboxes.close()
         self.proxy.close()
 
     def pids(self) -> set[int]:

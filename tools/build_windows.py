@@ -40,6 +40,7 @@ INDEX = {"comfy": "https://download.pytorch.org/whl/cu130", "comfy-gtx": "https:
 # part: (what it is for, about how big it is on the disk in GB, small models that belong to it)
 PARTS = {
     "chat": ("Chat and the Agent (llama.cpp)", 1.4, []),
+    "strata": ("The fast chat engine for RTX cards (Strata)", 1.6, []),
     "sound": ("Sound and video files (ffmpeg)", 0.3, []),
     "shell": ("The Agent's commands (busybox)", 0.01, []),
     "read": ("Read scans and pictures of text", 0.6, ["birefnet-lite"]),
@@ -83,7 +84,7 @@ def fetch(name: str, dl: Path) -> Path:
     """The pinned file, checked. It goes on where it stopped when the connection breaks."""
     f = FILES[name]
     end = f["url"].rpartition("/")[2]
-    dest = dl / (name + (".tar.gz" if end.endswith(".tar.gz") else ".exe" if end.endswith(".exe") else ".zip"))
+    dest = dl / (name + next((x for x in (".tar.gz", ".exe", ".ps1") if end.endswith(x)), ".zip"))
     if dest.exists() and sha256(dest) == f["sha256"]:
         return dest
     dl.mkdir(parents=True, exist_ok=True)
@@ -190,7 +191,7 @@ class Build:
         """What this part consists of now: another text means it has to be renewed."""
         env = {"read": ["ocr"], "listen": ["listen"], "browser": ["browser"], "research": ["searxng"], "voice": ["voice"],
                "pictures": self._comfy_envs()}.get(part, [])
-        files = {"chat": ["llama-cpu", "llama-vulkan"] + self._cuda(), "sound": ["ffmpeg"], "shell": ["busybox"], "code": ["opencode"],
+        files = {"strata": ["strata-installer"], "chat": ["llama-cpu", "llama-vulkan"] + self._cuda(), "sound": ["ffmpeg"], "shell": ["busybox"], "code": ["opencode"],
                  "research": ["searxng"], "pictures": ["comfyui"], "vulkan-media": ["sd-vulkan"]}.get(part, [])
         h = hashlib.sha256()
         for e in env:
@@ -217,7 +218,7 @@ class Build:
 
     def useful(self) -> list[str]:
         """The parts this PC can use."""
-        out = [p for p in PARTS if p != "vulkan-media"]
+        out = [p for p in PARTS if p != "vulkan-media" and (p != "strata" or self.rtx)]
         return out if self.caps else [p for p in out if p != "pictures"] + ["vulkan-media"]
 
     # ------------------------------------------------------------ Python environments
@@ -284,6 +285,23 @@ class Build:
         if cuda := self._cuda():
             self._put(cuda[0], root / "cuda", more=(cuda[1],))
         (root / "VERSION").write_text(FILES["llama-cpu"]["version"] + "\n")
+
+    def do_strata(self) -> None:
+        """Its official installer from one fixed release, as tools/build.sh does: it checks its own downloads and the release's
+        signature. Then the newest engine for this card, so that the first start needs no Internet switch."""
+        src = self.dl / "strata"
+        src.mkdir(parents=True, exist_ok=True)
+        script = shutil.copy2(fetch("strata-installer", self.dl), src / "install.ps1")
+        feed = FILES["strata-installer"]["url"].rpartition("/")[0]
+        root = self.data / "engines" / "strata"
+        env = {**os.environ, "STRATA_FEED": feed, "STRATA_DATA_DIR": str(root), "STRATA_NO_PATH": "1"}
+        shell = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+        self._run([str(shell), "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", str(script)], env)
+        try:
+            self._run([str(root / "terminal/current/bin/strata.cmd"), "update", "--yes", "--want-engine", "--feed",
+                       "https://github.com/Niko1221/Strata/releases/latest/download"], {**env, "STRATA_DATA_DIR": str(self.data / "models" / "strata")})
+        except BuildError as e:
+            say(f"The engine did not come along: switch Internet on in AI Kit the first time you load a Qwen4 model. ({str(e)[-300:]})")
 
     def do_sound(self) -> None:
         self._put("ffmpeg", self.data / "apps" / "ffmpeg", strip=1)

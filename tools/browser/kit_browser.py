@@ -2537,7 +2537,7 @@ def main() -> None:
     if ARGS.chrome:
         window_settings({"chrome": json.loads(ARGS.rules)})
     threading.Thread(target=worker, daemon=True).start()
-    srv = ThreadingHTTPServer(("127.0.0.1", ARGS.port), Handler)
+    srv = ThreadingHTTPServer((os.environ.get("AIKIT_BIND", "127.0.0.1"), ARGS.port), Handler)
     print(f"kit browser at http://127.0.0.1:{ARGS.port}/", flush=True)
     srv.serve_forever()
 

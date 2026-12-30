@@ -179,4 +179,4 @@ if __name__ == "__main__":
     ARGS = ap.parse_args()
     ARGS.out.mkdir(parents=True, exist_ok=True)
     os.environ.setdefault("HF_HUB_OFFLINE", "1")
-    ThreadingHTTPServer(("127.0.0.1", ARGS.port), Handler).serve_forever()
+    ThreadingHTTPServer((os.environ.get("AIKIT_BIND", "127.0.0.1"), ARGS.port), Handler).serve_forever()

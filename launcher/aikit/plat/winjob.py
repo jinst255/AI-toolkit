@@ -5,6 +5,7 @@ starts is in it too. The job ends with the launcher, also when the launcher cras
 from __future__ import annotations
 
 import ctypes
+import threading
 from ctypes import wintypes as w
 
 k32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -42,6 +43,14 @@ k32.SetInformationJobObject.argtypes = [w.HANDLE, ctypes.c_int, ctypes.c_void_p,
 k32.QueryInformationJobObject.argtypes = [w.HANDLE, ctypes.c_int, ctypes.c_void_p, w.DWORD, ctypes.c_void_p]
 k32.TerminateJobObject.argtypes = [w.HANDLE, w.UINT]
 k32.CloseHandle.argtypes = [w.HANDLE]
+k32.OpenProcess.restype = w.HANDLE
+k32.OpenProcess.argtypes = [w.DWORD, w.BOOL, w.DWORD]
+k32.TerminateProcess.argtypes = [w.HANDLE, w.UINT]
+k32.IsProcessInJob.argtypes = [w.HANDLE, w.HANDLE, ctypes.c_void_p]
+k32.QueryFullProcessImageNameW.argtypes = [w.HANDLE, w.DWORD, w.LPWSTR, ctypes.c_void_p]
+k32.CreateIoCompletionPort.restype = w.HANDLE
+k32.CreateIoCompletionPort.argtypes = [w.HANDLE, w.HANDLE, ctypes.c_void_p, w.DWORD]
+k32.GetQueuedCompletionStatus.argtypes = [w.HANDLE, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, w.DWORD]
 ntdll.NtResumeProcess.argtypes = [w.HANDLE]
 
 
@@ -92,6 +101,26 @@ class Job:
             return []
         return [int(i) for i in x.Ids[:x.InList]]
 
+    def image(self, pid: int) -> str:
+        """The program file of one of its processes ("" when it has ended)."""
+        h = k32.OpenProcess(0x1000, False, pid)
+        if not h:
+            return ""
+        try:
+            buf, n = ctypes.create_unicode_buffer(1024), w.DWORD(1024)
+            return buf.value if k32.QueryFullProcessImageNameW(h, 0, buf, ctypes.byref(n)) else ""
+        finally:
+            k32.CloseHandle(h)
+
+    def end(self, pid: int) -> None:
+        """Stop one process, if it is (still) in this job."""
+        h = k32.OpenProcess(0x1001, False, pid)
+        if h:
+            inside = w.BOOL()
+            if self.h and k32.IsProcessInJob(h, self.h, ctypes.byref(inside)) and inside.value:
+                k32.TerminateProcess(h, 1)
+            k32.CloseHandle(h)
+
     def kill(self, code: int = 1) -> None:
         if self.h:
             k32.TerminateJobObject(self.h, code)
@@ -101,6 +130,39 @@ class Job:
         h, self.h = self.h, None
         if h:
             k32.CloseHandle(h)
+
+
+class _Port(ctypes.Structure):
+    _fields_ = [("Key", ctypes.c_void_p), ("Port", w.HANDLE)]
+
+
+class Watch(threading.Thread):
+    """Calls seen(pid, program file) for every process that starts in a job, as soon as Windows says so."""
+
+    def __init__(self, job: Job, seen) -> None:
+        super().__init__(daemon=True, name="job watch")
+        self.job, self.seen = job, seen
+        self.port = k32.CreateIoCompletionPort(w.HANDLE(-1), None, None, 1)
+        x = _Port(None, self.port)
+        if not self.port or not k32.SetInformationJobObject(job.h, 7, ctypes.byref(x), ctypes.sizeof(x)):
+            raise error("the job cannot be watched")
+        for pid in job.pids():                   # (those that were quicker)
+            self._tell(pid)
+        self.start()
+
+    def _tell(self, pid: int) -> None:
+        if exe := self.job.image(pid):
+            self.seen(pid, exe)
+
+    def run(self) -> None:
+        what, key, pid = w.DWORD(), ctypes.c_void_p(), ctypes.c_void_p()
+        while self.job.h:
+            if k32.GetQueuedCompletionStatus(self.port, ctypes.byref(what), ctypes.byref(key), ctypes.byref(pid), 5000):
+                if what.value == 6 and pid.value:            # JOB_OBJECT_MSG_NEW_PROCESS
+                    self._tell(pid.value)
+                elif what.value == 4:                        # nothing runs in it any more
+                    break
+        k32.CloseHandle(self.port)
 
 
 def resume(process_handle: int) -> None:

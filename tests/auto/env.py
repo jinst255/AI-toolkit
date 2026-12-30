@@ -1,7 +1,6 @@
 """For every automatic test: other ports, scratch state, no windows, sounds or desktop actions. Import this first.
 The kit's real switches, chats and tasks are never touched, so the tests can run while the AI Kit is open."""
 import atexit
-import fcntl
 import os
 import shutil
 import sys
@@ -11,7 +10,8 @@ from pathlib import Path
 
 KIT = Path(__file__).resolve().parents[2]
 os.environ.update(AIKIT_MUTE="1", AIKIT_BROWSER_HEADLESS="1", QT_QPA_PLATFORM=os.environ.get("AIKIT_TEST_QPA", "offscreen"))
-SCRATCH = Path(tempfile.mkdtemp(prefix="aikit-", dir="/tmp"))        # short: socket paths have a length limit
+WINDOWS = os.name == "nt"
+SCRATCH = Path(tempfile.mkdtemp(prefix="aikit-", dir=None if WINDOWS else "/tmp")).resolve()        # short: socket paths have a length limit
 
 
 @atexit.register
@@ -33,7 +33,7 @@ for _i in range(40):                          # a set of ports of its own, held 
     _slot = (os.getpid() + _i) % 40
     _lock = open(f"{tempfile.gettempdir()}/aikit-test-ports-{_slot}", "w")
     try:
-        fcntl.flock(_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        aikit.plat.lock_file(_lock)
         break
     except OSError:
         _lock.close()
@@ -65,6 +65,8 @@ def _boxed(command: str, admin: bool, net: bool, timeout: int, bwrap: bool) -> l
     change, there is no network, and administrator commands are not run at all."""
     if admin:
         return ["false"]
+    if WINDOWS:                                   # (there is no such sandbox for a whole computer: nothing runs)
+        return ["cmd", "/c", "exit", "1"]
     return ["bwrap", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--bind", str(SCRATCH), str(SCRATCH),
             *NO_DESKTOP, "--unshare-net", "--unshare-pid", "--die-with-parent", "--", "bash", "-c", command]
 

@@ -11,6 +11,7 @@ import winreg
 from ctypes import wintypes as w
 from pathlib import Path
 
+from . import appcontainer
 from .winjob import Job, k32, resume
 
 NAME = "Windows"
@@ -38,19 +39,53 @@ class Popen(subprocess.Popen):
         if not creationflags & (subprocess.CREATE_NEW_CONSOLE | subprocess.DETACHED_PROCESS):
             creationflags |= subprocess.CREATE_NO_WINDOW
         self.job: Job | None = None
+        if isinstance(args[0] if args else kw.get("args"), appcontainer.Command):      # (it gets its job when it is started: _execute_child)
+            super().__init__(*args, creationflags=creationflags, **kw)
+            return
         job = Job() if start_new_session else None
         super().__init__(*args, creationflags=creationflags | (CREATE_SUSPENDED if job else 0), **kw)
         if job:
             try:
                 job.add(int(self._handle))      # before its first instruction, so nothing it starts is outside
-                self.job = job
-                with _jobs_lock:
-                    for old in [x for x in _jobs if not x[1].active()]:
-                        _jobs.remove(old)
-                        old[1].close()
-                    _jobs.append((self.pid, job))
+                self._keep(job)
             finally:
                 resume(int(self._handle))
+
+    def _keep(self, job: Job) -> None:
+        self.job = job
+        with _jobs_lock:
+            for old in [x for x in _jobs if not x[1].active() and x[0] is not self]:
+                _jobs.remove(old)
+                old[1].close()
+            _jobs.append((self, job))
+
+    def _execute_child(self, args, executable, preexec_fn, close_fds, pass_fds, cwd, env, startupinfo, creationflags, shell,
+                       p2cread, p2cwrite, c2pread, c2pwrite, errread, errwrite, *rest) -> None:
+        """(Python's own method, 3.12: a Command for a box is started by appcontainer.start, anything else as always.)"""
+        if not isinstance(args, appcontainer.Command):
+            return super()._execute_child(args, executable, preexec_fn, close_fds, pass_fds, cwd, env, startupinfo, creationflags, shell,
+                                          p2cread, p2cwrite, c2pread, c2pwrite, errread, errwrite, *rest)
+        console = bool(creationflags & subprocess.CREATE_NEW_CONSOLE)
+        opened = []
+        try:
+            if not console and -1 in (p2cread, c2pwrite, errwrite):          # (a box never gets the launcher's own console or files)
+                import msvcrt
+                nul = open(os.devnull, "r+b")
+                opened.append(nul)
+                h = msvcrt.get_osfhandle(nul.fileno())
+                p2cread, c2pwrite, errwrite = (h if x == -1 else x for x in (p2cread, c2pwrite, errwrite))
+            hp, ht, pid, job = appcontainer.start(args, p2cread, c2pwrite, errwrite, env, None if cwd is None else os.fsdecode(cwd), creationflags, console)
+        finally:
+            for f in opened:
+                f.close()
+                c2pwrite, errwrite, p2cread = (-1 if x == h else x for x in (c2pwrite, errwrite, p2cread))
+            self._close_pipe_fds(p2cread, p2cwrite, c2pread, c2pwrite, errread, errwrite)
+        self._child_created = True
+        self._handle = subprocess.Handle(hp)
+        self.pid = pid
+        k32.CloseHandle(ht)
+        self._keep(job)
+        args.started(job)
 
 
 subprocess.Popen = Popen                        # (subprocess.run and check_output use it too)
@@ -94,6 +129,9 @@ def setup_env(kit: Path, data: Path) -> None:
         e.pop(k, None)
     import tempfile
     tempfile.tempdir = None
+    ca = Path(sys.base_prefix) / "Lib" / "site-packages" / "certifi" / "cacert.pem"
+    if ca.exists():                             # Windows fetches root certificates only when one of its own programs asks: Python needs a list
+        e.setdefault("SSL_CERT_FILE", str(ca))
 
 
 def env_python(folder: Path) -> Path:
@@ -113,6 +151,10 @@ def kit_python(data: Path) -> str | None:
 
 def program(path: Path) -> Path:
     return path.with_name(path.name + ".exe")
+
+
+def strata(data: Path) -> Path:
+    return data / "engines" / "strata" / "terminal" / "current" / "bin" / "strata.cmd"
 
 
 def alias(target: str, dest: Path) -> None:

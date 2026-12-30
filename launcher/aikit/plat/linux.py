@@ -55,6 +55,10 @@ def program(path: Path) -> Path:
     return path
 
 
+def strata(data: Path) -> Path:
+    return data / "bin" / "strata"
+
+
 def alias(target: str, dest: Path) -> None:
     """A second name `dest` for the file `target` (written relative to dest)."""
     dest.symlink_to(target)

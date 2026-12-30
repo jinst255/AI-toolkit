@@ -161,7 +161,7 @@ class LlmServer:
     def _strata_cmd(self, c: LlmChoice) -> list[str]:
         v = c.variant
         strata_slot_path(v)
-        cmd = [str(plat.program(DATA / "bin" / "strata")), "launch", "--family", v["strata_family"], "--model", v["strata_model"],
+        cmd = [str(plat.strata(DATA)), "launch", "--family", v["strata_family"], "--model", v["strata_model"],
                "--context", str(c.context), "--vision", self._vision_mode(c), "--tune", "skip", "--access", "local",
                "--port", str(c.port), "--data-dir", str(DATA / "models" / "strata"), "--yes", "--no-tui",
                "--restart", "--effort", "high" if c.thinking else "off"]
@@ -322,7 +322,7 @@ class LlmServer:
         """Stop the Strata server on this launcher's port, and only that one: a plain `strata launch --stop`
         stops every server Strata started on this computer (another launcher's, or a test's)."""
         port = self.choice.port if self.choice else PORTS["llm"]
-        strata = str(plat.program(DATA / "bin" / "strata"))
+        strata = str(plat.strata(DATA))
         try:
             r = subprocess.run([strata, "launch", "--status", "--output", "json"], capture_output=True, text=True,
                                timeout=60, env=strata_env())

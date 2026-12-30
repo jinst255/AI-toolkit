@@ -41,6 +41,11 @@
    "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12977/cudart-llama-bin-win-cuda-12.4-x64.zip",
    "sha256": "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6"
   },
+  "strata-installer": {
+   "version": "0.2.41",
+   "url": "https://github.com/Niko1221/Strata/releases/download/v0.2.41/install.ps1",
+   "sha256": "231b6323ecd99b42ac645056a9c5d162b2e1610ad6d4a8956b24de996c86dde9"
+  },
   "ffmpeg": {
    "version": "8.1.2",
    "url": "https://github.com/GyanD/codexffmpeg/releases/download/8.1.2/ffmpeg-8.1.2-essentials_build.zip",

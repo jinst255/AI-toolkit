@@ -247,6 +247,21 @@ class Spec:
 class Sandboxes:
     """Builds sandboxed command lines and keeps the bridges of running tools."""
 
+    def __new__(cls, switches: Switches):
+        if plat.WINDOWS:                         # an AppContainer instead: the same interface
+            from .sandbox_windows import WindowsSandboxes
+            return WindowsSandboxes(switches)
+        return super().__new__(cls)
+
+    @staticmethod
+    def address(name: str) -> str:
+        """Where a tool finds the bridges and its own servers: with a network of its own, the usual address."""
+        return "127.0.0.1"
+
+    def close(self) -> None:
+        for name in list(self._listeners):
+            self.stop(name)
+
     def __init__(self, switches: Switches) -> None:
         self.switches = switches
         self.mode = "bwrap" if hw.bwrap_works() else ("landlock" if hw.has_landlock_net() >= 4 else "none")
