@@ -39,7 +39,27 @@ for _i in range(40):                          # a set of ports of its own, held 
         _lock.close()
 for _k in aikit.PORTS:
     aikit.PORTS[_k] += -21000 + 200 * _slot
-from aikit import accounts, desk, sandbox  # noqa: E402
+from aikit import DATA, accounts, desk, env_python, plat, sandbox  # noqa: E402, F401
+
+PY = {n: str(env_python(n)) for n in ("browser", "ocr", "comfy")}
+PW = str(DATA / "envs" / "ms-playwright")
+
+
+def kill_by(text: str) -> None:
+    """Stop every program with this in its command line (Chromium, when it outlives its helper)."""
+    import psutil
+    for q in psutil.process_iter(["cmdline"]):
+        if q.pid != os.getpid() and text in " ".join(q.info["cmdline"] or []):
+            try:
+                q.kill()
+            except psutil.Error:
+                pass
+
+
+def chromium() -> Path:
+    return sorted([*Path(PW).glob("chromium-*/chrome-linux*/chrome"), *Path(PW).glob("chromium-*/chrome-win*/chrome.exe")])[-1]
+
+
 
 accounts.ROOT = SCRATCH / "browser-accounts"
 sandbox.RUN = SCRATCH / "run"

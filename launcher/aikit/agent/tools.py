@@ -379,7 +379,7 @@ def _specs() -> list[dict]:
             "Each command starts fresh: only the task folder, folders the user named and /tmp keep changes; "
             "anything else, and programs left running in the background (servers), are gone when it ends. pip "
             "install keeps its packages for later commands (a venv in /tmp or the task folder works too). To open something on the user's phone use "
-            "share_on_wifi. Only works while the user allows running commands.",
+            "share_on_wifi. Only works while the user allows running commands." + plat.SHELL_NOTE,
             {"command": _s("bash command"),
              "about": _s("what this does, for the user, in 3 to 8 plain words, past tense, e.g. 'Drew the price charts'"),
              "timeout": {"type": "integer", "description": "seconds (default 600, at most 3600: a big build)"},
@@ -1744,10 +1744,7 @@ def _board(ctx: Ctx, port: str) -> str:
 # "pio run | grep error | head": head leaves after its lines, and PlatformIO (and some other build tools) then waits for ever.
 # So for builds these two read on to the end.
 BUILDS = re.compile(r"\b(pio|platformio|idf\.py|arduino-cli|west|make|ninja|cmake|meson|cargo|scons|gradlew?|npm|npx|pip3?)\b[^\n;]*\|\s*(head|grep)\b")
-READ_ON = r"""_on() { [ -p /dev/stdin ] && [ ! -e "${@: -1}" ] && command head -c 300000000 >/dev/null; }
-head() { command head "$@"; local r=$?; _on "$@"; return $r; }
-grep() { command grep "$@"; local r=$?; case " $* " in *" -m"*|*" -q"*) _on "$@";; esac; return $r; }
-"""
+READ_ON = plat.here.READ_ON
 SILENT = 240                 # seconds without output, processor time or data: the command waits for something that never comes
 
 
@@ -1761,13 +1758,13 @@ def run_command(ctx: Ctx, command: str, timeout: int = 600, about: str = "", por
     if not ctx.rt.switches.get("commands"):
         raise ToolError("running commands is blocked by the user (the Run commands permission is off). Do this step "
                         "another way, or skip it and say so.")
-    from ..sandbox import RUN, Spec
+    from ..sandbox import RUN, Spec, full
     if OWN_PDF.search(command) and not ctx.__dict__.get("own_pdf"):
         ctx.own_pdf = True
         raise ToolError("Not run: make_document(file, 'pdf') makes the PDF, is already installed and keeps wide lines and pictures on the page "
                         "(.html, .md, .ipynb with its results, .csv). Use it. Only if you really need this program, run the command again.")
     devices = [_board(ctx, str(port))] if str(port or "").strip() else []
-    if os.access("/dev/kvm", os.R_OK | os.W_OK):
+    if not plat.WINDOWS and os.access("/dev/kvm", os.R_OK | os.W_OK):
         devices.append("/dev/kvm")             # virtual machines at full speed (they still see only the sandbox)
     chain, chain_env = toolchains()
     pylib = ctx.ws / ".python-packages"        # pip install goes here: kept for the next command of this task
@@ -1775,17 +1772,19 @@ def run_command(ctx: Ctx, command: str, timeout: int = 600, about: str = "", por
     if (ctx.ws / ORIGINALS).is_dir():
         who |= {"ORIGINALS": str(ctx.ws / ORIGINALS), "TASK_FOLDER": str(ctx.ws)}           # (tools/hardware/make-patch)
     env = {**who, "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "init.defaultBranch", "GIT_CONFIG_VALUE_0": "main", "PYTHONUSERBASE": str(pylib), "PIP_USER": "1", "PIP_BREAK_SYSTEM_PACKAGES": "1",
-           "PATH": f"{pylib}/bin:{chain}/bin:{chain}/cargo/bin:{KIT}/tools/hardware:" + os.environ.get("PATH", "/usr/bin:/bin") + f":/usr/sbin:/sbin:{chain}/packages/bin", **chain_env}
+           "PATH": plat.command_path(KIT, pylib, chain), **chain_env}
     if devices and port:
         env["BOARD_PORT"] = devices[0]
     # a home folder it can write to, kept between this task's commands: programs that find none stop (Jupyter), or print a
     # warning that ends up in the user's notebook (matplotlib)
-    boxed = ctx.rt.sandboxes.mode == "bwrap"
+    boxed = full(ctx.rt.sandboxes)
     home = (task_tmp(ctx.task) if boxed else RUN / "sessions" / "task-command") / "home"
     home.mkdir(parents=True, exist_ok=True)
-    env["HOME"] = h = "/tmp/home" if boxed else str(home)
+    env["HOME"] = h = "/tmp/home" if boxed and not plat.WINDOWS else str(home)
+    if plat.WINDOWS:
+        env["USERPROFILE"] = h
     env.update(XDG_CONFIG_HOME=h + "/.config", XDG_CACHE_HOME=h + "/.cache", XDG_DATA_HOME=h + "/.local/share", XDG_STATE_HOME=h + "/.local/state")
-    spec = Spec("task-command", ["bash", "-c", (READ_ON if BUILDS.search(command) else "") + command], out_ports=[PORTS["proxy"]],
+    spec = Spec("task-command", plat.shell((READ_ON if BUILDS.search(command) else "") + command), out_ports=[PORTS["proxy"]],
                 rw=[str(ctx.ws), str(chain)] + [str(f) for f in ctx.folders if f.is_dir()], cwd=str(ctx.ws), gate_shells=True,
                 devices=devices,
                 env=env, tmp=str(task_tmp(ctx.task)))     # /tmp is kept between this task's commands (a venv there)

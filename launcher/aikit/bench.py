@@ -1487,7 +1487,8 @@ def main() -> None:
     ap.add_argument("--only", default="", help="groups, e.g. chat,pictures: " + ", ".join(g for g, _ in GROUPS))
     ap.add_argument("--catalog", action="store_true", help="also keep the numbers in catalog/measured.json (for the developers)")
     a = ap.parse_args()
-    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    if not plat.WINDOWS:                      # (there it has no fonts, and without a window nothing is shown anyway)
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtGui import QGuiApplication
     keep = QGuiApplication(sys.argv[:1])      # (the test pictures need fonts)
     assert keep is not None

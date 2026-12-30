@@ -51,6 +51,15 @@ class Popen(subprocess.Popen):
             finally:
                 resume(int(self._handle))
 
+    def kill(self) -> None:
+        """A box ends as a whole (as bubblewrap does when it is killed)."""
+        if self.job and isinstance(self.args, appcontainer.Command):
+            self.job.kill()
+        else:
+            super().kill()
+
+    terminate = kill
+
     def _keep(self, job: Job) -> None:
         self.job = job
         with _jobs_lock:
@@ -157,6 +166,29 @@ def strata(data: Path) -> Path:
     return data / "engines" / "strata" / "terminal" / "current" / "bin" / "strata.cmd"
 
 
+def shell(command: str) -> list[str]:
+    """busybox-w32: bash's usual language and the Unix commands, as an ordinary Windows program."""
+    return ["busybox.exe", "bash", "-c", command]
+
+
+READ_ON = r"""_on() { eval "local l=\${$#}"; [ $# -gt 0 ] && [ -f "$l" ] || command head -c 300000000 >/dev/null; }
+head() { command head "$@"; local r=$?; _on "$@"; return $r; }
+grep() { command grep "$@"; local r=$?; case " $* " in *" -m"*|*" -q"*) _on "$@";; esac; return $r; }
+"""
+SHELL_NOTE = (" This computer runs Windows. The shell is busybox's bash with the usual Unix commands (ls, grep, sed, awk, find, tar, unzip, wget…), not full bash: no "
+              "arrays, no {1..9}, no process substitution; do more than a few lines in python3. Windows programs work too (powershell -c \"…\", curl). Write paths "
+              "with forward slashes (C:/Users/…). There is no apt, sudo or /usr. /tmp is $TMPDIR here.")
+
+
+def command_path(kit: Path, user_packages: Path, chain: Path) -> str:
+    data = data_root(kit)
+    system = Path(os.environ.get("SystemRoot", r"C:\Windows"))
+    return os.pathsep.join(map(str, [user_packages / "Python312" / "Scripts", chain / "bin", chain / "cargo" / "bin", data / "envs" / "commands",
+                                     data / "envs" / "commands" / "Scripts", data / "bin", kit / "tools" / "hardware", data / "apps" / "ffmpeg" / "bin",
+                                     data / "apps" / "unix",
+                                     system / "System32", system, system / "System32" / "WindowsPowerShell" / "v1.0", *(chain / "packages" / x for x in ("", "Library/bin", "Library/mingw-w64/bin", "Library/usr/bin", "Scripts"))]))
+
+
 def alias(target: str, dest: Path) -> None:
     """A hard link: symbolic links need extra rights on Windows."""
     os.link(dest.parent / target, dest)
@@ -169,6 +201,19 @@ def stop_group(p, hard: bool = False) -> None:
         raise ProcessLookupError(p.pid)
     job = getattr(p, "job", None)
     job.kill() if job else p.kill()
+
+
+NO_CARD = "-1"                  # CUDA_VISIBLE_DEVICES for a program that has to stay on the processor (an empty one counts as none here)
+
+
+def ask_to_end(p, url: str) -> None:
+    """Before stop_group, which ends a program without a word: ask it over its own address, so that it can save what it holds."""
+    import urllib.request
+    try:
+        urllib.request.urlopen(urllib.request.Request(url, b"{}", {"Content-Type": "application/json"}), timeout=5).close()
+        p.wait(10)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
 
 
 def _tree(pid: int) -> list:

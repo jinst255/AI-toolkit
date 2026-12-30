@@ -240,6 +240,8 @@ class WindowsSandboxes:
         if self.mode == "none":
             return spec.cmd, env
         env["AIKIT_BOX"] = "1"
+        # Node looks at every folder above its program, up to C:\, which a box may not: with these it takes paths as they are
+        env["NODE_OPTIONS"] = "--preserve-symlinks --preserve-symlinks-main"
         self._ready.wait(600)
         self.stop(spec.name)
         # the Agent's commands: a box for each set of folders, so that one job's commands cannot reach into another's

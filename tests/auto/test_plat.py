@@ -42,7 +42,7 @@ for f in src.rglob("*.py"):
     if "plat" not in f.parts:
         code[f] = f.read_text(encoding="utf-8")
         used |= set(re.findall(r"\bplat\.(?:here\.)?(\w+)", code[f]))
-used -= {"here", "WINDOWS", "py"}
+used -= {"here", "WINDOWS", "py", "appcontainer", "winjob", "winpipe"}
 ok("everything the kit asks for is on both systems", used <= lin.keys() & win.keys(), used - (lin.keys() & win.keys()))
 diff = [n for n in used if lin.get(n) != win.get(n)]
 ok("with the same parameters", not diff, diff)

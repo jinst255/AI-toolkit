@@ -42,7 +42,7 @@ PARTS = {
     "chat": ("Chat and the Agent (llama.cpp)", 1.4, []),
     "strata": ("The fast chat engine for RTX cards (Strata)", 1.6, []),
     "sound": ("Sound and video files (ffmpeg)", 0.3, []),
-    "shell": ("The Agent's commands (busybox)", 0.01, []),
+    "shell": ("The Agent's commands (shell and Python)", 0.2, []),
     "read": ("Read scans and pictures of text", 0.6, ["birefnet-lite"]),
     "listen": ("Speech to text", 0.2, ["whisper-base", "whisper-small"]),
     "browser": ("Browse for me, page checks and PDFs (Chromium)", 0.9, []),
@@ -178,6 +178,26 @@ def cards() -> list[tuple[int, int]]:
         return []
 
 
+# An AppContainer may only make pipes whose names begin with LOCAL (a corner of its own). Two programs of the browser part name theirs
+# otherwise: Node retries for ever, Chromium stops. Each is one text in the program file, and the allowed name is shorter.
+# Node: its library libuv does this by itself since 1.53 (24 Sep 2026, "fix unique named pipes to work inside Windows AppContainer"), but no
+# Node has that version yet. Chromium: the pipe of its crash reporter, which has nowhere to report to in the sandbox anyway.
+PIPES = {"node.exe": (rb"\\?\pipe\uv\%llu-%lu", rb"\\?\pipe\LOCAL\%llu"),
+         "chrome.exe": (rb"\\.\pipe\crashpad_%lu_", rb"\\.\pipe\LOCAL\cr%lu_"), "chrome_elf.dll": (rb"\\.\pipe\crashpad_%lu_", rb"\\.\pipe\LOCAL\cr%lu_")}
+
+
+def fit_for_box(f: Path) -> None:
+    old, new = PIPES[f.name]
+    data = f.read_bytes()
+    if new in data:
+        return
+    if data.count(old) != 1 or len(new) > len(old):
+        raise BuildError(f"{f.name} is not the version this was written for (its pipe names were not found).")
+    tmp = f.with_name(f.name + ".new")
+    tmp.write_bytes(data.replace(old, new.ljust(len(old), b"\0")))
+    os.replace(tmp, f)
+
+
 class Build:
     def __init__(self, data: Path) -> None:
         self.data = data
@@ -191,12 +211,12 @@ class Build:
         """What this part consists of now: another text means it has to be renewed."""
         env = {"read": ["ocr"], "listen": ["listen"], "browser": ["browser"], "research": ["searxng"], "voice": ["voice"],
                "pictures": self._comfy_envs()}.get(part, [])
-        files = {"strata": ["strata-installer"], "chat": ["llama-cpu", "llama-vulkan"] + self._cuda(), "sound": ["ffmpeg"], "shell": ["busybox"], "code": ["opencode"],
+        files = {"strata": ["strata-installer"], "chat": ["llama-cpu", "llama-vulkan"] + self._cuda(), "sound": ["ffmpeg"], "listen": ["whisper"], "shell": ["busybox"], "code": ["opencode"],
                  "research": ["searxng"], "pictures": ["comfyui"], "vulkan-media": ["sd-vulkan"]}.get(part, [])
         h = hashlib.sha256()
         for e in env:
             h.update((REQS / f"{e}.txt").read_bytes())
-        for f in files + (["python"] if env else []):
+        for f in files + (["python"] if env or part == "shell" else []):
             h.update(FILES[f]["sha256"].encode())
         return h.hexdigest()[:16]
 
@@ -232,6 +252,12 @@ class Build:
             mark.write_text(FILES["uv"]["version"])
         return exe
 
+    def _python(self, to: Path) -> None:
+        unpack(fetch("python", self.dl), to, strip=1)
+        for f in to.glob("Lib/EXTERNALLY-MANAGED"):
+            f.unlink()
+        shutil.copy2(KIT / "sandbox" / "sitecustomize.py", to / "Lib" / "sitecustomize.py")        # (see there: tempfile in the sandbox)
+
     def env(self, name: str, to: Path | None = None) -> None:
         """A complete Python with exactly the packages of its list."""
         to = to or self.data / "envs" / name
@@ -239,9 +265,7 @@ class Build:
         new = to.with_name(f".new-{to.name}")
         say(f"-- Python for {name}")
         remove(new)
-        unpack(fetch("python", self.dl), new, strip=1)
-        for f in new.glob("Lib/EXTERNALLY-MANAGED"):
-            f.unlink()
+        self._python(new)
         cmd = [str(uv), "pip", "install", "--python", str(new / "python.exe"), "--no-deps", "--require-hashes", "--link-mode", "copy",
                "--no-config", "--index-strategy", "unsafe-best-match", "-r", str(REQS / f"{name}.txt")]
         if name in INDEX:
@@ -310,18 +334,40 @@ class Build:
         dst = self.data / "bin" / "busybox.exe"
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(fetch("busybox", self.dl), dst)
+        # grep, sed, seq… as programs of their own, for scripts that start them (the shell itself has them built in)
+        unix = self.data / "apps" / "unix"
+        remove(unix)
+        unix.mkdir(parents=True)
+        self._run([str(dst), "--install", str(unix)])
+        # the Python its commands run with: nothing in it but pip, like a system's own; what a job installs stays with that job
+        to = self.data / "envs" / "commands"
+        new = to.with_name(".new-commands")
+        remove(new)
+        self._python(new)
+        shutil.copy2(new / "python.exe", new / "python3.exe")
+        (new / "Scripts").mkdir(exist_ok=True)
+        for n in ("pip", "pip3"):
+            (new / "Scripts" / n).write_bytes(b"#!/usr/bin/env python3\nimport sys\nfrom pip._internal.cli.main import main\nsys.exit(main())\n")
+            (new / "Scripts" / f"{n}.cmd").write_bytes(b'@"%~dp0..\\python.exe" -m pip %*\r\n')
+        remove(to)
+        os.replace(new, to)
 
     def do_read(self) -> None:
         self.env("ocr")
 
     def do_listen(self) -> None:
         self.env("listen")
+        self._put("whisper", self.data / "engines" / "whisper", 1)
 
     def do_browser(self) -> None:
         self.env("browser")
+        fit_for_box(self.data / "envs/browser/Lib/site-packages/playwright/driver/node.exe")
         say("-- Chromium (Playwright's build)")
         self._run([str(self.data / "envs/browser/python.exe"), "-m", "playwright", "install", "chromium"],
                   {**os.environ, "PLAYWRIGHT_BROWSERS_PATH": str(self.data / "envs" / "ms-playwright")})
+        for f in ("chrome.exe", "chrome_elf.dll"):
+            for p in (self.data / "envs" / "ms-playwright").glob(f"chromium-*/chrome-win*/{f}"):
+                fit_for_box(p)
 
     def do_research(self) -> None:
         self._put("searxng", self.data / "apps" / "searxng", strip=1)

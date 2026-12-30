@@ -5,6 +5,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+if os.name == "nt":
+    print("SKIP: Linux kernel modules")
+    sys.exit(0)
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from env import KIT, SCRATCH, done, ok  # noqa: E402
 

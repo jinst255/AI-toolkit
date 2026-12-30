@@ -2,7 +2,7 @@
 import time
 import types
 
-from env import done, ok, store
+from env import WINDOWS, done, ok, store
 from aikit.agent import tools as T
 from aikit.runtime import _Spawner
 from aikit.sandbox import Sandboxes, Switches
@@ -40,7 +40,7 @@ r, s = run("yes | head -1", timeout=20)
 ok("an endless program ends when its reader leaves", r == "exit code 0\ny" and s < 10)
 
 T.SILENT = 12
-r, s = run("cat < <(tail -f /dev/null)", timeout=60)
+r, s = run("cat < <(tail -f /dev/null)" if not WINDOWS else "python3 -c 'import threading; threading.Event().wait()'", timeout=60)
 ok("a command that waits for nothing is stopped, and the model is told why", "did nothing at all" in r and s < 40)
 r, s = run("python3 -c \"import time\nt=time.time()\nwhile time.time()-t<20: pass\"", timeout=60)
 ok("one that computes without a word is left alone", r.startswith("exit code 0") and s >= 20)
@@ -50,7 +50,7 @@ ok("so is one that waits on purpose", r.endswith("ok"))
 from aikit import runtime  # noqa: E402
 
 import os  # noqa: E402
-runtime.KIT = ctx.ws
+runtime.DATA = ctx.ws
 for n, age in (("playwright-artifacts-a", 3), ("org.chromium.Chromium.b", 0), ("distros", 9)):
     d = ctx.ws / "home/tmp" / n
     (d / "x").mkdir(parents=True)

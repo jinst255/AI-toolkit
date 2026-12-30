@@ -18,12 +18,19 @@ import sys
 import urllib.request
 from pathlib import Path
 
+WINDOWS = os.name == "nt"
 VERSION, SHA = "2.10.0-1", "73ffc9f5294c552c6abf3c647a014e3076a19e6dccd01286302e923a1cba9d1d"        # github.com/mamba-org/micromamba-releases
+if WINDOWS:
+    SHA = "6435d25936a58e4c23c83429f5e9d925405929725a10107aa2c6b38527eadb79"
 HOME = Path(os.environ.get("TOOLCHAINS") or Path.home() / ".cache" / "ai-kit-tools")
-MAMBA, ENV = HOME / "bin" / "micromamba", HOME / "packages"
+MAMBA, ENV = HOME / "bin" / ("micromamba.exe" if WINDOWS else "micromamba"), HOME / "packages"
 OTHER = {"build-essential": ["c-compiler", "cxx-compiler", "make"], "base-devel": ["c-compiler", "cxx-compiler", "make"], "gcc": ["c-compiler"], "g++": ["cxx-compiler"],
          "autopoint": ["gettext"], "autoreconf": ["autoconf", "automake", "libtool"], "libelf": ["elfutils"], "ncurses-dev": ["ncurses"], "libexpat1-dev": ["expat"], "zlib1g-dev": ["zlib"],
          "libssl-dev": ["openssl"], "libelf-dev": ["elfutils"], "device-tree-compiler": ["dtc"], "ninja-build": ["ninja"], "x11proto-dev": ["xorg-xorgproto"], "libx11-dev": ["xorg-libx11"]}
+
+if WINDOWS:                                       # conda-forge's GCC for Windows (MinGW); what else is called differently there
+    OTHER |= {"build-essential": ["gcc_win-64", "gxx_win-64", "make"], "base-devel": ["gcc_win-64", "gxx_win-64", "make"], "gcc": ["gcc_win-64"], "g++": ["gxx_win-64"],
+              "c-compiler": ["gcc_win-64"], "cxx-compiler": ["gxx_win-64"], "node": ["nodejs"], "npm": ["nodejs"]}
 
 
 def mamba(*a: str, **k) -> subprocess.CompletedProcess:
@@ -35,7 +42,7 @@ def fetch() -> None:
     if MAMBA.is_file():
         return
     MAMBA.parent.mkdir(parents=True, exist_ok=True)
-    url = f"https://github.com/mamba-org/micromamba-releases/releases/download/{VERSION}/micromamba-linux-64"
+    url = f"https://github.com/mamba-org/micromamba-releases/releases/download/{VERSION}/micromamba-{'win-64.exe' if WINDOWS else 'linux-64'}"
     try:
         data = urllib.request.urlopen(url, timeout=60).read()
     except OSError as e:
@@ -79,7 +86,7 @@ def main() -> int:
     if a[0] == "--list":
         print("\n".join(sorted(p.name.rsplit("-", 2)[0] for p in ENV.glob("conda-meta/*.json"))) or "nothing yet")
         return 0
-    if os.uname().machine != "x86_64":
+    if not WINDOWS and os.uname().machine != "x86_64":
         sys.exit("get-tools: only for 64-bit Intel and AMD computers")
     fetch()
     if a[0] == "--search":
@@ -94,6 +101,9 @@ def main() -> int:
     for f in (HOME / "mamba" / "pkgs").glob("*"):              # the downloads (what is installed stays); so does the index
         if f.name != "cache":
             shutil.rmtree(f, ignore_errors=True) if f.is_dir() else f.unlink(missing_ok=True)
+    if WINDOWS:
+        print(f"get-tools: {', '.join(want)}: ready. Programs are on PATH; libraries and headers: {ENV}/Library/lib, {ENV}/Library/include")
+        return 0
     print(f"get-tools: {', '.join(want)}: ready. Programs are on PATH; libraries and headers: {ENV}/lib, {ENV}/include (pkg-config and CMake find them; "
           f"for a plain gcc: -I{ENV}/include -L{ENV}/lib -Wl,-rpath,{ENV}/lib)")
     return 0

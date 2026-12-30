@@ -13,7 +13,7 @@ import urllib.request
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from env import KIT, SCRATCH, done, ok, store
+from env import KIT, PW, PY, SCRATCH, WINDOWS, done, ok, plat, store
 from aikit import accounts, research, sandbox
 from aikit.agent import loop, office, system
 from aikit.agent import tools as T
@@ -201,14 +201,15 @@ for typed, want in (("https://www.Example.org/login?x=1", "example.org"), ("jobs
                     ("http://user@evil.com:80/", "evil.com")):
     ok(f"site of {typed!r}", accounts.site(typed) == want)
 accounts.set_sites(["example.org", "https://example.org/x", "nonsense"])
-ok("list of sites, private folder", accounts.sites() == ["example.org"] and accounts.ROOT.stat().st_mode & 0o777 == 0o700)
+ok("list of sites, private folder", accounts.sites() == ["example.org"] and (WINDOWS or accounts.ROOT.stat().st_mode & 0o777 == 0o700))
 (accounts.ROOT / "cookie").write_text("secret")
 box = sandbox.Sandboxes(sw)
-if box.mode == "bwrap":
-    argv, env = box.command(sandbox.Spec("peek", ["/bin/ls", "-A", str(accounts.ROOT)], ro=[str(SCRATCH)]))
+if sandbox.full(box):
+    LS = [sandbox.kit_python(), "-c", "import os, sys\ntry: print(*os.listdir(sys.argv[1]))\nexcept PermissionError: pass"] if WINDOWS else ["/bin/ls", "-A"]
+    argv, env = box.command(sandbox.Spec("peek", LS + [str(accounts.ROOT)], ro=[] if WINDOWS else [str(SCRATCH)]))
     r = subprocess.run(argv, env=env, capture_output=True, text=True, timeout=30)
     ok("other tools do not see the sign-ins", r.returncode == 0 and r.stdout.strip() == "")
-    argv, env = box.command(sandbox.Spec("peek", ["/bin/ls", "-A", str(accounts.ROOT)], ro=[str(SCRATCH)], rw=[str(accounts.ROOT)]))
+    argv, env = box.command(sandbox.Spec("peek", LS + [str(accounts.ROOT)], rw=[str(accounts.ROOT)]))
     ok("its own browser does", "cookie" in subprocess.run(argv, env=env, capture_output=True, text=True, timeout=30).stdout)
     box.stop("peek")
 ok("a command that reads them is refused", system.refused(f"cat {KIT}/home/browser-accounts/profile/Default/History"))
@@ -399,8 +400,8 @@ ok("asked for depth: twice as long", web("research", 20) == "" and web("research
 with socket.socket() as k:
     k.bind(("127.0.0.1", 0))
     at = k.getsockname()[1]
-P = subprocess.Popen([str(KIT / "envs/browser/bin/python"), str(KIT / "tools/research/page_reader.py"), "--port", str(at)], stdout=subprocess.DEVNULL,
-                     stderr=subprocess.DEVNULL, env={**os.environ, "PLAYWRIGHT_BROWSERS_PATH": str(KIT / "envs/ms-playwright")}, start_new_session=True)
+P = subprocess.Popen([PY["browser"], str(KIT / "tools/research/page_reader.py"), "--port", str(at)], stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, env={**os.environ, "PLAYWRIGHT_BROWSERS_PATH": PW}, start_new_session=True)
 for _ in range(100):                                        # until it answers
     try:
         urllib.request.urlopen(f"http://127.0.0.1:{at}/", timeout=5).read()
@@ -418,9 +419,10 @@ def ask(i):
 ts = [threading.Thread(target=ask, args=(i,)) for i in range(4)]
 [t.start() for t in ts]
 [t.join() for t in ts]
-tree = [x.split(None, 3) for x in subprocess.run(["ps", "-eo", "pid,ppid,sid,args"], capture_output=True, text=True).stdout.splitlines()]
-nodes = {x[0] for x in tree if x[2] == str(P.pid)}
-mine = [x for x in tree if x[1] in nodes and "--headless" in x[3] and "--type=" not in x[3]]
-os.killpg(P.pid, 15)
+import psutil  # noqa: E402
+
+tree = [q.info["cmdline"] or [] for q in psutil.process_iter(["cmdline", "ppid"]) if q.pid in {c.pid for c in psutil.Process(P.pid).children(recursive=True)}]
+mine = [x for x in tree if any(a.startswith("--headless") for a in x) and not any(a.startswith("--type=") for a in x)]
+plat.stop_group(P)
 ok("four requests at once share one hidden browser", len(got) == 4 and all("html" in v for g in got for v in g.values()) and len(mine) == 1)
 done()

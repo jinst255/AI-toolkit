@@ -13,7 +13,7 @@ import time
 import urllib.request
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
-from env import KIT, SCRATCH, done, ok
+from env import KIT, PW, PY, SCRATCH, done, kill_by, ok, plat
 
 PORT = 30100 + 3 * (os.getpid() % 300)
 W, B = f"http://127.0.0.1:{PORT}", f"http://127.0.0.1:{PORT + 1}"
@@ -87,9 +87,9 @@ threading.Thread(target=ThreadingHTTPServer(("127.0.0.1", PORT), H).serve_foreve
 def start(*extra):
     prof = SCRATCH / f"prof{len(extra)}"
     prof.mkdir(exist_ok=True)
-    p = subprocess.Popen([str(KIT / "envs/browser/bin/python"), str(KIT / "tools/browser/kit_browser.py"), "--port", str(PORT + 1),
+    p = subprocess.Popen([PY["browser"], str(KIT / "tools/browser/kit_browser.py"), "--port", str(PORT + 1),
                           "--profile", str(prof), "--llm", W + "/v1", "--downloads", str(SCRATCH / "dl"), "--headless", "--vision",
-                          "--debug-port", str(PORT + 2), *extra], stdout=subprocess.DEVNULL, start_new_session=True, env={**os.environ, "PLAYWRIGHT_BROWSERS_PATH": str(KIT / "envs/ms-playwright")})
+                          "--debug-port", str(PORT + 2), *extra], stdout=subprocess.DEVNULL, start_new_session=True, env={**os.environ, "PLAYWRIGHT_BROWSERS_PATH": PW})
     for _ in range(80):
         try:
             events()
@@ -101,9 +101,10 @@ def start(*extra):
 
 
 def stop(p, prof):
+    plat.ask_to_end(p, f"http://127.0.0.1:{PORT + 1}/api/quit")
     p.terminate()
     p.wait(10)
-    subprocess.run(["pkill", "-9", "-f", f"user-data-dir={prof}"])
+    kill_by(f"user-data-dir={prof}")
     shutil.rmtree(prof, ignore_errors=True)
 
 
@@ -137,7 +138,7 @@ def in_page(js):
     """What the page itself says, over a second connection."""
     code = ("import sys,json\nfrom playwright.sync_api import sync_playwright as s\nwith s() as p:\n b=p.chromium.connect_over_cdp(sys.argv[1])\n"
             " g=[x for x in b.contexts[0].pages if x.url.startswith('http')][-1]\n print(json.dumps(g.evaluate(sys.argv[2])))")
-    r = subprocess.run([str(KIT / "envs/browser/bin/python"), "-c", code, f"http://127.0.0.1:{PORT + 2}", js], capture_output=True, text=True, timeout=30)
+    r = subprocess.run([PY["browser"], "-c", code, f"http://127.0.0.1:{PORT + 2}", js], capture_output=True, text=True, timeout=30)
     return json.loads(r.stdout) if r.stdout else r.stderr[-300:]
 
 
@@ -314,7 +315,9 @@ def stays():
     time.sleep(3)
     job([opened("/me")])
     ok("signed in", "Hello sam" in view())
-    os.killpg(p.pid, 15)                                    # (as the launcher closes it)
+    plat.ask_to_end(p, f"http://127.0.0.1:{PORT + 1}/api/quit")
+    if p.poll() is None:
+        plat.stop_group(p)                                # (as the launcher closes it)
     p.wait(20)
     p, _ = start("--accounts", "--sites", "127.0.0.1")
     job([opened("/me"), [("tabs", {})]])

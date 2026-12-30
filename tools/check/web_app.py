@@ -34,8 +34,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def chromium() -> str | None:
     """The kit's Chromium (the one setup.sh's AppArmor rule names, so its own sandbox works)."""
-    base = os.environ.get("PLAYWRIGHT_BROWSERS_PATH", str(ROOT / "envs" / "ms-playwright"))
-    found = sorted(glob.glob(os.path.join(base, "chromium-*", "chrome-linux*", "chrome")))
+    base = os.environ.get("PLAYWRIGHT_BROWSERS_PATH", os.path.join(os.environ.get("AIKIT_DATA") or str(ROOT), "envs", "ms-playwright"))
+    found = sorted(glob.glob(os.path.join(base, "chromium-*", "chrome-linux*", "chrome")) + glob.glob(os.path.join(base, "chromium-*", "chrome-win*", "chrome.exe")))
     return found[-1] if found else None
 
 

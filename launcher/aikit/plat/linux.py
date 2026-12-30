@@ -59,6 +59,25 @@ def strata(data: Path) -> Path:
     return data / "bin" / "strata"
 
 
+def shell(command: str) -> list[str]:
+    """How the Agent's commands are run."""
+    return ["bash", "-c", command]
+
+
+# head and grep that read on to the end after they have what they want (for builds: see BUILDS in agent/tools.py)
+READ_ON = r"""_on() { [ -p /dev/stdin ] && [ ! -e "${@: -1}" ] && command head -c 300000000 >/dev/null; }
+head() { command head "$@"; local r=$?; _on "$@"; return $r; }
+grep() { command grep "$@"; local r=$?; case " $* " in *" -m"*|*" -q"*) _on "$@";; esac; return $r; }
+"""
+SHELL_NOTE = ""                                 # what the model has to know about it
+
+
+def command_path(kit: Path, user_packages: Path, chain: Path) -> str:
+    """PATH for the Agent's commands: what it installed for this job, its compilers, then the system's."""
+    return (f"{user_packages}/bin:{chain}/bin:{chain}/cargo/bin:{kit}/tools/hardware:" + os.environ.get("PATH", "/usr/bin:/bin") +
+            f":/usr/sbin:/sbin:{chain}/packages/bin")
+
+
 def alias(target: str, dest: Path) -> None:
     """A second name `dest` for the file `target` (written relative to dest)."""
     dest.symlink_to(target)
@@ -68,6 +87,13 @@ def alias(target: str, dest: Path) -> None:
 def stop_group(p, hard: bool = False) -> None:
     """End a program started with start_new_session=True, and all it started. ProcessLookupError when it is gone."""
     os.killpg(p.pid, signal.SIGKILL if hard else signal.SIGTERM)
+
+
+NO_CARD = ""                    # CUDA_VISIBLE_DEVICES for a program that has to stay on the processor
+
+
+def ask_to_end(p, url: str) -> None:
+    """Before stop_group: nothing to do here, SIGTERM is a request already."""
 
 
 def pause_group(p) -> None:

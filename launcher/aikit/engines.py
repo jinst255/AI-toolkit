@@ -219,7 +219,7 @@ class LlmServer:
             else:
                 cmd += ["-ngl", "999", "--n-cpu-moe", str(c.cpu_moe_layers)]
         else:
-            env["CUDA_VISIBLE_DEVICES"] = ""
+            env["CUDA_VISIBLE_DEVICES"] = plat.here.NO_CARD
             cmd += ["-ngl", "0"]
         if not c.thinking:
             cmd += ["--reasoning-budget", "0"]

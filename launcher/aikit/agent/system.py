@@ -132,7 +132,7 @@ def _may_meet_secrets(words: list[str]) -> bool:
     cmd = os.path.basename(words[0])
     if cmd in NAMES_ONLY:
         return False
-    real = [re.sub(r"^(~|\$HOME)(?=/|$)", str(REAL_HOME), w) for w in words[1:] if not w.startswith("-")]
+    real = [re.sub(r"^(~|\$HOME)(?=/|$)", lambda _m: str(REAL_HOME), w) for w in words[1:] if not w.startswith("-")]
     for w in real:
         if "/" in w and re.search(r"[*?\[]", w):
             if any(SECRETS.search(p) for p in itertools.islice(glob.iglob(os.path.join(str(REAL_HOME), w)), 5000)):

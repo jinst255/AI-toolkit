@@ -25,9 +25,9 @@ import numpy as np
 import soundfile as sf
 import torch
 
-KIT = Path(__file__).resolve().parents[2]
-KOKORO_DIR = KIT / "models" / "tts" / "Kokoro-82M"
-CHATTERBOX_DIR = KIT / "models" / "tts" / "chatterbox"
+DATA = Path(os.environ.get("AIKIT_DATA") or Path(__file__).resolve().parents[2])      # models and engines (on Linux: the kit's own folder)
+KOKORO_DIR = DATA / "models" / "tts" / "Kokoro-82M"
+CHATTERBOX_DIR = DATA / "models" / "tts" / "chatterbox"
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 LOCK = threading.Lock()
 _models: dict = {}

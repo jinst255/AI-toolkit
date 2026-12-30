@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import window as V
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QPushButton
-from env import KIT, SCRATCH, done
+from env import KIT, SCRATCH, chromium, done
 from env import ok as check
 from aikit import PORTS, own_chrome, runtime
 
@@ -58,7 +58,7 @@ model = ThreadingHTTPServer(("127.0.0.1", PORTS["llm"]), H)
 for s in (site, model):
     threading.Thread(target=s.serve_forever, daemon=True).start()
 P = site.server_address[1]
-chromium = sorted((KIT / "envs/ms-playwright").glob("chromium-*/chrome-linux*/chrome"))[-1]
+chromium = chromium()
 prof, door = SCRATCH / "theirs", 24300 + os.getpid() % 600
 theirs = subprocess.Popen([str(chromium), "--headless", "--no-sandbox", f"--remote-debugging-port={door}", f"--user-data-dir={prof}", "--password-store=basic",
                            f"http://bank.localhost:{P}/account"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -121,7 +121,7 @@ try:
     said = " | ".join(str(e["text"]) for e in b.events)
     ok("a Browse job uses the connected Chrome", good and "Using your own Chrome" in said and any("flats.localhost" in h and "/list" in h for h in HITS) and "Two rooms for 900" in said, said)
     ok("... in the real sandbox, within the list", "900 a month" in str(SEEN[-1]["messages"]) and not any("bank" in h and "/x" in h for h in HITS), HITS)
-    cmd = " ".join(" ".join(open(f"/proc/{p}/cmdline").read().split("\0")) for p in [rt.procs["browser"].pid])
+    cmd = " ".join(__import__("psutil").Process(rt.procs["browser"].pid).cmdline())
     ok("the key to the gate is in no command line", own.gate.token not in cmd)
     b.signed_in = False
     own.disconnect()
@@ -159,12 +159,12 @@ try:
     ok("Everything off is everything off", not own.connected and r.sites == [] and not (r.any_site or r.typing or r.attach or r.press or r.agent) and not d.typing.isChecked())
     own.allow(sites=["flats.localhost"], typing=True, agent=True)
     again = own_chrome.OwnChrome.__new__(own_chrome.OwnChrome)
-    keep = own_chrome.KIT
-    own_chrome.KIT = SCRATCH / "k"
+    keep = own_chrome.DATA
+    own_chrome.DATA = SCRATCH / "k"
     (SCRATCH / "k" / "home").mkdir(parents=True)
     (SCRATCH / "k" / "home" / "own-chrome.json").write_text(own.file.read_text())
     again.__init__(rt.switches, rt.sandboxes)
-    own_chrome.KIT = keep
+    own_chrome.DATA = keep
     ok("the next start: not connected, only the sites remembered", not again.connected and again.rules.sites == ["flats.localhost"] and not again.rules.typing and not again.rules.agent)
 finally:
     rt.stop_all()

@@ -198,6 +198,8 @@ class Runtime:
 
     def _kill(self, name: str) -> None:
         p = self.procs.pop(name, None)
+        if p and p.poll() is None and name == "browser":
+            plat.ask_to_end(p, f"http://127.0.0.1:{PORTS['browser']}/api/quit")
         if p and p.poll() is None:
             try:
                 plat.stop_group(p)
@@ -351,7 +353,7 @@ class Runtime:
         out.mkdir(parents=True, exist_ok=True)
         voices = HOME / "voices"
         voices.mkdir(parents=True, exist_ok=True)
-        env = {"CUDA_VISIBLE_DEVICES": ",".join(str(g) for g in gpus)}
+        env = {"CUDA_VISIBLE_DEVICES": ",".join(str(g) for g in gpus) or plat.here.NO_CARD}
         cmd = [str(env_python("voice")), str(KIT / "tools" / "speech" / "server.py"),
                "--port", str(PORTS["speech"]), "--out", str(out), "--voices", str(voices)]
         spec = Spec("speech", cmd, in_ports=[PORTS["speech"]], rw=[str(out), str(voices)], gpu=True,

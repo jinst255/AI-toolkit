@@ -6,7 +6,7 @@ from env import done, ok, store
 from aikit.agent import loop as L, tools as T
 from aikit.agent.resources import Resources
 
-rt = types.SimpleNamespace(switches=types.SimpleNamespace(get=lambda k: False), llm=types.SimpleNamespace(choice=None))
+rt = types.SimpleNamespace(switches=types.SimpleNamespace(get=lambda k: False), llm=types.SimpleNamespace(choice=None), sandboxes=types.SimpleNamespace(mode="bwrap"))
 choice = types.SimpleNamespace(context=32768, gpus=[], model={"id": "m"}, variant={"id": "v"}, engine="x", key=lambda: 1)
 L._key = lambda c: "x"
 

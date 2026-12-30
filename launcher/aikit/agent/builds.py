@@ -8,6 +8,8 @@ import shutil
 import time
 from pathlib import Path
 
+from .. import plat
+
 TOOLS = {"make", "cmake", "ninja", "meson", "pio", "gcc", "g++", "cc", "clang", "clang++", "cargo", "rustc", "go", "npm", "npx", "node", "pytest", "vmtest", "esp32sim", "dkms",
          "arduino-cli", "idf.py", "javac", "mvn", "gradle", "dotnet", "ctest", "tox", "unittest", "swiftc", "zig", "west", "docker"}
 BUILDERS = {"make", "cmake", "ninja", "meson", "pio", "gcc", "g++", "cc", "clang", "clang++", "cargo", "rustc", "go", "arduino-cli", "idf.py", "dkms", "javac", "mvn", "gradle", "dotnet", "zig", "west"}
@@ -134,18 +136,18 @@ def untried_module(st: dict, ws: Path) -> str:
     ko = [f for f in ws.rglob("*.ko") if ".original" not in f.parts][:3]
     if not ko or max(f.stat().st_mtime for f in ko) <= st.get("vm", 0) or not shutil.which("qemu-system-x86_64"):
         return ""
-    return (f"{', '.join(f.name for f in ko)}: built, but not loaded since. This sandbox HAS a virtual machine with emulated cards: vmtest {ko[0].relative_to(ws)} --device NAME "
+    return (f"{', '.join(f.name for f in ko)}: built, but not loaded since. This sandbox HAS a virtual machine with emulated cards: vmtest {ko[0].relative_to(ws).as_posix()} --device NAME "
             "--run 'commands that use every part of it' (vmtest --devices lists the cards). It shows crashes that no compiler sees")
 
 
 def untried_firmware(st: dict, ws: Path) -> str:
     """Firmware for an ESP32 that was built and never ran, neither in the emulator nor on a board."""
-    if st.get("sim") or os.uname().machine != "x86_64":
+    if st.get("sim") or plat.WINDOWS or os.uname().machine != "x86_64":
         return ""
     for ini in [f for f in (ws / "platformio.ini", *ws.glob("*/platformio.ini"), *ws.glob("*/*/platformio.ini")) if f.is_file() and ".original" not in f.parts]:
         text = ini.read_text(errors="replace")
         if "espressif32" in text and not re.search(r"board\s*=.*(s2|c2|c6|h2|p4)", text, re.I) and any(ini.parent.glob(".pio/build/*/firmware.bin")):
-            d = ini.parent.relative_to(ws)
+            d = ini.parent.relative_to(ws).as_posix()
             return (f"{d}: the firmware was built, but it never ran. This sandbox HAS an ESP32 emulator that shows its serial messages: esp32sim {d} --time 20 "
                     "--expect 'a line it must print'. It has no sensors (good: does the program say so and go on?) and no radio, so leave out the Wi-Fi start in a variant: "
                     "[env:emulator] with extends = env:NAME and build_flags = ${env:NAME.build_flags} -D EMULATOR, pio run -e emulator, esp32sim " + f"{d} --env emulator …")

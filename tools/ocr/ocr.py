@@ -17,8 +17,9 @@ import tempfile
 import time
 from pathlib import Path
 
-KIT = Path(__file__).resolve().parents[2]
-GLM = KIT / "models" / "ocr" / "glm-ocr"
+DATA = Path(os.environ.get("AIKIT_DATA") or Path(__file__).resolve().parents[2])      # models and engines (on Linux: the kit's own folder)
+LLAMA = "llama-mtmd-cli.exe" if os.name == "nt" else "llama-mtmd-cli"
+GLM = DATA / "models" / "ocr" / "glm-ocr"
 
 PICTURES = {".png", ".jpg", ".jpeg", ".jfif", ".webp", ".bmp", ".tif", ".tiff", ".gif", ".pbm", ".pgm", ".ppm",
             ".heic", ".heif", ".avif"}
@@ -93,7 +94,7 @@ class Careful:
         try:
             free = subprocess.run(["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"],
                                   capture_output=True, text=True, timeout=10).stdout.split()
-            if free and max(int(x) for x in free) >= 2500 and (KIT / "engines/llama.cpp/cuda/llama-mtmd-cli").exists():
+            if free and max(int(x) for x in free) >= 2500 and (DATA / "engines/llama.cpp/cuda" / LLAMA).exists():
                 self.device = "cuda"
         except (OSError, ValueError, subprocess.TimeoutExpired):
             pass
@@ -106,7 +107,7 @@ class Careful:
         with tempfile.TemporaryDirectory() as d:
             f = Path(d) / "page.png"
             im.save(f)
-            cmd = [str(KIT / "engines/llama.cpp" / self.device / "llama-mtmd-cli"), "-m", str(self.model),
+            cmd = [str(DATA / "engines/llama.cpp" / self.device / LLAMA), "-m", str(self.model),
                    "--mmproj", str(self.proj), "--image", str(f), "-p", "Text Recognition:", "--temp", "0",
                    "-n", "4096", "-c", "8192", "-t", str(self.threads)] + (["-ngl", "99"] if self.device == "cuda" else [])
             r = subprocess.run(cmd, capture_output=True, text=True, timeout=1800)

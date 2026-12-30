@@ -109,7 +109,8 @@ class Reader:
 
 def pdf_text() -> None:
     """The text of the PDF on stdin (its own process: a broken file can only end this one)."""
-    for d in sorted((ROOT / "envs" / "ocr" / "lib").glob("python3*/site-packages")):
+    ocr = Path(os.environ.get("AIKIT_DATA") or ROOT) / "envs" / "ocr"
+    for d in sorted((ocr / "lib").glob("python3*/site-packages")) or [ocr / "Lib" / "site-packages"]:
         sys.path.append(str(d))
     import pypdfium2 as pdfium
     doc = pdfium.PdfDocument(sys.stdin.buffer.read())

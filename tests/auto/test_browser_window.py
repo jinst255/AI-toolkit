@@ -8,7 +8,7 @@ import time
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from env import KIT, SCRATCH, done
+from env import KIT, PW, PY, SCRATCH, done, kill_by
 from env import ok as check
 
 PORT = 27900 + 2 * (os.getpid() % 400)
@@ -83,9 +83,9 @@ threading.Thread(target=site.serve_forever, daemon=True).start()
 W, W2, B = f"http://127.0.0.1:{PORT}", f"http://localhost:{PORT}", f"http://127.0.0.1:{PORT + 1}"
 prof = SCRATCH / "prof"
 prof.mkdir()
-p = subprocess.Popen([f"{KIT}/envs/browser/bin/python", f"{KIT}/tools/browser/kit_browser.py", "--port", str(PORT + 1), "--profile", str(prof),
+p = subprocess.Popen([PY["browser"], f"{KIT}/tools/browser/kit_browser.py", "--port", str(PORT + 1), "--profile", str(prof),
                       "--llm", W + "/v1", "--downloads", str(prof / "dl"), "--fake-window", "--vision"],
-                     env={**os.environ, "PLAYWRIGHT_BROWSERS_PATH": f"{KIT}/envs/ms-playwright"})
+                     env={**os.environ, "PLAYWRIGHT_BROWSERS_PATH": PW})
 
 
 def post(path, b):
@@ -226,5 +226,5 @@ try:
 finally:
     p.terminate()
     p.wait(10)
-    subprocess.run(["pkill", "-9", "-f", f"user-data-dir={prof}"])
+    kill_by(f"user-data-dir={prof}")
 done()
