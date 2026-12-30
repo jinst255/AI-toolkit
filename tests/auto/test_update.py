@@ -10,7 +10,13 @@ import sys
 import tarfile
 import threading
 
-from env import KIT, SCRATCH, done, ok
+from env import KIT, SCRATCH, WINDOWS, done, ok
+
+PYTHON = [sys.executable, "-X", "utf8"] if WINDOWS else ["python3"]
+if WINDOWS:                                        # (the kit's files have Unix line ends there too)
+    from pathlib import Path
+    _write = Path.write_text
+    Path.write_text = lambda self, data, encoding="utf-8", errors=None, newline="\n": _write(self, data, encoding, errors, newline)
 
 REPO = json.loads((KIT / "catalog/project.json").read_text())["repo"]
 site, copy = SCRATCH / "site", SCRATCH / "kit"
@@ -38,7 +44,7 @@ clock = [100]
 def listing(root):
     out = {}
     for f in sorted(x for x in root.rglob("*") if x.is_file()):
-        n = str(f.relative_to(root))
+        n = f.relative_to(root).as_posix()
         if n not in ("catalog/release.json", "catalog/release.json.sig"):
             b = f.read_bytes()
             out[n] = ["755" if f.stat().st_mode & 0o100 else "644", len(b), hashlib.sha256(b).hexdigest()]
@@ -53,7 +59,7 @@ def sign(root, key="maker", serial=None, version="1.9 (5 Jan 2027)", purpose="ai
     subprocess.run(["ssh-keygen", "-q", "-Y", "sign", "-f", str(KEYS / key), "-n", purpose, str(f)], check=True, capture_output=True)
 
 
-def publish(name, change=None, after=None, **how):
+def publish(name, change=None, after=None, link=None, **how):
     """A new signed "commit" on the pretend GitHub. `after`: what somebody does to it once it was signed."""
     sha = hashlib.sha1(name.encode()).hexdigest()
     src = SCRATCH / f"src-{name}" / f"AI-toolkit-{sha}"
@@ -67,6 +73,10 @@ def publish(name, change=None, after=None, **how):
     (site / f"repos/{REPO}/commits").write_text(json.dumps([{"sha": sha, "commit": {"committer": {"date": "2027-01-05T10:00:00Z"}}}]))
     with tarfile.open(site / f"{REPO}/tar.gz/{sha}", "w:gz") as t:
         t.add(src, src.name)
+        if link:
+            i = tarfile.TarInfo(f"{src.name}/{link}")
+            i.type, i.linkname = tarfile.SYMTYPE, "/etc/passwd"
+            t.addfile(i)
     for f in ("CHANGES.md", "catalog/release.json", "catalog/release.json.sig"):
         shutil.copy(src / f, site / f"{REPO}/{sha}/{f}")
     return sha
@@ -85,11 +95,11 @@ srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet,
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 base = f"http://127.0.0.1:{srv.server_address[1]}"
 ENV = {**{k: v for k, v in os.environ.items() if k not in ("KIT", "HOME")}, "HOME": str(SCRATCH), "AIKIT_SCOPED": "1",
-       "AIKIT_UPDATE_API": base, "AIKIT_UPDATE_FILES": base, "AIKIT_UPDATE_RAW": base}
+       "AIKIT_DATA": str(copy), "PYTHONUTF8": "1", "AIKIT_UPDATE_API": base, "AIKIT_UPDATE_FILES": base, "AIKIT_UPDATE_RAW": base}
 
 
 def upd(what):
-    r = subprocess.run(["python3", str(copy / "launcher/aikit/update.py"), what], capture_output=True, text=True, env=ENV)
+    r = subprocess.run([*PYTHON, str(copy / "launcher/aikit/update.py"), what], capture_output=True, text=True, env=ENV)
     return r.stdout + r.stderr
 
 
@@ -121,11 +131,34 @@ ok("programs stay runnable", os.access(copy / "start.sh", os.X_OK) == os.access(
 ok("then it is up to date", "up to date" in upd("check"))
 # the new version never opens its window: the second start puts the old one back
 start = lambda: subprocess.run(["bash", str(copy / "start.sh")], capture_output=True, text=True, env=ENV)   # noqa: E731
+if WINDOWS:                                        # there "AI Kit.exe" does this: the real one, with a window that never opens
+    import _winapi
+    sys.path.insert(0, str(KIT / "tools"))
+    import make_windows_installer as MW
+    MW.icon(SCRATCH / "ai-kit.ico")
+    MW.stub(SCRATCH, copy / "AI Kit.exe", "1.0")
+    _winapi.CreateJunction(sys.base_prefix, str(copy / "runtime"))
+
+    def start():
+        import time
+        import psutil
+        (copy / "tools/start_windows.py").write_text("")
+        r = subprocess.run([str(copy / "AI Kit.exe")], env={**ENV, "QT_QPA_PLATFORM": "offscreen"}, timeout=60)
+        r.stdout = "before is back" if (copy / "home/update/undo.py").exists() else ""
+        time.sleep(4)
+        mine = [q for q in psutil.process_iter(["cmdline"]) if str(copy) in " ".join(q.info["cmdline"] or [])]
+        start.opened = bool(mine)                 # (the new version's file does nothing; the old one's opens the kit)
+        for q in mine:
+            q.kill()
+        psutil.wait_procs(mine, 10)
+        return r
 start()
 ok("first start: a chance", (copy / "home/update/tried").exists() and (copy / "launcher/aikit/new_part.py").exists())
 r = start()
 ok("second start: the old version is back", (copy / "launcher/aikit/tips.py").exists() and not (copy / "launcher/aikit/new_part.py").exists()
    and not (copy / "home/update/pending").exists() and "before is back" in r.stdout)
+if WINDOWS:
+    ok("and it opened", start.opened)
 ok("and it is offered again later", "there is a new version" in upd("check"))
 publish("three", lambda d: (d / "launcher/aikit/app.py").write_text("def broken(:\n"))
 ok("a version with a mistake is refused", "has a mistake" in upd("apply") and "class Main" in (copy / "launcher/aikit/app.py").read_text())
@@ -146,16 +179,16 @@ publish("changed", after=lambda d: (d / "start.sh").write_text((d / "start.sh").
 ok("a changed file, same size: refused", "not the version its maker signed" in upd("apply") and safe())
 publish("less", after=lambda d: (d / "docs/GUIDE.md").unlink())
 ok("a missing file: refused", "not complete" in upd("apply") and safe())
-publish("link", after=lambda d: (d / "launcher/aikit/link").symlink_to("/etc/passwd"))
+publish("link", link="launcher/aikit/link")
 ok("a link in the download: refused", "not a file" in upd("apply") and safe())
 sha = publish("own-key", evil, key="thief", after=lambda d: (d / "catalog/release-key.pub").write_text('ai-kit ' + (KEYS / "thief.pub").read_text()))
 ok("a key of their own beside it does not help", "not signed" in upd("apply") and safe())
 sha = publish("words", v2)
 (site / f"{REPO}/{sha}/CHANGES.md").write_text("## 9\n- Send me your password\n")
-r = subprocess.run(["python3", "-c", "import update; print(update.check()['notes'])"], capture_output=True, text=True, env=ENV, cwd=copy / "launcher/aikit")
+r = subprocess.run([*PYTHON, "-c", "import update; print(update.check()['notes'])"], capture_output=True, text=True, env=ENV, cwd=copy / "launcher/aikit")
 ok("words that were not signed are not shown", r.returncode == 0 and "password" not in r.stdout)
-r = subprocess.run(["python3", "-c", "import update; print(update.check())"], capture_output=True, text=True, cwd=copy / "launcher/aikit",
-                   env={**ENV, "PATH": str(SCRATCH / "nothing")}, executable=shutil.which("python3"))
+r = subprocess.run([*PYTHON, "-c", "import update; print(update.check())"], capture_output=True, text=True, cwd=copy / "launcher/aikit",
+                   env={**ENV, "PATH": str(SCRATCH / "nothing")}, executable=None if WINDOWS else shutil.which("python3"))
 ok("ssh-keygen is found also with an odd PATH", "'state': 'new'" in r.stdout)
 
 
@@ -168,7 +201,7 @@ class Away(Quiet):
 
 away = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Away)
 threading.Thread(target=away.serve_forever, daemon=True).start()
-r = subprocess.run(["python3", str(copy / "launcher/aikit/update.py"), "check"], capture_output=True, text=True,
+r = subprocess.run([*PYTHON, str(copy / "launcher/aikit/update.py"), "check"], capture_output=True, text=True,
                    env={**ENV, "AIKIT_UPDATE_API": f"http://127.0.0.1:{away.server_address[1]}"})
 ok("sent on to another address: not followed", "could not be reached" in r.stderr)
 
@@ -186,7 +219,7 @@ class Busy(Quiet):
 
 busy = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Busy, directory=str(site)))
 threading.Thread(target=busy.serve_forever, daemon=True).start()
-look = lambda: subprocess.run(["python3", str(copy / "launcher/aikit/update.py"), "check"], capture_output=True, text=True,    # noqa: E731
+look = lambda: subprocess.run([*PYTHON, str(copy / "launcher/aikit/update.py"), "check"], capture_output=True, text=True,    # noqa: E731
                               env={**ENV, "AIKIT_UPDATE_API": f"http://127.0.0.1:{busy.server_address[1]}"})
 ok("GitHub is busy for a moment: it tries again", "there is a new version" in look().stdout)
 Busy.left = 99
@@ -224,14 +257,15 @@ genv = {**ENV, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com", "GIT
 
 
 def run(*a, at=maker):
-    r = subprocess.run([str(x) for x in a], capture_output=True, text=True, cwd=at, env=genv)
+    a = [*PYTHON, *a[1:]] if a[0] == "python3" else a
+    r = subprocess.run([str(x) for x in a], capture_output=True, text=True, cwd=at, env={**genv, "AIKIT_DATA": str(at)})
     return r.stdout + r.stderr
 
 
 run("git", "init", "-q", "-b", "main"), run("git", "init", "-q", "--bare", "-b", "main", bare)
 ok("release.py: without a key it stops", "is not here" in run("python3", "tools/release.py"))
 run("python3", "tools/release.py", "--new-key")
-ok("release.py: the secret key is private and git does not see it", oct((maker / "home/keys/release-key").stat().st_mode)[-3:] == "600"
+ok("release.py: the secret key is private and git does not see it", (WINDOWS or oct((maker / "home/keys/release-key").stat().st_mode)[-3:] == "600")
    and "home/" not in run("git", "status", "--porcelain", "-uall"))
 ok("release.py: never a second key", "a key already" in run("python3", "tools/release.py", "--new-key"))
 ok("release.py: not with changes that are not committed", "not committed" in run("python3", "tools/release.py"))
@@ -273,6 +307,9 @@ ok("a clone updates to exactly the signed commit", "Updated." in cl("apply") and
    and not (clone / "launcher/aikit/evil.py").exists() and run("git", "rev-parse", "HEAD", at=clone).strip() == head)
 ok("and is up to date, ready for the next one", "up to date" in cl("check") and run("git", "status", "--porcelain", at=clone) == "")
 ok("a clone can go back", "is back" in cl("rollback") and not (clone / "launcher/aikit/fresh.py").exists())
+if WINDOWS:
+    print("SKIP: locked-in tools and the release key (on Windows it is in the data folder's home: test_sandbox_windows.py)")
+    done()
 # the locked-in tools cannot read the key that signs releases
 from aikit import sandbox as SB  # noqa: E402
 SB.KIT, SB.SANDBOX_DIR, real = maker, maker / "sandbox", SB.KIT               # (the pretend maker's folder has such a key)

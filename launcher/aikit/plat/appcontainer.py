@@ -169,10 +169,24 @@ def may(path: Path, sid) -> bool:
 
 
 class Grants:
-    """Folders of the user's that a box was let into, written down first: after a crash the next start takes the rights back."""
+    """Folders of the user's that a box was let into, written down first: after a crash the next start takes the rights back.
+    Each line says which program gave them, so that one that starts leaves the rights of another that still runs alone."""
 
     def __init__(self, book: Path) -> None:
         self.book, self.lock = book, threading.Lock()
+        self.me = self._stamp(os.getpid())
+
+    @staticmethod
+    def _stamp(pid: int) -> str:
+        """A program, also told apart from a later one with the same number ("" = it is gone)."""
+        import psutil
+        try:
+            return f"{pid}@{psutil.Process(pid).create_time():.0f}"
+        except psutil.Error:
+            return ""
+
+    def _runs(self, who: str) -> bool:
+        return bool(who) and self._stamp(int(who.partition("@")[0])) == who
 
     def _read(self) -> list:
         try:
@@ -189,17 +203,18 @@ class Grants:
     def give(self, box: str, path: Path, rights: int) -> None:
         with self.lock:
             rows = self._read()
-            if [box, str(path)] not in rows:
-                self._write(rows + [[box, str(path)]])
+            if [box, str(path), self.me] not in rows:
+                self._write(rows + [[box, str(path), self.me]])
             allow(path, box_sid(box), rights)
 
-    def take_back(self, box: str | None = None) -> None:
-        """All of one box, or of every box."""
+    def take_back(self, mine: bool = True) -> None:
+        """What this program gave, and what one gave that is not there any more. (mine=False: only the latter)"""
         with self.lock:
-            keep = []
-            for b, p in self._read():
-                if box not in (None, b):
-                    keep.append([b, p])
+            rows = [(*r, "")[:3] for r in self._read()]
+            keep = [[b, p, who] for b, p, who in rows if (who == self.me and not mine) or (who != self.me and self._runs(who))]
+            still = {(b, p) for b, p, _who in keep}
+            for b, p in dict.fromkeys((b, p) for b, p, _who in rows):
+                if (b, p) in still:
                     continue
                 try:
                     if Path(p).exists():

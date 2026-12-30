@@ -9,7 +9,7 @@ from PySide6.QtCore import QSize, Qt, QTimer, Signal
 from PySide6.QtWidgets import (QButtonGroup, QComboBox, QDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QProgressBar, QPushButton,
                                QScrollArea, QVBoxLayout, QWidget)
 
-from . import DATA, fit, hw, icons, theme
+from . import DATA, fit, hw, icons, plat, theme
 from .downloads import PARALLEL, Manager, files_for, item_status, load_catalog, make_links, parts_of
 from .widgets import Badge
 
@@ -173,6 +173,11 @@ class DownloadsDialog(QDialog):
         head.setSpacing(12)
         head.addWidget(self.pic)
         head.addLayout(names, 1)
+        if plat.WINDOWS:                                  # (setup.sh gets them on Linux)
+            self.parts_b = QPushButton("Program parts…")
+            self.parts_b.setToolTip("The engines and tools behind the kit's pages: which are here, and get the others.")
+            self.parts_b.clicked.connect(lambda: self.parent().show_parts())
+            head.addWidget(self.parts_b)
         head.addWidget(self.many)
         head.addWidget(self.all_b)
 

@@ -25,7 +25,7 @@ KIT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(KIT / "launcher" / "aikit"))
 import update as U  # noqa: E402 - the same code that checks it on the other side
 
-PRIVATE = KIT / "home" / "keys" / "release-key"
+PRIVATE = U.DATA / "home" / "keys" / "release-key"      # (U.DATA: the kit's own folder on Linux, the data folder on Windows)
 
 
 def git(*a: str) -> str:
@@ -38,7 +38,7 @@ def new_key() -> None:
     PRIVATE.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", U.PURPOSE, "-f", str(PRIVATE)], check=True)
     kind, key = PRIVATE.with_suffix(".pub").read_text().split()[:2]
-    (KIT / U.KEY).write_text(f'{U.WHO} namespaces="{U.PURPOSE}" {kind} {key}\n')
+    (KIT / U.KEY).write_text(f'{U.WHO} namespaces="{U.PURPOSE}" {kind} {key}\n', newline="\n")
     print(f"Made {PRIVATE} (secret: keep a copy somewhere safe) and {U.KEY} (public: commit it).")
 
 

@@ -1968,9 +1968,21 @@ class Main(QMainWindow):
                 return f"“{self.modes[p.mode_id]['title']}” is working."
         if self.downloads and self.downloads.jobs:
             return "Downloads are running."
+        if getattr(self, "parts", None) is not None and self.parts.running():
+            return "Program parts are being installed."
         if self.benching:
             return "The benchmark is running."
         return ""
+
+    def show_parts(self) -> None:
+        """The program parts (Windows): see which are here, and get the others."""
+        from .parts_ui import PartsDialog
+        if getattr(self, "parts", None) is None:
+            self.parts = PartsDialog(self)
+            self.parts.changed.connect(self.downloads_changed)
+        self.parts.show()
+        self.parts.raise_()
+        self.parts.activateWindow()
 
     def show_benchmark(self) -> None:
         from .bench_ui import BenchmarkDialog
@@ -2018,6 +2030,11 @@ class Main(QMainWindow):
 
     def first_start(self) -> None:
         """The very first time: the tour, and behind it the best chat model that came with the kit loads by itself."""
+        from .parts_ui import missing_core
+        if missing_core():                            # (just installed on Windows: its engines come first, then the tour)
+            self.show_parts()
+            self.parts.changed.connect(lambda: None if missing_core() or self.state.get("parts.tour") else (self.state.update({"parts.tour": True}), self.show_tips()))
+            return
         self.show_tips()
         v = self.current_settings().get("variant") if self.group() == "llm" else None
         if v and self.have(v) and self.badge.level in ("gpu", "split", "slow") and not self.running and self.busy is None:

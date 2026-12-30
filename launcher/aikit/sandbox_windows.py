@@ -236,6 +236,7 @@ class WindowsSandboxes:
         env.update(TMPDIR=str(tmp), TEMP=str(tmp), TMP=str(tmp), XDG_CACHE_HOME=str(sess / "cache"), HOME=str(home), USERPROFILE=str(home),
                    LOCALAPPDATA=str(home / "AppData" / "Local"), APPDATA=str(home / "AppData" / "Roaming"), XDG_CONFIG_HOME=str(home / ".config"),
                    XDG_DATA_HOME=str(home / ".local" / "share"), XDG_STATE_HOME=str(home / ".local" / "state"), AIKIT_BIND=at)
+        env.update(NUMBA_CACHE_DIR=str(sess / "cache" / "numba"))      # (numba would ask Windows for the user's own folder, which is closed to it)
         env.update(spec.env)
         if self.mode == "none":
             return spec.cmd, env
