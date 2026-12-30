@@ -8,10 +8,11 @@ from __future__ import annotations
 
 import os
 import shutil
-import signal
 import subprocess
 import time
 from pathlib import Path
+
+from . import plat
 
 os.environ.setdefault("QT_FFMPEG_DECODING_HW_DEVICE_TYPES", "")   # never take graphics memory from the AI
 if "qt.multimedia" not in os.environ.get("QT_LOGGING_RULES", ""):     # no FFmpeg banner for every file opened
@@ -89,7 +90,7 @@ class Player:
             args += ["-window_title", Path(path).name] if video else ["-nodisp"]
             self.p = subprocess.Popen(args + [str(path)], stdin=subprocess.DEVNULL, start_new_session=True)
         else:
-            subprocess.Popen(["xdg-open", str(path)])
+            plat.open_path(path, Path(os.environ.get("REAL_HOME") or Path.home()))
         self.t0 = time.monotonic()
 
     def seek(self, t: float) -> None:
@@ -103,14 +104,14 @@ class Player:
         if self.q is not None:
             self.q.pause()
         elif self.playing() and self.paused_at is None:
-            os.killpg(self.p.pid, signal.SIGSTOP)
+            plat.pause_group(self.p)
             self.paused_at = time.monotonic()
 
     def resume(self) -> None:
         if self.q is not None:
             self.q.play()
         elif self.p and self.p.poll() is None and self.paused_at is not None:
-            os.killpg(self.p.pid, signal.SIGCONT)
+            plat.go_on_group(self.p)
             self.t0 += time.monotonic() - self.paused_at
             self.paused_at = None
 
@@ -131,8 +132,8 @@ class Player:
             return
         if self.p and self.p.poll() is None:
             try:
-                os.killpg(self.p.pid, signal.SIGTERM)
-                os.killpg(self.p.pid, signal.SIGCONT)      # a paused player only ends once it runs again
+                plat.stop_group(self.p)
+                plat.go_on_group(self.p)      # a paused player only ends once it runs again
             except ProcessLookupError:
                 pass
             try:
@@ -166,20 +167,44 @@ class Recorder:
 
     def __init__(self) -> None:
         self.p: subprocess.Popen | None = None
+        self.qt = None                 # (capture session, its input, the recorder) where Qt does the recording
+
+    def _start_qt(self, path: str | Path) -> None:
+        from PySide6.QtMultimedia import QAudioInput, QMediaCaptureSession, QMediaFormat, QMediaRecorder
+        session, mic, rec = QMediaCaptureSession(), QAudioInput(), QMediaRecorder()
+        session.setAudioInput(mic)
+        session.setRecorder(rec)
+        f = QMediaFormat(QMediaFormat.Wave)
+        f.setAudioCodec(QMediaFormat.AudioCodec.Wave)
+        rec.setMediaFormat(f)
+        rec.setAudioSampleRate(24000)
+        rec.setAudioChannelCount(1)
+        rec.setOutputLocation(QUrl.fromLocalFile(str(path)))
+        self.qt = session, mic, rec
+        rec.record()
+
+    def _stop_qt(self) -> None:
+        from PySide6.QtCore import QCoreApplication
+        from PySide6.QtMultimedia import QMediaRecorder
+        rec, t0 = self.qt[2], time.monotonic()
+        rec.stop()
+        while rec.recorderState() != QMediaRecorder.StoppedState and time.monotonic() - t0 < 5:      # (it finishes the file)
+            QCoreApplication.processEvents()
+            time.sleep(0.02)
+        self.qt = None
 
     def start(self, path: str | Path) -> None:
         self.stop()
-        if shutil.which("pw-record"):
-            cmd = ["pw-record", "--rate", "24000", "--channels", "1", "--format", "s16", str(path)]
-        elif shutil.which("arecord"):
-            cmd = ["arecord", "-q", "-f", "S16_LE", "-r", "24000", "-c", "1", str(path)]
-        else:
-            cmd = ["ffmpeg", "-loglevel", "quiet", "-y", "-f", "pulse", "-i", "default", "-ac", "1", "-ar", "24000", str(path)]
+        cmd = plat.recorder(path)
+        if cmd is None:
+            return self._start_qt(path)
         self.p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL)
 
     def stop(self) -> None:
+        if self.qt:
+            self._stop_qt()
         if self.p and self.p.poll() is None:
-            self.p.send_signal(signal.SIGINT)
+            plat.interrupt(self.p)
             try:
                 self.p.wait(5)
             except subprocess.TimeoutExpired:

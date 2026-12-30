@@ -31,18 +31,19 @@ from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox,
                                QProgressBar, QPushButton, QScrollArea, QStackedWidget, QTextEdit,
                                QToolButton, QVBoxLayout, QWidget)
 
-from . import KIT, OUTPUTS, desk, fit, hw, icons, theme, vkmedia
+from . import DATA, KIT, OUTPUTS, desk, fit, hw, icons, plat, theme, vkmedia
 from .downloads import files_for, load_catalog
 from .engines import LiveNumbers, LlmChoice, vision_file
 from . import workflows
 from .mode_ui import now as mode_now
 from .panels import PANELS, Worker
 from .runtime import Runtime, sweep_tmp
+from .sandbox import full
 from .tips import Tour, should_show
 from .widgets import Badge, Elided, ModeButton, Splitter, Switch
 
-STATE = KIT / "home" / "launcher-state.json"
-CLOSING = KIT / "home" / "run" / "closing"      # the process id of a launcher that is still unloading its model
+STATE = DATA / "home" / "launcher-state.json"
+CLOSING = DATA / "home" / "run" / "closing"      # the process id of a launcher that is still unloading its model
 GROUP_TITLE = {"llm": "the language model", "comfy": "the picture / video / music engine",
                "speech": "the speech engine"}
 BLOCKING = ("Not downloaded", "Too big", "Too big for these cards", "Strata needs RTX cards",
@@ -365,6 +366,7 @@ class Main(QMainWindow):
         pl.addWidget(self.sw_net)
         pl.addWidget(self.sw_cmd)
         pl.addWidget(self.sw_sys)
+        self.sw_sys.setVisible(plat.CAN_WORK_ON_COMPUTER)
         self.sys_note = QLabel()
         self.sys_note.setWordWrap(True)
         self.sys_note.hide()
@@ -376,8 +378,9 @@ class Main(QMainWindow):
         self.changes_btn.hide()                       # (only when there is something to show: tick)
         pl.addWidget(self.changes_btn)
         mode = self.runtime.sandboxes.mode
-        if mode != "bwrap":                       # the switches promise less here: say so where they are
+        if not full(self.runtime.sandboxes):      # the switches promise less here: say so where they are
             weak = QLabel("⚠ Commands are only partly sandboxed on this PC" if mode == "landlock" else
+                          "⚠ The sandbox does not work on this PC, so the Agent's commands and file tools are off" if plat.WINDOWS else
                           "⚠ No sandbox on this PC: keep Run commands off")
             weak.setWordWrap(True)
             weak.setObjectName("note")
@@ -386,6 +389,8 @@ class Main(QMainWindow):
                  "still send data out (through the kit's port numbers or the system's services) even with Internet "
                  "blocked. With Run commands off it cannot. setup.sh adds the AppArmor rule that lets bubblewrap "
                  "work (Ubuntu 23.10 and newer)." if mode == "landlock" else
+                 "Windows could not start a program in an AppContainer. Without it nothing would keep a command inside its folder "
+                 "or off the internet." if plat.WINDOWS else
                  "Neither bubblewrap nor Landlock works on this system, so tools run with your own rights and the "
                  "Internet switch only covers what goes through the kit. Run setup.sh, or use Linux 6.7 or newer."))
             pl.addWidget(weak)
@@ -2192,16 +2197,6 @@ class Main(QMainWindow):
         QApplication.quit()
 
 
-def _alive(pid: int) -> bool:
-    try:
-        os.kill(pid, 0)
-        return True
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
-
-
 def _is_closing(pid: int) -> bool:
     try:
         return int(CLOSING.read_text()) == pid
@@ -2236,11 +2231,11 @@ def main() -> None:
     app.setDesktopFileName("ai-kit")            # matches ai-kit.desktop, so the dock shows the kit's icon
     app.setWindowIcon(QIcon(str(KIT / "launcher" / "icon.svg")))
     from PySide6.QtCore import QLockFile
-    (KIT / "home" / "run").mkdir(parents=True, exist_ok=True)
-    lock = QLockFile(str(KIT / "home" / "run" / "launcher.lock"))
+    (DATA / "home" / "run").mkdir(parents=True, exist_ok=True)
+    lock = QLockFile(str(DATA / "home" / "run" / "launcher.lock"))
     lock.setStaleLockTime(0)          # a lock left by a crash is noticed by its dead process id
     pid = lock.getLockInfo()[0]       # (pid, host, app); pid 0 when there is no lock file
-    crashed = bool(pid) and not _alive(pid)
+    crashed = bool(pid) and not plat.alive(pid)
     if not lock.tryLock(100) and not (pid and _is_closing(pid) and _wait_for_close(lock)):
         QMessageBox.information(None, "AI Kit", "The AI Kit is already open. Look for its window "
                                 "(it may be behind another one).")

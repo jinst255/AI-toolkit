@@ -9,20 +9,19 @@ import json
 import os
 import queue
 import shutil
-import signal
 import subprocess
 import threading
 import time
 import urllib.request
 from pathlib import Path
 
-from . import KIT, OUTPUTS, PORTS, accounts
+from . import DATA, KIT, OUTPUTS, PORTS, accounts, env_python, plat
 from .engines import LlmChoice, LlmServer
 from .own_chrome import OwnChrome
-from .sandbox import HIDDEN, NO_CHECKS, EgressProxy, Sandboxes, Spec, Switches
+from .sandbox import HIDDEN, NO_CHECKS, EgressProxy, Sandboxes, Spec, Switches, full
 
-ENVS = KIT / "envs"
-HOME = KIT / "home"
+ENVS = DATA / "envs"
+HOME = DATA / "home"
 
 
 def wait_http(url: str, proc: subprocess.Popen | None, timeout: float, what: str, on_line) -> None:
@@ -45,13 +44,13 @@ def sweep_tmp(days: float = 1) -> int:
     """Folders that browsers and the picture reader left in the kit's temporary folder when they were stopped."""
     old, n = time.time() - days * 86400, 0
     for pattern in ("playwright-artifacts-*", "org.chromium.Chromium.*", "strata-vision-*"):
-        for d in (KIT / "home/tmp").glob(pattern):
+        for d in (DATA / "home/tmp").glob(pattern):
             if not d.is_symlink() and d.is_dir() and d.stat().st_mtime < old:
                 shutil.rmtree(d, ignore_errors=True)
                 n += 1
-    for f in (KIT / "home/slots").glob("*-*-*.bin"):               # conversations put aside (kept-PID-…, task-PID-…) by a kit that is gone: 300 MB each
+    for f in (DATA / "home/slots").glob("*-*-*.bin"):               # conversations put aside (kept-PID-…, task-PID-…) by a kit that is gone: 300 MB each
         pid = f.name.split("-")[1]
-        if f.name.startswith(("kept-", "task-")) and pid.isdigit() and not os.path.exists(f"/proc/{pid}"):
+        if f.name.startswith(("kept-", "task-")) and pid.isdigit() and not plat.alive(int(pid)):
             f.unlink(missing_ok=True)
             n += 1
     return n
@@ -62,14 +61,17 @@ def stop_leftovers() -> list[str]:
     the graphics memory). Only called when the launcher lock was left by a dead process, so nothing
     here belongs to a launcher that is open. Returns the names of what was stopped."""
     import psutil
-    kit = str(KIT)
+
+    def ours(q) -> bool:
+        line = " ".join(q.cmdline())
+        return str(KIT) in line or str(DATA) in line
 
     def listener(port: int):
         for c in psutil.net_connections("tcp"):
             if c.laddr and c.laddr.port == port and c.status == "LISTEN" and c.pid:
                 try:
                     p = psutil.Process(c.pid)
-                    if kit in " ".join(p.cmdline()):
+                    if ours(p):
                         return p
                 except psutil.Error:
                     pass
@@ -86,7 +88,7 @@ def stop_leftovers() -> list[str]:
             continue
         top = p                              # climb to the sandbox or start script that holds it
         try:
-            while (q := top.parent()) and q.pid > 1 and kit in " ".join(q.cmdline()) \
+            while (q := top.parent()) and q.pid > 1 and ours(q) \
                     and "strata_control" not in " ".join(q.cmdline()):
                 top = q
             procs = [top] + top.children(recursive=True)
@@ -106,16 +108,6 @@ def stop_leftovers() -> list[str]:
         if name not in stopped:
             stopped.append(name)
     return stopped
-
-
-def find_terminal() -> list[str] | None:
-    """A terminal window to run OpenCode in."""
-    for t, args in (("x-terminal-emulator", ["-e"]), ("gnome-terminal", ["--"]), ("konsole", ["-e"]),
-                    ("xfce4-terminal", ["-x"]), ("kitty", []), ("alacritty", ["-e"]), ("xterm", ["-e"])):
-        p = shutil.which(t)
-        if p:
-            return [p] + args
-    return None
 
 
 class _Spawner(threading.Thread):
@@ -155,7 +147,7 @@ def comfy_env(gpus: list[int]) -> Path:
     from . import hw
     cards = [g for g in hw.gpus() if g.index in gpus]
     gtx = ENVS / "comfy-gtx"
-    if any(g.kind == "gtx" for g in cards) and (gtx / "bin" / "python").exists():
+    if any(g.kind == "gtx" for g in cards) and plat.env_python(gtx).exists():
         return gtx
     return ENVS / "comfy"
 
@@ -167,7 +159,7 @@ def media_card_ok(g, svc: str = "comfy") -> bool:
     if g.kind == "amd":
         from . import vkmedia
         return svc == "comfy" and vkmedia.sd_ok()
-    return g.kind == "rtx" or (g.kind == "gtx" and not g.no_cuda and (ENVS / "comfy-gtx" / "bin" / "python").exists())
+    return g.kind == "rtx" or (g.kind == "gtx" and not g.no_cuda and env_python("comfy-gtx").exists())
 
 
 class Runtime:
@@ -208,11 +200,11 @@ class Runtime:
         p = self.procs.pop(name, None)
         if p and p.poll() is None:
             try:
-                os.killpg(p.pid, signal.SIGTERM)
+                plat.stop_group(p)
                 p.wait(15)
             except (ProcessLookupError, subprocess.TimeoutExpired):
                 try:
-                    os.killpg(p.pid, signal.SIGKILL)
+                    plat.stop_group(p, hard=True)
                 except ProcessLookupError:
                     pass
         # only a tool this launcher started (never another launcher's or a test's); OpenCode also when left
@@ -226,7 +218,7 @@ class Runtime:
         """A tool's bubblewrap can outlive the process we started: a terminal such as gnome-terminal
         hands the command to its server and returns at once. Find it by its own session folder."""
         import psutil
-        mark = str(KIT / "home" / "run" / "sessions" / name / "")
+        mark = str(DATA / "home" / "run" / "sessions" / name / "")
         for q in psutil.process_iter(["name", "cmdline"]):
             try:
                 if q.info["name"] == "bwrap" and any(a.startswith(mark) for a in q.info["cmdline"] or []):
@@ -242,7 +234,7 @@ class Runtime:
         if self.running(name):
             return True
         import psutil
-        mark = str(KIT / "home" / "run" / "sessions" / name / "")
+        mark = str(DATA / "home" / "run" / "sessions" / name / "")
         for q in psutil.process_iter(["name", "cmdline"]):
             try:
                 if q.info["name"] == "bwrap" and any(a.startswith(mark) for a in q.info["cmdline"] or []):
@@ -314,12 +306,12 @@ class Runtime:
         user = HOME / name
         for d in (out, user / "input", user / "user", user / "temp", user / "triton"):
             d.mkdir(parents=True, exist_ok=True)
-        cmd = [str(env_dir / "bin" / "python"), str(KIT / "apps" / "ComfyUI" / "main.py"),
+        cmd = [str(plat.env_python(env_dir)), str(DATA / "apps" / "ComfyUI" / "main.py"),
                "--listen", "127.0.0.1", "--port", str(port), "--disable-auto-launch", "--offline",
                "--output-directory", str(out), "--input-directory", str(user / "input"),
                "--user-directory", str(user / "user"), "--temp-directory", str(user / "temp"),
-               "--models-directory", str(KIT / "models" / "comfy"),
-               "--database-url", f"sqlite:///{user}/comfyui.db",
+               "--models-directory", str(DATA / "models" / "comfy"),
+               "--database-url", f"sqlite:///{user.as_posix()}/comfyui.db",
                "--preview-method", "latent2rgb"]       # cheap preview frames while it works (the side bar shows them)
         # the kit's own nodes (launcher/comfy_nodes) are loaded from their folder; ComfyUI stays unchanged
         paths = user / "kit-paths.yaml"
@@ -360,7 +352,7 @@ class Runtime:
         voices = HOME / "voices"
         voices.mkdir(parents=True, exist_ok=True)
         env = {"CUDA_VISIBLE_DEVICES": ",".join(str(g) for g in gpus)}
-        cmd = [str(ENVS / "voice" / "bin" / "python"), str(KIT / "tools" / "speech" / "server.py"),
+        cmd = [str(env_python("voice")), str(KIT / "tools" / "speech" / "server.py"),
                "--port", str(PORTS["speech"]), "--out", str(out), "--voices", str(voices)]
         spec = Spec("speech", cmd, in_ports=[PORTS["speech"]], rw=[str(out), str(voices)], gpu=True,
                     gate_shells=False, env=env)
@@ -379,7 +371,7 @@ class Runtime:
         (sx / "secret").write_text(secret)
         settings.write_text(tpl.replace("@SECRET@", secret).replace("@PORT@", str(PORTS["searxng"]))
                             .replace("@PROXY@", f"http://127.0.0.1:{PORTS['proxy']}"))
-        cmd = [str(ENVS / "searxng" / "bin" / "python"), "-m", "searx.webapp"]
+        cmd = [str(env_python("searxng")), "-m", "searx.webapp"]
         spec = Spec("searxng", cmd, out_ports=[PORTS["proxy"]], in_ports=[PORTS["searxng"]], rw=[str(sx)],
                     gate_shells=False, env={"SEARXNG_SETTINGS_PATH": str(settings)}, cwd=str(sx))
         p = self._spawn("searxng", spec)
@@ -391,7 +383,7 @@ class Runtime:
         if self.running("pages"):
             return
         from .research import UA
-        cmd = [str(ENVS / "browser" / "bin" / "python"), str(KIT / "tools" / "research" / "page_reader.py"),
+        cmd = [str(env_python("browser")), str(KIT / "tools" / "research" / "page_reader.py"),
                "--port", str(PORTS["pages"]), "--proxy", f"http://127.0.0.1:{PORTS['proxy']}", "--ua", UA]
         spec = Spec("pages", cmd, out_ports=[PORTS["proxy"]], in_ports=[PORTS["pages"]], gate_shells=False,
                     env={"PLAYWRIGHT_BROWSERS_PATH": str(ENVS / "ms-playwright")})
@@ -401,7 +393,7 @@ class Runtime:
     def page_reader(self):
         """For research.run(pages=…): started when a page first needs it."""
         from .research import PageReader
-        return PageReader(self.start_pages) if (ENVS / "browser" / "bin" / "python").exists() else None
+        return PageReader(self.start_pages) if env_python("browser").exists() else None
 
     def browser_window(self) -> dict:
         """The user's two switches for the browser window, as its agent wants them."""
@@ -437,7 +429,7 @@ class Runtime:
         if chrome and not self.own.connected:
             raise RuntimeError("Your own Chrome is not connected (My Chrome → Connect).")
         if signed_in and not accounts.available(self.sandboxes):
-            raise RuntimeError("The signed-in browser needs the full sandbox (bubblewrap): see the README.")
+            raise RuntimeError("The signed-in browser needs the full sandbox (" + plat.FULL_SANDBOX + "): see the README.")
         self._kill("browser")                  # (before its profile is touched)
         shutil.rmtree(OUTPUTS / "downloads" / ".attached", ignore_errors=True)
         if signed_in:
@@ -455,7 +447,7 @@ class Runtime:
                 self.start_searxng(on_line)
             except Exception as e:  # noqa: BLE001 - it can still open known sites
                 on_line(f"search is not available ({e}); the browser starts without it")
-        cmd = [str(ENVS / "browser" / "bin" / "python"), str(KIT / "tools" / "browser" / "kit_browser.py"),
+        cmd = [str(env_python("browser")), str(KIT / "tools" / "browser" / "kit_browser.py"),
                "--port", str(PORTS["browser"]), "--profile", str(prof),
                "--llm", f"http://127.0.0.1:{PORTS['llm']}/v1", "--proxy", f"http://127.0.0.1:{PORTS['proxy']}",
                "--downloads", str(OUTPUTS / "downloads"), "--searx", f"http://127.0.0.1:{PORTS['searxng']}",
@@ -481,14 +473,16 @@ class Runtime:
 
     def open_opencode(self, folder: str, model_id: str, context: int, mode: str = "auto") -> None:
         from . import opencode_cfg
+        if plat.ONLY_IN_SANDBOX and not full(self.sandboxes):
+            raise RuntimeError(f"OpenCode needs the full sandbox ({plat.FULL_SANDBOX}), which does not work on this PC.")
         # with bubblewrap the gate blocks commands live; without it, OpenCode is told to refuse them
-        opencode_cfg.write(model_id, context, mode, self.sandboxes.mode == "bwrap" or self.switches.get("commands"))
-        term = find_terminal()
-        if not term:
-            raise RuntimeError("No terminal program found (install gnome-terminal or xterm).")
+        opencode_cfg.write(model_id, context, mode, full(self.sandboxes) or self.switches.get("commands"))
+        term = plat.terminal()
+        if term is None:
+            raise RuntimeError(plat.TERMINAL_HINT)
         from .sandbox import kit_python
         cmd = [kit_python(), str(KIT / "tools" / "opencode" / "run.py"), str(PORTS["opencode"]),
-               str(KIT / "bin" / "opencode"), folder]
+               str(plat.program(DATA / "bin" / "opencode")), folder]
         spec = Spec("opencode", cmd, out_ports=[PORTS["llm"], PORTS["proxy"]], own_ports=[PORTS["opencode"]],
                     rw=[folder, str(HOME / ".local" / "share" / "opencode"), str(HOME / ".local" / "state"),
                         str(HOME / ".cache" / "opencode"), str(HOME / ".config" / "opencode")],

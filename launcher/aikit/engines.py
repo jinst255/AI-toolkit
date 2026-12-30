@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import json
 import os
-import signal
 import subprocess
 import threading
 import time
@@ -18,9 +17,9 @@ import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import KIT, PORTS, fit, hw
+from . import DATA, PORTS, fit, hw, plat
 
-LOGS = KIT / "home" / "logs"
+LOGS = DATA / "home" / "logs"
 
 
 @dataclass
@@ -44,7 +43,7 @@ def vision_file(model: dict, variant: dict, engine: str) -> Path | None:
     """The picture reader for this model and engine, if it is downloaded (Strata: *-Vision.strata next to its
     packs; llama.cpp: an mmproj*.gguf next to the model file)."""
     if engine == "strata":
-        root = KIT / "models" / "strata" / "models"
+        root = DATA / "models" / "strata" / "models"
         for d in sorted(root.glob(model.get("id", "?") + "*")) if root.is_dir() else []:
             for f in d.glob("*-Vision.strata"):
                 if f.with_name(f.name + ".done").exists() or f.with_name(f.name + ".ok").exists():
@@ -53,7 +52,7 @@ def vision_file(model: dict, variant: dict, engine: str) -> Path | None:
     g = variant.get("gguf")
     if not g:
         return None
-    for f in sorted((KIT / g).parent.glob("mmproj*.gguf")):
+    for f in sorted((DATA / g).parent.glob("mmproj*.gguf")):
         if f.with_name(f.name + ".ok").exists():
             return f
     return None
@@ -61,7 +60,7 @@ def vision_file(model: dict, variant: dict, engine: str) -> Path | None:
 
 def slot_dir() -> Path:
     """Where the chat model parks a conversation while a tool has the graphics card (deleted when put back)."""
-    d = KIT / "home" / "slots"
+    d = DATA / "home" / "slots"
     d.mkdir(parents=True, exist_ok=True, mode=0o700)
     return d
 
@@ -72,7 +71,7 @@ def strata_slot_path(variant: dict) -> None:
     model = variant.get("strata_model")
     if not model:
         return
-    folder = KIT / "home" / ".local" / "share" / "strata" / "install"
+    folder = DATA / "home" / ".local" / "share" / "strata" / "install"
     f = folder / f"strata-{variant.get('strata_family', '')}-{model}.json".lower()   # Strata's tag: family + build
     try:
         cfg = json.loads(f.read_text())
@@ -97,7 +96,7 @@ def _get(url: str, timeout: float = 2.0):
 
 def _engine_log_tail(lines: int = 60) -> str:
     """The end of Strata's newest engine log (the reason a start failed)."""
-    logs = sorted((KIT / "home" / ".local" / "state" / "strata" / "launch").glob("*.engine.log"),
+    logs = sorted((DATA / "home" / ".local" / "state" / "strata" / "launch").glob("*.engine.log"),
                   key=lambda p: p.stat().st_mtime)
     if not logs:
         return ""
@@ -126,7 +125,7 @@ def strata_env() -> dict:
 def llama_server_bin(vulkan: bool = False) -> Path | None:
     """vulkan: an AMD card is used, or an NVIDIA one the CUDA build cannot drive (cuda_works)."""
     for flavour in (("vulkan", "cpu") if vulkan else ("cuda", "vulkan", "cpu")):
-        p = KIT / "engines" / "llama.cpp" / flavour / "llama-server"
+        p = plat.program(DATA / "engines" / "llama.cpp" / flavour / "llama-server")
         if p.exists():
             return p
     return None
@@ -140,7 +139,7 @@ def cuda_works() -> bool:
     before the GTX 9xx: then the Vulkan build does the job. Asked once."""
     global _cuda
     if _cuda is None:
-        exe = KIT / "engines" / "llama.cpp" / "cuda" / "llama-server"
+        exe = plat.program(DATA / "engines" / "llama.cpp" / "cuda" / "llama-server")
         try:
             out = subprocess.run([str(exe), "--list-devices"], capture_output=True, text=True, timeout=60).stdout
         except (OSError, subprocess.SubprocessError):
@@ -162,9 +161,9 @@ class LlmServer:
     def _strata_cmd(self, c: LlmChoice) -> list[str]:
         v = c.variant
         strata_slot_path(v)
-        cmd = [str(KIT / "bin" / "strata"), "launch", "--family", v["strata_family"], "--model", v["strata_model"],
+        cmd = [str(plat.program(DATA / "bin" / "strata")), "launch", "--family", v["strata_family"], "--model", v["strata_model"],
                "--context", str(c.context), "--vision", self._vision_mode(c), "--tune", "skip", "--access", "local",
-               "--port", str(c.port), "--data-dir", str(KIT / "models" / "strata"), "--yes", "--no-tui",
+               "--port", str(c.port), "--data-dir", str(DATA / "models" / "strata"), "--yes", "--no-tui",
                "--restart", "--effort", "high" if c.thinking else "off"]
         if v.get("strata_ple"):
             cmd += ["--ple", v["strata_ple"]]
@@ -192,7 +191,7 @@ class LlmServer:
             raise RuntimeError("llama.cpp is not installed (engines/llama.cpp)")
         v = c.variant
         ctx = min(c.context, fit.context_max(c.model, v))      # (never more than the model was trained for)
-        cmd = [str(binp), "-m", str(KIT / v["gguf"]), "--host", "127.0.0.1", "--port", str(c.port),
+        cmd = [str(binp), "-m", str(DATA / v["gguf"]), "--host", "127.0.0.1", "--port", str(c.port),
                "-c", str(ctx), "--jinja", "--metrics", "--flash-attn", "on", "--no-webui",
                "-a", v["id"], "--cache-type-k", "q8_0", "--cache-type-v", "q8_0", "-np", "1",
                "--slot-save-path", str(slot_dir()),
@@ -305,25 +304,25 @@ class LlmServer:
         p = self.launching
         if p and p.poll() is None:       # still loading: stop `strata launch` first, then its server below
             try:
-                os.killpg(p.pid, signal.SIGTERM)
+                plat.stop_group(p)
                 p.wait(10)
             except (ProcessLookupError, subprocess.TimeoutExpired):
                 pass
         if self.choice and self.choice.engine == "strata" or self.choice is None:
             self._stop_strata()
         if self.proc and self.proc.poll() is None:
-            os.killpg(self.proc.pid, signal.SIGTERM)
+            plat.stop_group(self.proc)
             try:
                 self.proc.wait(30)
             except subprocess.TimeoutExpired:
-                os.killpg(self.proc.pid, signal.SIGKILL)
+                plat.stop_group(self.proc, hard=True)
         self.proc, self.choice = None, None
 
     def _stop_strata(self) -> None:
         """Stop the Strata server on this launcher's port, and only that one: a plain `strata launch --stop`
         stops every server Strata started on this computer (another launcher's, or a test's)."""
         port = self.choice.port if self.choice else PORTS["llm"]
-        strata = str(KIT / "bin" / "strata")
+        strata = str(plat.program(DATA / "bin" / "strata"))
         try:
             r = subprocess.run([strata, "launch", "--status", "--output", "json"], capture_output=True, text=True,
                                timeout=60, env=strata_env())

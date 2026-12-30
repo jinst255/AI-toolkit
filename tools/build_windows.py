@@ -1,0 +1,388 @@
+#!/usr/bin/env python3
+"""Get the kit's program parts on Windows (tools/build.sh does this on Linux). Standard library only.
+
+    python tools/build_windows.py                    everything this PC can use
+    python tools/build_windows.py chat sound         only these parts
+    python tools/build_windows.py --list             what there is, and what is installed
+    python tools/build_windows.py --update           renew only what is here and whose pinned version changed
+    python tools/build_windows.py --runtime FOLDER   only the Python the window itself runs with, into FOLDER
+
+Every download is a pinned version checked against its SHA-256 (tools/windows-parts.json), and every Python package
+against the hashes in docs/env-versions/windows/. Nothing is installed into Windows: no administrator rights, no registry,
+no PATH. Parts go to the data folder (--data, or AIKIT_DATA; normally "AI-Kit" in your user folder). Safe to run again:
+what is there already is skipped, and a part only appears in its place when it is complete.
+
+Each environment is a whole Python of its own (not a venv, which only points at another folder), so the data folder can
+be moved."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tarfile
+import time
+import urllib.error
+import urllib.request
+import zipfile
+from pathlib import Path
+
+KIT = Path(__file__).resolve().parents[1]
+FILES = json.loads((KIT / "tools" / "windows-parts.json").read_text(encoding="utf-8"))["files"]
+REQS = KIT / "docs" / "env-versions" / "windows"
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+INDEX = {"comfy": "https://download.pytorch.org/whl/cu130", "comfy-gtx": "https://download.pytorch.org/whl/cu126",
+         "voice": "https://download.pytorch.org/whl/cu124"}
+
+# part: (what it is for, about how big it is on the disk in GB, small models that belong to it)
+PARTS = {
+    "chat": ("Chat and the Agent (llama.cpp)", 1.4, []),
+    "sound": ("Sound and video files (ffmpeg)", 0.3, []),
+    "shell": ("The Agent's commands (busybox)", 0.01, []),
+    "read": ("Read scans and pictures of text", 0.6, ["birefnet-lite"]),
+    "listen": ("Speech to text", 0.2, ["whisper-base", "whisper-small"]),
+    "browser": ("Browse for me, page checks and PDFs (Chromium)", 0.9, []),
+    "research": ("Web search (SearXNG)", 0.3, []),
+    "voice": ("Read aloud and voice cloning", 6.0, ["kokoro", "chatterbox"]),
+    "pictures": ("Pictures, music and video (ComfyUI)", 7.0, ["realesrgan-x4", "demucs-htdemucs"]),
+    "code": ("The Code tool (OpenCode)", 0.2, []),
+    "vulkan-media": ("Pictures and video on AMD cards", 0.1, []),
+}
+
+
+class BuildError(Exception):
+    """Shown to the user as it is."""
+
+
+def data_folder() -> Path:
+    if os.environ.get("AIKIT_DATA"):
+        return Path(os.environ["AIKIT_DATA"])
+    try:
+        return Path((KIT / "data-folder.txt").read_text(encoding="utf-8").strip())     # (chosen in the installer)
+    except OSError:
+        return Path(os.environ.get("USERPROFILE") or Path.home()) / "AI-Kit"
+
+
+def say(text: str) -> None:
+    print(text, flush=True)
+
+
+# ---------------------------------------------------------------- downloads
+def sha256(p: Path) -> str:
+    h = hashlib.sha256()
+    with p.open("rb") as f:
+        while chunk := f.read(1 << 22):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def fetch(name: str, dl: Path) -> Path:
+    """The pinned file, checked. It goes on where it stopped when the connection breaks."""
+    f = FILES[name]
+    end = f["url"].rpartition("/")[2]
+    dest = dl / (name + (".tar.gz" if end.endswith(".tar.gz") else ".exe" if end.endswith(".exe") else ".zip"))
+    if dest.exists() and sha256(dest) == f["sha256"]:
+        return dest
+    dl.mkdir(parents=True, exist_ok=True)
+    part = dest.with_name(dest.name + ".part")
+    part.unlink(missing_ok=True)
+    fails = 0
+    while True:
+        have = part.stat().st_size if part.exists() else 0
+        req = urllib.request.Request(f["url"], headers={"User-Agent": "ai-kit-build"} | ({"Range": f"bytes={have}-"} if have else {}))
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r, part.open("ab" if have and r.status == 206 else "wb") as out:
+                have = have if r.status == 206 else 0
+                size, last = have + int(r.headers.get("Content-Length") or 0), 0.0
+                while chunk := r.read(1 << 20):
+                    out.write(chunk)
+                    have += len(chunk)
+                    if time.time() - last > 2:
+                        last = time.time()
+                        say(f"  {name}: {have / 2**20:.0f}" + (f" of {size / 2**20:.0f} MB" if size else " MB"))
+            if size and have < size:
+                raise OSError("the connection ended early")
+            break
+        except (urllib.error.URLError, OSError) as e:
+            fails += 1
+            if fails > 5 or isinstance(e, urllib.error.HTTPError) and e.code in (401, 403, 404, 410):
+                raise BuildError(f"{name} could not be downloaded ({e}).") from None
+            time.sleep(3 * fails)
+    if sha256(part) != f["sha256"]:
+        part.unlink()
+        raise BuildError(f"{name}: the download is not the file that was tested (checksum mismatch). Nothing was installed.")
+    os.replace(part, dest)
+    return dest
+
+
+def _safe(name: str) -> bool:
+    p = Path(name)
+    return not (p.is_absolute() or p.drive or ".." in p.parts)
+
+
+def unpack(archive: Path, to: Path, strip: int = 0) -> None:
+    """Into an empty folder; `strip` leading folders are left out."""
+    shutil.rmtree(to, ignore_errors=True)
+    to.mkdir(parents=True)
+    if archive.name.endswith(".tar.gz"):
+        with tarfile.open(archive) as t:
+            for m in t:
+                m.name = "/".join(m.name.split("/")[strip:])
+                if m.name and _safe(m.name) and (m.isdir() or m.isreg()):
+                    t.extract(m, to, filter="data")
+        return
+    with zipfile.ZipFile(archive) as z:
+        for i in z.infolist():
+            name = "/".join(i.filename.split("/")[strip:])
+            if not name or name.endswith("/"):
+                continue
+            if not _safe(name):
+                raise BuildError(f"{archive.name} holds a file outside its own folder: not unpacked.")
+            dst = to / name
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            with z.open(i) as a, open("\\\\?\\" + str(dst.resolve()) if os.name == "nt" else dst, "wb") as b:
+                shutil.copyfileobj(a, b, 1 << 20)
+
+
+def remove(p: Path) -> None:
+    """A folder with anything in it (long names, read-only files); one that is in use is reported, not half deleted."""
+    if not p.exists():
+        return
+    away = p.with_name(f".old-{p.name}-{int(time.time() * 1000)}")
+    try:
+        os.replace(p, away)
+    except OSError:
+        raise BuildError(f"{p} is in use. Close the AI Kit and try again.") from None
+
+    def again(fn, path, _exc):
+        os.chmod(path, 0o700)
+        fn(path)
+    try:
+        shutil.rmtree("\\\\?\\" + str(away.resolve()) if os.name == "nt" else away, onexc=again)
+    except OSError:
+        pass                                      # (a leftover folder does no harm; tidy() takes it next time)
+
+
+# ---------------------------------------------------------------- this PC
+def cards() -> list[tuple[int, int]]:
+    """The CUDA compute capability of each NVIDIA card: 7.5 and up is RTX."""
+    try:
+        out = subprocess.run(["nvidia-smi", "--query-gpu=compute_cap", "--format=csv,noheader"], capture_output=True, text=True,
+                             timeout=30, creationflags=NO_WINDOW).stdout
+        return [tuple(map(int, ln.strip().split("."))) for ln in out.splitlines() if ln.strip().replace(".", "").isdigit()]
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return []
+
+
+class Build:
+    def __init__(self, data: Path) -> None:
+        self.data = data
+        self.dl = data / "home" / "dl"
+        self.caps = cards()
+        self.rtx = any(c >= (7, 5) for c in self.caps)
+        self.gtx = any((5, 0) <= c < (7, 5) for c in self.caps)
+
+    # ------------------------------------------------------------ versions
+    def _want(self, part: str) -> str:
+        """What this part consists of now: another text means it has to be renewed."""
+        env = {"read": ["ocr"], "listen": ["listen"], "browser": ["browser"], "research": ["searxng"], "voice": ["voice"],
+               "pictures": self._comfy_envs()}.get(part, [])
+        files = {"chat": ["llama-cpu", "llama-vulkan"] + self._cuda(), "sound": ["ffmpeg"], "shell": ["busybox"], "code": ["opencode"],
+                 "research": ["searxng"], "pictures": ["comfyui"], "vulkan-media": ["sd-vulkan"]}.get(part, [])
+        h = hashlib.sha256()
+        for e in env:
+            h.update((REQS / f"{e}.txt").read_bytes())
+        for f in files + (["python"] if env else []):
+            h.update(FILES[f]["sha256"].encode())
+        return h.hexdigest()[:16]
+
+    def _cuda(self) -> list[str]:
+        return ["llama-cuda13", "cudart13"] if self.caps and not self.gtx else ["llama-cuda12", "cudart12"] if self.caps else []
+
+    def _comfy_envs(self) -> list[str]:
+        return ["comfy"] + (["comfy-gtx"] if self.gtx else [])
+
+    def _stamp(self, part: str) -> Path:
+        return self.data / "parts" / f"{part}.json"
+
+    def installed(self, part: str) -> str:
+        """"", "old" or "ok"."""
+        try:
+            return "ok" if json.loads(self._stamp(part).read_text(encoding="utf-8"))["is"] == self._want(part) else "old"
+        except (OSError, ValueError, KeyError):
+            return ""
+
+    def useful(self) -> list[str]:
+        """The parts this PC can use."""
+        out = [p for p in PARTS if p != "vulkan-media"]
+        return out if self.caps else [p for p in out if p != "pictures"] + ["vulkan-media"]
+
+    # ------------------------------------------------------------ Python environments
+    def uv(self) -> Path:
+        exe = self.data / "bin" / "uv.exe"
+        mark = self.data / "bin" / "uv.version"
+        if not exe.exists() or not mark.exists() or mark.read_text() != FILES["uv"]["version"]:
+            unpack(fetch("uv", self.dl), self.dl / "uv")
+            exe.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(self.dl / "uv" / "uv.exe", exe)
+            mark.write_text(FILES["uv"]["version"])
+        return exe
+
+    def env(self, name: str, to: Path | None = None) -> None:
+        """A complete Python with exactly the packages of its list."""
+        to = to or self.data / "envs" / name
+        uv = self.uv()
+        new = to.with_name(f".new-{to.name}")
+        say(f"-- Python for {name}")
+        remove(new)
+        unpack(fetch("python", self.dl), new, strip=1)
+        for f in new.glob("Lib/EXTERNALLY-MANAGED"):
+            f.unlink()
+        cmd = [str(uv), "pip", "install", "--python", str(new / "python.exe"), "--no-deps", "--require-hashes", "--link-mode", "copy",
+               "--no-config", "--index-strategy", "unsafe-best-match", "-r", str(REQS / f"{name}.txt")]
+        if name in INDEX:
+            cmd += ["--extra-index-url", INDEX[name]]
+        env = {**os.environ, "UV_CACHE_DIR": str(self.data / "home" / ".cache" / "uv"), "UV_PYTHON_INSTALL_DIR": str(self.data / "home" / "dl" / "none"),
+               "UV_PYTHON_DOWNLOADS": "never", "UV_NO_PROGRESS": "1", "UV_HTTP_TIMEOUT": "120", "NO_COLOR": "1"}
+        self._run(cmd, env)
+        remove(to)
+        os.replace(new, to)
+
+    def _run(self, cmd: list[str], env: dict | None = None, cwd: Path | None = None) -> None:
+        p = subprocess.Popen(cmd, env=env, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True,
+                             encoding="utf-8", errors="replace", creationflags=NO_WINDOW)
+        tail: list[str] = []
+        for ln in p.stdout:
+            if ln.strip():
+                tail = (tail + [ln.rstrip()])[-12:]
+                say("  " + ln.rstrip()[:200])
+        if p.wait():
+            raise BuildError(f"{Path(cmd[0]).name} did not finish:\n" + "\n".join(tail))
+
+    # ------------------------------------------------------------ the parts
+    def _put(self, name: str, to: Path, strip: int = 0, more: tuple = ()) -> None:
+        """Unpack a program beside its place, then switch over."""
+        new = to.with_name(f".new-{to.name}")
+        remove(new)
+        unpack(fetch(name, self.dl), new, strip)
+        for extra in more:
+            unpack(fetch(extra, self.dl), self.dl / "extra")
+            for f in (self.dl / "extra").rglob("*"):
+                if f.is_file():
+                    shutil.move(str(f), new / f.name)
+        to.parent.mkdir(parents=True, exist_ok=True)
+        remove(to)
+        os.replace(new, to)
+
+    def do_chat(self) -> None:
+        root = self.data / "engines" / "llama.cpp"
+        self._put("llama-cpu", root / "cpu")
+        self._put("llama-vulkan", root / "vulkan")
+        if cuda := self._cuda():
+            self._put(cuda[0], root / "cuda", more=(cuda[1],))
+        (root / "VERSION").write_text(FILES["llama-cpu"]["version"] + "\n")
+
+    def do_sound(self) -> None:
+        self._put("ffmpeg", self.data / "apps" / "ffmpeg", strip=1)
+
+    def do_shell(self) -> None:
+        dst = self.data / "bin" / "busybox.exe"
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(fetch("busybox", self.dl), dst)
+
+    def do_read(self) -> None:
+        self.env("ocr")
+
+    def do_listen(self) -> None:
+        self.env("listen")
+
+    def do_browser(self) -> None:
+        self.env("browser")
+        say("-- Chromium (Playwright's build)")
+        self._run([str(self.data / "envs/browser/python.exe"), "-m", "playwright", "install", "chromium"],
+                  {**os.environ, "PLAYWRIGHT_BROWSERS_PATH": str(self.data / "envs" / "ms-playwright")})
+
+    def do_research(self) -> None:
+        self._put("searxng", self.data / "apps" / "searxng", strip=1)
+        self.env("searxng")
+
+    def do_voice(self) -> None:
+        self.env("voice")
+
+    def do_pictures(self) -> None:
+        self._put("comfyui", self.data / "apps" / "ComfyUI", strip=1)
+        for e in self._comfy_envs():
+            self.env(e)
+
+    def do_code(self) -> None:
+        self._put("opencode", self.data / "apps" / "opencode")
+
+    def do_vulkan_media(self) -> None:
+        self._put("sd-vulkan", self.data / "engines" / "sd.cpp" / "vulkan")
+
+    def make(self, part: str) -> None:
+        if self.installed(part) == "ok":
+            say(f"{part}: there already")
+            return
+        what, gb, _models = PARTS[part]
+        self.data.mkdir(parents=True, exist_ok=True)
+        if shutil.disk_usage(self.data).free < (gb * 2.2 + 2) * 2**30:         # (the download, the unpacked copy, and some air)
+            raise BuildError(f"Not enough space on {self.data.drive or self.data} for “{what}”: about {gb * 2.2 + 2:.0f} GB free is needed.")
+        say(f"== {what}")
+        getattr(self, "do_" + part.replace("-", "_"))()
+        st = self._stamp(part)
+        st.parent.mkdir(parents=True, exist_ok=True)
+        st.write_text(json.dumps({"is": self._want(part), "when": time.strftime("%Y-%m-%d %H:%M")}), encoding="utf-8")
+
+    def tidy(self) -> None:
+        shutil.rmtree(self.dl, ignore_errors=True)
+        shutil.rmtree(self.data / "home" / ".cache" / "uv", ignore_errors=True)
+        for d in (self.data / "envs", self.data / "apps", self.data / "engines", self.data / "engines" / "llama.cpp"):
+            for old in list(d.glob(".old-*")) + list(d.glob(".new-*")) if d.is_dir() else []:
+                shutil.rmtree(old, ignore_errors=True)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("parts", nargs="*", metavar="PART", help=", ".join(PARTS))
+    ap.add_argument("--data", type=Path, help="the data folder")
+    ap.add_argument("--runtime", type=Path, help="put the window's own Python here, and nothing else")
+    ap.add_argument("--list", action="store_true")
+    ap.add_argument("--update", action="store_true")
+    ap.add_argument("--keep-downloads", action="store_true")
+    ap.add_argument("--no-models", action="store_true", help="leave out the small models that belong to a part")
+    a = ap.parse_args()
+    b = Build((a.data or data_folder()).resolve())
+    try:
+        if a.list:
+            for p, (what, gb, _m) in PARTS.items():
+                say(f"{p:14}{b.installed(p) or '-':5}{gb:5.1f} GB  {what}")
+            return
+        if a.runtime:
+            a.runtime.parent.mkdir(parents=True, exist_ok=True)
+            b.env("launcher", a.runtime.resolve())
+        else:
+            if unknown := [p for p in a.parts if p not in PARTS]:
+                sys.exit(f"There is no part called {unknown[0]}. Parts: {', '.join(PARTS)}")
+            todo = [p for p in PARTS if b.installed(p) == "old"] if a.update else a.parts or b.useful()
+            say(f"Data folder: {b.data}")
+            models: list[str] = []
+            for p in todo:
+                b.make(p)
+                models += PARTS[p][2]
+            if models and not a.update and not a.no_models:
+                say("== Small models these parts need")
+                env = {**os.environ, "AIKIT_DATA": str(b.data), "PYTHONPATH": str(KIT / "launcher"), "PYTHONUTF8": "1"}
+                b._run([sys.executable, "-m", "aikit.downloads", "get", *models], env, KIT / "launcher")
+        if not a.keep_downloads:
+            b.tidy()
+        say("Done.")
+    except BuildError as e:
+        sys.exit(f"{e}")
+
+
+if __name__ == "__main__":
+    main()

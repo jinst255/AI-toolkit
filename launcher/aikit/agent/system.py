@@ -31,10 +31,10 @@ import subprocess
 import time
 from pathlib import Path
 
-from .. import KIT, REAL_HOME, desk
+from .. import DATA, KIT, REAL_HOME, desk
 from . import modes
 
-BACKUPS = KIT / "home" / "system-backups"       # copies of files before a change: <task>/<n>/…
+BACKUPS = DATA / "home" / "system-backups"       # copies of files before a change: <task>/<n>/…
 KEEP_DAYS = 60
 MAX_BACKUP = 300 * 2**20
 MAX_OUTPUT = 7000

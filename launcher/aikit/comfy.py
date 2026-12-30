@@ -15,7 +15,7 @@ import urllib.request
 import uuid
 from pathlib import Path
 
-from . import KIT, OUTPUTS, PORTS, peek, workflows
+from . import DATA, KIT, OUTPUTS, PORTS, peek, workflows
 
 _here = threading.local()
 
@@ -61,7 +61,7 @@ TE_FILES = {"bf16": "qwen_3_4b.safetensors", "fp4": "qwen_3_4b_fp4_flux2.safeten
 def flux2_te() -> str:
     """The text encoder to use: the small fp4 one (tested against bf16 with the same seeds: same pictures,
     3.8 GB less RAM, faster load), else the full one if that is all there is."""
-    d = KIT / "models" / "comfy" / "text_encoders"
+    d = DATA / "models" / "comfy" / "text_encoders"
     return next((k for k in ("fp4", "bf16") if (d / TE_FILES[k]).exists()), "fp4")
 
 
@@ -357,7 +357,7 @@ LOADERS = {"UNETLoader": ("unet_name",), "CLIPLoader": ("clip_name",), "DualCLIP
 
 def missing_models(graph: dict) -> None:
     """Say in plain words which download a job needs, before ComfyUI answers "value not in list"."""
-    root = KIT / "models" / "comfy"
+    root = DATA / "models" / "comfy"
     want = {v["inputs"][k] for v in graph.values() for k in LOADERS.get(v.get("class_type"), ())
             if isinstance(v.get("inputs", {}).get(k), str)}
     gone = [n for n in sorted(want) if not any(root.glob(f"*/{n}")) and not any(root.glob(f"*/*/{n}"))]

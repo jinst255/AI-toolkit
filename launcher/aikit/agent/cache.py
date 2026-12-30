@@ -12,13 +12,13 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from .. import KIT
+from .. import DATA
 
 LINE = re.compile(r"prompt (\d+) tokens = (\d+) reused \+ (\d+) read in (\d+) ms")
 
 
 def strata_log() -> Path | None:
-    logs = sorted((KIT / "home" / ".local" / "state" / "strata" / "launch").glob("*.engine.log"),
+    logs = sorted((DATA / "home" / ".local" / "state" / "strata" / "launch").glob("*.engine.log"),
                   key=lambda p: p.stat().st_mtime)
     return logs[-1] if logs else None
 

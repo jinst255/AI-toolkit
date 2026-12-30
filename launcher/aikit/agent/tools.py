@@ -13,7 +13,6 @@ import math
 import os
 import re
 import shutil
-import signal
 import subprocess
 import tempfile
 import threading
@@ -23,7 +22,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from .. import KIT, PORTS, REAL_HOME, accounts, audio, comfy, peek, research, sums, workflows
+from .. import DATA, KIT, PORTS, REAL_HOME, accounts, audio, comfy, env_python, peek, plat, research, sums, workflows
 from . import builds, checks, modes, system
 from .store import Task, slug
 
@@ -32,8 +31,8 @@ SHAPES = {"square": (1024, 1024), "wide": (1344, 768), "tall": (768, 1344)}
 VIDEO = {"quick": "preview", "best": "best", "sharp": "night"}     # quality -> the video page's preset
 VIDEO_OLD = {"preview": "quick", "standard": "best"}               # names used before Dec 2026 (saved tasks)
 CLOSENESS = {"close": 0.7, "a bit freer": 0.85, "free": 1.0}
-KOKORO = KIT / "models" / "tts" / "Kokoro-82M" / "voices"
-VOICES = KIT / "home" / "voices"
+KOKORO = DATA / "models" / "tts" / "Kokoro-82M" / "voices"
+VOICES = DATA / "home" / "voices"
 SONG_CONTEXT = 45.0          # seconds of a long song that "continue" works from (as on the Music page)
 PICTURES = (".png", ".jpg", ".jpeg", ".webp")
 OFFICE = (".xlsx", ".xlsm", ".ipynb", ".pptx", ".docx")
@@ -76,6 +75,12 @@ def group_of(tool: str) -> str | None:
 
 def allowed_tools(groups) -> set[str]:
     return set(ALWAYS) | {t for g in groups for t in GROUPS.get(g, [])}
+
+
+def shut(rt) -> set[str]:
+    """Tool groups this computer cannot keep safe: on Windows, commands and files without a full sandbox."""
+    from ..sandbox import full
+    return set(plat.ONLY_IN_SANDBOX) if plat.ONLY_IN_SANDBOX and not full(rt.sandboxes) else set()
 
 
 class OutOfSpace(Exception):
@@ -432,7 +437,7 @@ GPU_TOOLS = {"make_picture": "comfy", "make_video": "comfy", "make_song": "comfy
 
 
 # --------------------------------------------------------------------- running them
-FOLDER_RE = re.compile(r"(?<![\w/~.])((?:~|/home/[^/\s]+|/media|/mnt|/run/media)(?:/[^\s'\"`,;:!?()<>\[\]{}|]+)*/?)")
+FOLDER_RE = plat.here.FOLDER_RE
 
 
 def named_folders(text: str, have: list[str] | None = None) -> list[str]:
@@ -452,10 +457,10 @@ def named_folders(text: str, have: list[str] | None = None) -> list[str]:
         if q.is_file() or (not q.exists() and q.suffix and len(q.suffix) <= 5):
             continue                              # a file is something to read, not a place to write
         under_home = home in q.parents
-        on_drive = any(Path(r) in q.parents for r in ("/media", "/mnt", "/run/media"))
-        if not (under_home or on_drive) or q == home or any(part.startswith(".") for part in q.parts):
+        on_drive = plat.on_other_drive(q)
+        if not (under_home or on_drive) or q == home or any(part.startswith(".") or part == "AppData" for part in q.parts):
             continue
-        if KIT.resolve() == q or KIT.resolve() in q.parents or q in KIT.resolve().parents:
+        if any(k == q or k in q.parents or q in k.parents for k in (KIT.resolve(), DATA.resolve())):
             continue                              # the kit itself (and the folders holding it) stay off-limits
         if not q.exists():
             if not q.parent.is_dir():
@@ -495,7 +500,7 @@ class Ctx:
 
     def rel(self, p: Path) -> str:
         try:
-            return str(p.resolve().relative_to(self.ws.resolve()))
+            return p.resolve().relative_to(self.ws.resolve()).as_posix()
         except ValueError:
             return str(p)
 
@@ -552,6 +557,8 @@ def run(ctx: Ctx, name: str, args: dict) -> tuple[str, list[str]]:
     if not fn:
         return f"Error: there is no tool called {name}.", []
     ctx.check()
+    if group_of(name) in shut(ctx.rt) or group_of(name) == "system" and not plat.CAN_WORK_ON_COMPUTER:
+        return f"Error: {name} is switched off on this computer: there is no sandbox to keep it in. Do it another way, or say so.", []
     if name not in allowed_tools(ctx.groups()):
         title = next((t for g, _i, t, _d in GROUP_INFO if g == group_of(name)), name)
         return (f"Error: the user has switched off '{title}' for now. Do this step another way, or mark it "
@@ -818,15 +825,15 @@ def make_song(ctx: Ctx, style: str, lyrics: str = "", seconds: float = 60, instr
 
 def _music_tool(ctx: Ctx, *args: str, timeout: int = 900) -> dict:
     """tools/music/longer.py with the ComfyUI env's Python (numpy); Stop ends it."""
-    cmd = [str(KIT / "envs/comfy/bin/python"), str(KIT / "tools/music/longer.py"), *args]
+    cmd = [str(env_python("comfy")), str(KIT / "tools/music/longer.py"), *args]
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
     t0 = time.time()
     while proc.poll() is None:
         if ctx.cancelled:
-            os.killpg(proc.pid, signal.SIGKILL)
+            plat.stop_group(proc, hard=True)
             raise Stopped()
         if time.time() - t0 > timeout:
-            os.killpg(proc.pid, signal.SIGKILL)
+            plat.stop_group(proc, hard=True)
             raise ToolError("the music analysis took too long")
         time.sleep(0.3)
     out, err = proc.communicate()
@@ -1249,7 +1256,7 @@ def check_links(ctx: Ctx, links: list | None = None, file: str = ""):
 def _signed_in(ctx: Ctx, task: str) -> None:
     """The browser with the user's sign-ins: only after a yes, for this job."""
     if not accounts.available(ctx.rt.sandboxes):
-        raise ToolError("there is no signed-in browser on this computer (it needs the bubblewrap sandbox). Do it without a login, "
+        raise ToolError("there is no signed-in browser on this computer (it needs the full sandbox). Do it without a login, "
                         "or ask the user for what is behind it.")
     names = accounts.sites()
     if not names:
@@ -1604,7 +1611,7 @@ def _pdf(ctx: Ctx, p: Path, dst: Path) -> str:
         page = tmp / f"{slug(p.stem)[:40]}-print.html"
         page.write_text(words)
     dst.unlink(missing_ok=True)
-    r = subprocess.run([str(KIT / "envs/browser/bin/python"), str(KIT / "tools/check/to_pdf.py"), str(page), str(p.parent), str(dst),
+    r = subprocess.run([str(env_python("browser")), str(KIT / "tools/check/to_pdf.py"), str(page), str(p.parent), str(dst),
                         "Letter" if re.match(r"(en|es)_(US|CA|MX|PH)", os.environ.get("LC_PAPER") or os.environ.get("LANG") or "") else "A4",
                         str(want := pages_wanted(ctx.task.data.get("request", "")))], capture_output=True, text=True, timeout=180)
     if page != p:
@@ -1691,7 +1698,7 @@ OWN_PDF = re.compile(r"weasyprint|wkhtmltopdf|pdfkit|nbconvert\b[^|;&]*--to[ =]\
 def toolchains() -> tuple[Path, dict[str, str]]:
     """One folder for compilers and package caches that every job shares: a chip's toolchain is gigabytes, and was fetched again for
     each job. Only the Agent's sandboxed commands use it."""
-    d = KIT / "home" / "toolchains"
+    d = DATA / "home" / "toolchains"
     (d / "bin").mkdir(parents=True, exist_ok=True)
     return d, {"PLATFORMIO_CORE_DIR": f"{d}/platformio", "PLATFORMIO_SETTING_ENABLE_TELEMETRY": "No", "ARDUINO_DIRECTORIES_DATA": f"{d}/arduino",
                "ARDUINO_DIRECTORIES_DOWNLOADS": f"{d}/arduino/staging", "IDF_TOOLS_PATH": f"{d}/espressif", "CARGO_HOME": f"{d}/cargo",
@@ -1745,24 +1752,9 @@ SILENT = 240                 # seconds without output, processor time or data: t
 
 
 def _busy(pid: int) -> int:
-    """A number that grows while a command and the programs it started do anything (processor ticks, data read and written)."""
-    n, todo = 0, [pid]
-    if not os.path.exists(f"/proc/{pid}/task/{pid}/children"):      # (a kernel that cannot tell: never call it silent)
-        return int(time.time() * 100)
-    while todo:
-        i = todo.pop()
-        try:
-            f = Path(f"/proc/{i}/stat").read_text().rpartition(")")[2].split()
-            n += sum(map(int, f[11:15]))
-            for t in os.listdir(f"/proc/{i}/task"):
-                todo += map(int, Path(f"/proc/{i}/task/{t}/children").read_text().split())
-        except (OSError, ValueError, IndexError):
-            continue
-        try:
-            n += sum(int(x.split()[1]) for x in Path(f"/proc/{i}/io").read_text().splitlines()[:2]) // 100_000
-        except (OSError, ValueError, IndexError):
-            pass
-    return n
+    """A number that grows while a command and the programs it started do anything (processor time, data read and written)."""
+    n = plat.busy(pid)
+    return int(time.time() * 100) if n is None else n          # (a system that cannot tell: never call it silent)
 
 
 def run_command(ctx: Ctx, command: str, timeout: int = 600, about: str = "", port: str = ""):
@@ -1820,7 +1812,7 @@ def run_command(ctx: Ctx, command: str, timeout: int = 600, about: str = "", por
                        f"stopped: it did nothing at all for {SILENT // 60} minutes. It was waiting for something that does not come: an answer on the keyboard, "
                        "a connection, or a program that ended before it. A server must run in the background (… & with its output in a file)")
                 try:
-                    os.killpg(p.pid, signal.SIGKILL)
+                    plat.stop_group(p, hard=True)
                 except ProcessLookupError:
                     pass
                 p.wait(10)
@@ -1947,7 +1939,7 @@ def check_app(ctx: Ctx, path: str, watch: bool = False, steps: list | None = Non
     before = app_state(root)
     plan = shots / "steps.json"
     plan.write_text(json.dumps(steps))
-    r = subprocess.run([str(KIT / "envs/browser/bin/python"), str(KIT / "tools/check/web_app.py"), str(p), str(root),
+    r = subprocess.run([str(env_python("browser")), str(KIT / "tools/check/web_app.py"), str(p), str(root),
                         str(shot), "watch" if watch else "-"] + ([str(plan)] if steps else []),
                        capture_output=True, text=True, timeout=600 if steps else 240)
     plan.unlink(missing_ok=True)
@@ -2047,13 +2039,13 @@ def read_text(ctx: Ctx, file: str, pages: str = "", careful: bool = False, text_
         raise ToolError("careful reading needs GLM-OCR, which is not downloaded (the user can get it in "
                         "Downloads); read it without careful")
     ctx.say(f"Reading the text in {ctx.rel(p)}" + (" (careful)" if careful else ""))
-    cmd = [str(KIT / "envs/ocr/bin/python"), str(KIT / "tools/ocr/ocr.py"), str(p)] + \
+    cmd = [str(env_python("ocr")), str(KIT / "tools/ocr/ocr.py"), str(p)] + \
         (["--pages", str(pages)] if pages else []) + (["--careful"] if careful else []) + \
         (["--text-only"] if text_only else [])
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
     while proc.poll() is None:
         if ctx.cancelled:
-            os.killpg(proc.pid, signal.SIGKILL)
+            plat.stop_group(proc, hard=True)
             raise Stopped()
         time.sleep(0.3)
     out, err = proc.communicate()
@@ -2376,10 +2368,10 @@ def _cpu_tool(ctx: Ctx, cmd: list[str], timeout: float) -> dict:
     t0 = time.time()
     while proc.poll() is None:
         if ctx.cancelled:
-            os.killpg(proc.pid, signal.SIGKILL)
+            plat.stop_group(proc, hard=True)
             raise Stopped()
         if time.time() - t0 > timeout:
-            os.killpg(proc.pid, signal.SIGKILL)
+            plat.stop_group(proc, hard=True)
             raise ToolError("it took too long")
         time.sleep(0.3)
     out, err = proc.communicate()
@@ -2393,7 +2385,7 @@ def cut_out(ctx: Ctx, file: str):
     p = ctx.path(file)
     if not (p.is_file() and p.suffix.lower() in PICTURES + (".bmp",)):
         raise ToolError(f"{file} is not a picture in the task folder")
-    model = KIT / "models" / "bgremove" / "birefnet-lite.onnx"
+    model = DATA / "models" / "bgremove" / "birefnet-lite.onnx"
     if not _have("birefnet-lite"):
         raise ToolError("the background cutter (BiRefNet) is not downloaded (Downloads)")
     dst = ctx.ws / f"{p.stem}-cutout.png"
@@ -2402,7 +2394,7 @@ def cut_out(ctx: Ctx, file: str):
         n += 1
         dst = ctx.ws / f"{p.stem}-cutout-{n}.png"
     ctx.say(f"Cutting out the background of {p.name}…")
-    j = _cpu_tool(ctx, [str(KIT / "envs/ocr/bin/python"), "-I", str(KIT / "tools/pictures/cutout.py"), str(model),
+    j = _cpu_tool(ctx, [str(env_python("ocr")), "-I", str(KIT / "tools/pictures/cutout.py"), str(model),
                         str(p), str(dst)], 600)
     r = ctx.rel(dst)
     ctx.task.add_files([r])
@@ -2427,8 +2419,8 @@ def split_song(ctx: Ctx, file: str, keep: list | None = None):
             f"{secs / 60 + 1:.0f} min)…")
     tmp = ctx.ws / ".stems"
     shutil.rmtree(tmp, ignore_errors=True)
-    j = _cpu_tool(ctx, [str(KIT / "envs/comfy/bin/python"), "-I", str(KIT / "tools/stems/split.py"),
-                        str(KIT / "models" / "stems"), str(p), str(tmp)], max(900, secs * 4))
+    j = _cpu_tool(ctx, [str(env_python("comfy")), "-I", str(KIT / "tools/stems/split.py"),
+                        str(DATA / "models" / "stems"), str(p), str(tmp)], max(900, secs * 4))
     stems = {k: Path(v) for k, v in j["stems"].items()}
     made = []
     for k in keep:
@@ -2455,7 +2447,7 @@ def _pages_of(ctx: Ctx, p: Path, most: int) -> list[tuple[str, bytes]]:
     out = []
     with tempfile.TemporaryDirectory() as d:
         if p.suffix.lower() == ".pdf":
-            py = KIT / "envs/ocr/bin/python"
+            py = env_python("ocr")
             if not py.exists():
                 raise ToolError("the PDF reader is not installed (Downloads → Read text in pictures)")
             r = subprocess.run([str(py), "-I", str(KIT / "tools/check/pdf_fit.py"), str(p), d, str(most)], capture_output=True, text=True, timeout=120)

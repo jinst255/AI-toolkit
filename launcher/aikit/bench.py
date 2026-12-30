@@ -24,10 +24,10 @@ import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import KIT, OUTPUTS, PORTS, REAL_HOME, fit, hw
+from . import DATA, KIT, OUTPUTS, PORTS, REAL_HOME, env_python, fit, hw, plat
 from .engines import LlmChoice
 
-RUNS = KIT / "home" / "benchmarks"           # one JSON file per run (for "compared with last time")
+RUNS = DATA / "home" / "benchmarks"           # one JSON file per run (for "compared with last time")
 REPORTS = OUTPUTS / "benchmarks"             # the report and the samples it made, for the user
 WORDS = 0.75                                 # words per token (English)
 GROUPS = [("pc", "This computer"), ("chat", "Chat model"), ("listen", "Voices and listening"),
@@ -1222,52 +1222,36 @@ def forget_files(files: list[Path]) -> None:
     """Drop the files from the system's memory cache, so loading is timed as after switching the PC on."""
     for f in files:
         try:
-            fd = os.open(f.resolve(), os.O_RDONLY)
-            os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
-            os.close(fd)
+            plat.forget_file(f.resolve())
         except OSError:
             pass
 
 
 def drive_speed(cat: dict) -> tuple[float, str]:
     """GB/s for reading a big model file straight from the drive (no cache), and what kind of drive it is."""
-    files = [f for f in (KIT / "models").rglob("*") if f.is_file() and not f.is_symlink()] if (KIT / "models").is_dir() else []
+    files = [f for f in (DATA / "models").rglob("*") if f.is_file() and not f.is_symlink()] if (DATA / "models").is_dir() else []
     big = max(files, key=lambda f: f.stat().st_size, default=None)
     if not big or big.stat().st_size < 64 << 20:
         return 0.0, ""
     size, block = big.stat().st_size, 8 << 20
     try:
-        fd = os.open(big, os.O_RDONLY | os.O_DIRECT)
+        raw = plat.RawFile(big)
     except OSError:
         return 0.0, ""
     buf, done, t0 = mmap.mmap(-1, block), 0, time.time()
     try:
         at = int(random.random() * max(0, size - (1 << 30))) // block * block
         while done < 1 << 30 and time.time() - t0 < 3:
-            got = os.preadv(fd, [buf], at + done)
+            got = raw.read_into(buf, at + done)
             if got <= 0:
                 break
             done += got
     except OSError:
         return 0.0, ""
     finally:
-        os.close(fd)
+        raw.close()
     rate = done / max(time.time() - t0, 1e-6) / 1e9
-    return round(rate, 2), drive_kind(big)
-
-
-def drive_kind(path: Path) -> str:
-    dev = os.stat(path).st_dev
-    sys_dev = Path(f"/sys/dev/block/{os.major(dev)}:{os.minor(dev)}").resolve()
-    disk = sys_dev.parent if (sys_dev / "partition").exists() else sys_dev
-    if "/usb" in str(disk):
-        return "USB drive"
-    try:
-        if (disk / "queue" / "rotational").read_text().strip() == "1":
-            return "hard disk"
-    except OSError:
-        return "drive"
-    return "NVMe SSD" if disk.name.startswith("nvme") else "SSD"
+    return round(rate, 2), plat.drive_kind(big)
 
 
 def draw_shapes(path: Path) -> None:
@@ -1316,7 +1300,7 @@ def run_app(page: Path, steps: list[dict], shot: Path) -> dict:
     """The app tester (tools/check/web_app.py) on one page."""
     plan = shot.with_suffix(".steps.json")
     plan.write_text(json.dumps(steps))
-    r = subprocess.run([str(KIT / "envs/browser/bin/python"), str(KIT / "tools/check/web_app.py"), str(page), str(page.parent), str(shot),
+    r = subprocess.run([str(env_python("browser")), str(KIT / "tools/check/web_app.py"), str(page), str(page.parent), str(shot),
                         "-", str(plan)], capture_output=True, text=True, timeout=240)
     plan.unlink(missing_ok=True)
     if r.returncode != 0:

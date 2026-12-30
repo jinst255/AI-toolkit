@@ -8,9 +8,9 @@ import re
 import time
 from pathlib import Path
 
-from .. import KIT, OUTPUTS
+from .. import DATA, OUTPUTS
 
-TASKS = KIT / "home" / "tasks"          # the task files (plan, conversation with the model, log)
+TASKS = DATA / "home" / "tasks"          # the task files (plan, conversation with the model, log)
 WORK = OUTPUTS / "tasks"                # what a task makes: one folder per task, for the user
 
 

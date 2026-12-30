@@ -1,0 +1,117 @@
+"""launcher/aikit/plat: linux.py and windows.py offer the same functions with the same parameters, the rest of the kit does not go round them,
+and this system's one works. Runs on Linux and on Windows."""
+import ast
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+KIT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(KIT / "launcher"))
+from aikit import DATA, OUTPUTS, REAL_HOME, plat  # noqa: E402
+
+failed = []
+
+
+def ok(name, cond, more=""):
+    print(("PASS " if cond else "FAIL ") + name + (f"   {more}" if not cond and more else ""), flush=True)
+    if not cond:
+        failed.append(name)
+
+
+def public(f: Path) -> dict:
+    """name -> parameter names (None for constants)."""
+    out = {}
+    for n in ast.parse(f.read_text(encoding="utf-8")).body:
+        if isinstance(n, ast.FunctionDef):
+            out[n.name] = [a.arg for a in n.args.args]
+        elif isinstance(n, ast.ClassDef):
+            out[n.name] = None
+        elif isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name) and n.targets[0].id.isupper():
+            out[n.targets[0].id] = None
+    return {k: v for k, v in out.items() if not k.startswith("_")}
+
+
+src = KIT / "launcher" / "aikit"
+lin, win = public(src / "plat/linux.py"), public(src / "plat/windows.py")
+used, code = set(), {}
+for f in src.rglob("*.py"):
+    if "plat" not in f.parts:
+        code[f] = f.read_text(encoding="utf-8")
+        used |= set(re.findall(r"\bplat\.(?:here\.)?(\w+)", code[f]))
+used -= {"here", "WINDOWS", "py"}
+ok("everything the kit asks for is on both systems", used <= lin.keys() & win.keys(), used - (lin.keys() & win.keys()))
+diff = [n for n in used if lin.get(n) != win.get(n)]
+ok("with the same parameters", not diff, diff)
+# system calls that only one of them has belong in plat/ (agent/system.py and admin.py are still Linux only, sandbox.py builds bubblewrap's line)
+ONLY = re.compile(r"\bfcntl\b|os\.killpg|os\.setsid|\bwinreg\b|\bmsvcrt\b|/sys/class/drm|xdg-open|notify-send|posix_fadvise|systemd-inhibit")
+loose = sorted({f.name for f, t in code.items() if ONLY.search(t)} - {"system.py", "admin.py", "sandbox.py"})
+ok("no system calls outside of plat/", not loose, loose)
+
+# ---- this system
+ok("a Python for the sandbox", Path(plat.kit_python(DATA) or "").exists())
+ok("processor", len(plat.cpu_name()) > 3 and isinstance(plat.has_avx2(), bool))
+ok("system name", plat.system_name().startswith("Windows") if plat.WINDOWS else "Linux" in plat.system_name())
+ok("results are in the data folder", OUTPUTS.parent == DATA)
+ok("the user's own folder", REAL_HOME.is_dir() and REAL_HOME != Path(os.environ["HOME"]))
+if plat.WINDOWS:
+    ok("the data folder is not inside the program", KIT != DATA and KIT not in DATA.parents)
+
+sleeper = "import subprocess,sys,time; p=subprocess.Popen([sys.executable,'-c','import time; time.sleep(60)']); print(p.pid,flush=True); time.sleep(60)"
+p = subprocess.Popen([sys.executable, "-c", sleeper], stdout=subprocess.PIPE, text=True, start_new_session=True)
+child = int(p.stdout.readline())
+ok("both run", plat.alive(p.pid) and plat.alive(child))
+a = plat.busy(p.pid)
+ok("busy gives a number or None", a is None or a >= 0)
+plat.stop_group(p, hard=True)
+p.wait(10)
+for _ in range(50):
+    if not plat.alive(child):
+        break
+    time.sleep(0.1)
+ok("stopping a program also stops what it started", not plat.alive(child))
+try:
+    plat.stop_group(p)
+    ok("stopping it again says it is gone", False)
+except ProcessLookupError:
+    ok("stopping it again says it is gone", True)
+
+with tempfile.TemporaryDirectory() as d:
+    d = Path(d)
+    one = open(d / "lock", "w")
+    plat.lock_file(one)
+    r = subprocess.run([sys.executable, "-X", "utf8", "-c", "import sys; sys.path.insert(0, sys.argv[1])\nfrom aikit import plat\nf = open(sys.argv[2], 'w')\n"
+                        "try:\n plat.lock_file(f); print('got it')\nexcept OSError: print('held')", str(KIT / "launcher"), str(d / "lock")],
+                       capture_output=True, text=True)
+    ok("a lock holds against another program", r.stdout.strip() == "held", r.stdout + r.stderr[-300:])
+    one.close()
+    (d / "a").write_text("words")
+    plat.alias("a", d / "b")
+    ok("a second name for a file", (d / "b").read_text() == "words" and (d / "b").samefile(d / "a"))
+    big = d / "big"
+    big.write_bytes(os.urandom(1 << 20))
+    try:
+        import mmap
+        raw, buf = plat.RawFile(big), mmap.mmap(-1, 1 << 20)
+        n = raw.read_into(buf, 0)
+        raw.close()
+        ok("reading past the memory cache", n == 1 << 20 and buf[:] == big.read_bytes())
+    except OSError as e:
+        print("SKIP reading past the memory cache:", e)
+    plat.forget_file(big)
+    ok("kind of drive", plat.drive_kind(big) in ("USB drive", "hard disk", "NVMe SSD", "SSD", "drive"))
+end = plat.keep_awake()
+ok("keep awake can be ended", end is None or callable(end))
+end and end()
+
+text = "Put it in ~/Documents/report and in {} please".format(r"D:\work\site" if plat.WINDOWS else "/media/me/stick/site")
+found = plat.FOLDER_RE.findall(text)
+ok("folders in a message are found", len(found) == 2, found)
+if plat.WINDOWS:
+    ok("slashes both ways, and no web addresses", plat.FOLDER_RE.findall(r"C:\Users\me\x, C:/Users/me/y but not https://a.b/c") == [r"C:\Users\me\x", "C:/Users/me/y"],
+       plat.FOLDER_RE.findall(r"C:\Users\me\x, C:/Users/me/y but not https://a.b/c"))
+print("all good" if not failed else f"{len(failed)} FAILED: " + "; ".join(failed), flush=True)
+sys.exit(bool(failed))

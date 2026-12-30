@@ -10,10 +10,10 @@ import json
 import time
 import uuid
 
-from . import KIT
+from . import DATA
 from .hw import psutil
 
-FILE = KIT / "home" / "schedules.json"
+FILE = DATA / "home" / "schedules.json"
 MIN_EVERY = 2                     # minutes: no faster than this
 FREE_FOR = 120                    # seconds the computer must stay free before a "when free" job starts
 GAME_HINTS = ("steamapps/common", "SteamLaunch", "proton", "wine-preloader", "wine64", "lutris", "heroic",

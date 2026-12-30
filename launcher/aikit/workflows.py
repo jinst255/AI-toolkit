@@ -24,12 +24,12 @@ import sys
 import zlib
 from pathlib import Path
 
-from . import KIT, PORTS, custom_models as cm
+from . import DATA, KIT, PORTS, custom_models as cm, env_python, plat
 from .custom_models import Problem, slug
 
-HOME = KIT / "home" / "workflows"                  # a newer collection, and the workflows fetched from it
+HOME = DATA / "home" / "workflows"                  # a newer collection, and the workflows fetched from it
 RAW = "https://raw.githubusercontent.com/Comfy-Org/workflow_templates/main/templates/"
-MODELS = KIT / "models" / "comfy"
+MODELS = DATA / "models" / "comfy"
 KINDS = {"image": "picture", "video": "video", "audio": "music"}      # the collection's word -> ours
 MODE = {"picture": "image", "video": "video", "music": "music"}       # ours -> the page
 FOLDER = {"picture": "pictures/picture", "video": "videos/video", "music": "music/song"}
@@ -46,7 +46,9 @@ NOT_HERE = re.compile(r"lip.?sync|talking|infinite.?talk|face.?swap|head.?swap|c
 # ---------------------------------------------------------------- the collection
 def installed_dir() -> Path | None:
     for env in ("comfy", "comfy-gtx"):
-        d = next(iter((KIT / "envs" / env / "lib").glob("python3*/site-packages/comfyui_workflow_templates_json/templates")), None)
+        packages = plat.site_packages(DATA / "envs" / env)
+        d = packages and packages / "comfyui_workflow_templates_json" / "templates"
+        d = d if d and d.is_dir() else None
         if d:
             return d
     return None
@@ -54,7 +56,7 @@ def installed_dir() -> Path | None:
 
 def comfy_version() -> tuple[int, ...]:
     try:
-        return _ver(re.search(r'__version__ = "([\d.]+)', (KIT / "apps/ComfyUI/comfyui_version.py").read_text())[1])
+        return _ver(re.search(r'__version__ = "([\d.]+)', (DATA / "apps/ComfyUI/comfyui_version.py").read_text())[1])
     except (OSError, TypeError):
         return (0,)
 
@@ -470,9 +472,9 @@ def convert(wf: dict, rt) -> tuple[dict, list[str]]:
     try:
         if mine:
             rt.start_comfy([], "auto", lambda _s: None)
-        r = subprocess.run([str(KIT / "envs/browser/bin/python"), str(KIT / "tools/pictures/convert_workflow.py"), f"http://127.0.0.1:{PORTS['comfy']}",
+        r = subprocess.run([str(env_python("browser")), str(KIT / "tools/pictures/convert_workflow.py"), f"http://127.0.0.1:{PORTS['comfy']}",
                             str(out), str(src)], capture_output=True, text=True, timeout=240,
-                           env={**os.environ, "PLAYWRIGHT_BROWSERS_PATH": str(KIT / "envs" / "ms-playwright")})
+                           env={**os.environ, "PLAYWRIGHT_BROWSERS_PATH": str(DATA / "envs" / "ms-playwright")})
         if r.returncode or not out.exists():
             raise Problem("The workflow could not be opened: " + (r.stderr.strip().splitlines() or ["no reason given"])[-1][:200])
         d = json.loads(out.read_text())[str(src)]
@@ -575,7 +577,7 @@ def remove(wid: str, delete_files: bool = False) -> bool:
         from .downloads import load_catalog
         used = {f["dest"] for x in load_catalog()["downloads"] for f in x.get("files", [])}
         for f in (f for x in gone for f in x["files"] if f["dest"] not in used):
-            p = KIT / f["dest"]
+            p = DATA / f["dest"]
             for q in (p, p.with_name(p.name + ".ok"), p.with_name(p.name + ".part")):
                 q.unlink(missing_ok=True)
     return True

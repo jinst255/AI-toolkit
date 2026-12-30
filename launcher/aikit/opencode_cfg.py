@@ -3,9 +3,9 @@ Whatever the mode, the sandbox keeps it in the project folder and the Run comman
 import json
 import urllib.request
 
-from . import KIT, PORTS
+from . import DATA, PORTS
 
-CFG = KIT / "home" / ".config" / "opencode" / "opencode.json"
+CFG = DATA / "home" / ".config" / "opencode" / "opencode.json"
 
 
 def served_model_id() -> str:

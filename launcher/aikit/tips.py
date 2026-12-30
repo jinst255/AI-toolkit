@@ -8,9 +8,9 @@ from PySide6.QtCore import QEvent, QObject, QPoint, QRect, Qt
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget
 
-from . import KIT, theme
+from . import DATA, theme
 
-SEEN = KIT / "home" / "launcher-tips-seen.json"
+SEEN = DATA / "home" / "launcher-tips-seen.json"
 
 
 class Tour(QWidget):

@@ -9,7 +9,7 @@ from __future__ import annotations
 import os
 import subprocess
 
-from . import KIT, PORTS
+from . import DATA, KIT, PORTS
 from .hw import psutil
 
 KIT_NAMES = {"llm": "Chat model", "comfy": "Media engine (no model yet)", "comfy-image": "Pictures", "comfy-video": "Video", "comfy-music": "Music", "speech": "Voices (speech)",
@@ -66,7 +66,8 @@ def by_path(pid: int) -> str | None:
         line = " ".join(q.cmdline()) or q.exe()
     except psutil.Error:
         return None
-    if str(KIT) not in line and "strata" not in line:
+    line = line.replace("\\", "/")
+    if KIT.as_posix() not in line and DATA.as_posix() not in line and "strata" not in line:
         return None
     return next((key for pat, key in PATTERNS if pat in line), None)
 

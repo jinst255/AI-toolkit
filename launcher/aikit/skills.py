@@ -11,10 +11,10 @@ import re
 import shutil
 from pathlib import Path
 
-from . import KIT
+from . import DATA, KIT
 
 BUILTIN = KIT / "skills"
-MINE = KIT / "home" / "skills"
+MINE = DATA / "home" / "skills"
 NAME = re.compile(r"^[a-z0-9][a-z0-9-]{1,40}$")
 
 

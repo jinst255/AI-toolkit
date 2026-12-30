@@ -28,9 +28,9 @@ import threading
 import time
 from pathlib import Path
 
-from . import KIT, PORTS
+from . import DATA, PORTS
 
-CERT_DIR = KIT / "home" / "share"
+CERT_DIR = DATA / "home" / "share"
 FIRST_PORT = PORTS["llm"] + 230         # 47310 and up (fixed and unusual, like the kit's other ports)
 LOCAL_SHIFT = 100                       # the plain-HTTP copy for this computer only: 47410 and up
 

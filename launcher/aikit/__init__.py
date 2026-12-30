@@ -1,21 +1,24 @@
 """AI Kit: launcher package."""
 import os
-import subprocess
 from pathlib import Path
 
-KIT = Path(__file__).resolve().parents[2]
-OUTPUTS = KIT / "outputs"
+from . import plat
 
-# Everything the kit starts must keep its settings and caches inside the kit (env.sh sets HOME and
-# friends). start.sh sources env.sh; anything that imports this package without it (tests, scripts)
-# gets the same environment here, so nothing is written to the real home folder by mistake.
-if os.environ.get("HOME") != str(KIT / "home"):
-    _env = subprocess.run(["bash", "-c", f'source "{KIT}/env.sh" >/dev/null && env -0'],
-                          capture_output=True, check=True).stdout
-    os.environ.update(dict(kv.split("=", 1) for kv in _env.decode().split("\0") if "=" in kv))
+KIT = Path(__file__).resolve().parents[2]        # the kit's own code
+DATA = plat.data_root(KIT)                       # models, settings, results, program parts (on Linux: the kit folder as well)
+OUTPUTS = DATA / "outputs"
+
+# Everything the kit starts keeps its settings and caches inside the kit's own folder, never in the user's.
+plat.setup_env(KIT, DATA)
 
 # The user's own home folder (HOME points into the kit): where file pickers start, and what a tool may never get whole
 REAL_HOME = Path(os.environ.get("REAL_HOME") or Path("~").expanduser())
+
+
+def env_python(name: str) -> Path:
+    """The Python of one of the kit's environments (envs/<name>)."""
+    return plat.env_python(DATA / "envs" / name)
+
 
 # Fixed, unusual local ports (in Landlock fallback mode an allowed port is allowed on every host,
 # so the kit avoids common ones like 8080).

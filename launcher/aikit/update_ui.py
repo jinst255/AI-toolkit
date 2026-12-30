@@ -2,14 +2,12 @@
 from __future__ import annotations
 
 import os
-import shlex
-import subprocess
 import time
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QDialog, QHBoxLayout, QLabel, QMessageBox, QProgressBar, QPushButton, QTextBrowser, QVBoxLayout
 
-from . import KIT, update
+from . import DATA, KIT, plat, update
 from .panels.base import Worker
 from .tips import Tour
 from .widgets import Switch
@@ -245,8 +243,7 @@ class UpdateDialog(QDialog):
         app = QApplication.instance()
 
         def again() -> None:
-            subprocess.Popen(["bash", "-c", f"tail --pid={pid} -f /dev/null; exec {shlex.quote(str(KIT / 'start.sh'))}"], env=env,
-                             start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            plat.restart(KIT, DATA, pid, env)
         app.aboutToQuit.connect(again)
         self.accept()
         self.win.close()

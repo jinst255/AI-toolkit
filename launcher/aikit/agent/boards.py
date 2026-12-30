@@ -3,7 +3,6 @@ in a sandbox without any devices; run_command(port=…) lets one serial port in,
 from __future__ import annotations
 
 import glob
-import grp
 import os
 from pathlib import Path
 
@@ -41,6 +40,7 @@ def text(b: dict) -> str:
 def why_closed(port: str) -> str:
     """What the user has to do when the port may not be opened."""
     try:
+        import grp
         g = grp.getgrgid(os.stat(port).st_gid).gr_name
     except (OSError, KeyError):
         g = "dialout"

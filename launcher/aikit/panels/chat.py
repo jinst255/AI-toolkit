@@ -31,7 +31,7 @@ from PySide6.QtWidgets import (QApplication, QDialog, QDialogButtonBox, QHBoxLay
                                QPlainTextEdit, QPushButton, QSizePolicy, QToolButton, QVBoxLayout,
                                QWidget)
 
-from .. import KIT, OUTPUTS, PORTS, REAL_HOME, desk, icons, memories, peek, scheduler, skills, theme
+from .. import DATA, OUTPUTS, PORTS, REAL_HOME, desk, icons, memories, peek, scheduler, skills, theme
 from ..agent import Agent, Task, store
 from ..agent.cache import summary as cache_summary
 from ..chips import Chip, ChipBar, spell_out
@@ -44,8 +44,8 @@ from . import task_view as TV
 from .results import ResultPane
 from .base import Panel, Worker, _post, markdown, pick, saved_link, show_link, stamp
 
-CHAT_FILE = KIT / "home" / "chat-history.json"       # the conversation on screen
-PAST = KIT / "home" / "chats"                         # earlier conversations, one file each
+CHAT_FILE = DATA / "home" / "chat-history.json"       # the conversation on screen
+PAST = DATA / "home" / "chats"                         # earlier conversations, one file each
 PICTURE_FILES = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp")
 TEXT_FILES = (".txt", ".md", ".markdown", ".csv", ".tsv", ".json", ".py", ".js", ".ts", ".html", ".htm", ".css",
               ".xml", ".yaml", ".yml", ".ini", ".cfg", ".toml", ".log", ".sh", ".c", ".cpp", ".h", ".java", ".rs",

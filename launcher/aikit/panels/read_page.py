@@ -9,7 +9,7 @@ from PySide6.QtGui import QTextCursor
 from PySide6.QtWidgets import (QApplication, QCheckBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit,
                                QPushButton)
 
-from .. import KIT, OUTPUTS, REAL_HOME, icons
+from .. import DATA, KIT, OUTPUTS, REAL_HOME, env_python, icons
 from .base import Panel, Worker, pick, saved_link, show_link, stamp
 
 PICTURES = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tif", ".tiff")
@@ -133,7 +133,7 @@ class ReadPanel(Panel):
     def careful_ok(self) -> bool:
         k = kind_of(self.path) if self.path else ""
         if k == "sound":
-            return (KIT / "models" / "whisper" / "ggml-small.bin").is_file()
+            return (DATA / "models" / "whisper" / "ggml-small.bin").is_file()
         from ..agent.tools import _have
         return _have("glm-ocr")
 
@@ -178,7 +178,7 @@ class ReadPanel(Panel):
                 emit("result", checks.transcribe(p, careful, lambda: w.cancelled))
             else:
                 import subprocess
-                cmd = [str(KIT / "envs/ocr/bin/python"), str(KIT / "tools/ocr/ocr.py"), str(p)] + \
+                cmd = [str(env_python("ocr")), str(KIT / "tools/ocr/ocr.py"), str(p)] + \
                     (["--careful"] if careful else [])
                 r = subprocess.run(cmd, capture_output=True, text=True, timeout=3600)
                 if r.returncode != 0:

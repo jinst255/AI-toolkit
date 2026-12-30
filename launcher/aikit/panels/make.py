@@ -123,8 +123,8 @@ def video_thumb(f: Path) -> Path | None:
     """A small still of the clip's first frame (made once with ffmpeg, kept in home/thumbs)."""
     import hashlib
     import subprocess
-    from .. import KIT
-    out = KIT / "home" / "thumbs" / (hashlib.sha1(f"{f}:{f.stat().st_mtime}".encode()).hexdigest()[:16] + ".jpg")
+    from .. import DATA
+    out = DATA / "home" / "thumbs" / (hashlib.sha1(f"{f}:{f.stat().st_mtime}".encode()).hexdigest()[:16] + ".jpg")
     if not out.exists():
         out.parent.mkdir(parents=True, exist_ok=True)
         try:
