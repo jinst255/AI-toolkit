@@ -1,0 +1,9 @@
+# The same bytes on every system: shell scripts must keep LF to run on Linux, and the signed list of a release
+# (catalog/release.json) holds the SHA-256 of each file exactly as it is in the repository.
+* text=auto eol=lf
+*.sh text eol=lf
+*.png binary
+*.gif binary
+*.ico binary
+*.ttf binary
+*.sig binary
