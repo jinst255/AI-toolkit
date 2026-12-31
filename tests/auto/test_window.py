@@ -350,4 +350,32 @@ for sw in (w.sw_net, w.sw_cmd):
     ok("not a third time", w.first_note is m)
     sw.click()
 m.close()
+# ---- a picture in the conversation: its address leads back to the file (also C:\\... and names with spaces), and it is drawn
+import re  # noqa: E402
+import tempfile  # noqa: E402
+from pathlib import Path  # noqa: E402
+from PySide6.QtCore import QUrl  # noqa: E402
+from PySide6.QtGui import QImage  # noqa: E402
+from aikit.panels import chat as chat_page, task_view as TV  # noqa: E402
+
+pic = Path(tempfile.mkdtemp()).resolve() / "a pic #1 50%.png"
+img = QImage(320, 180, QImage.Format_RGB32)
+img.fill(0x3366CC)
+img.save(str(pic))
+page = TV.picture_html(pic, 300)
+address = QUrl(re.search(r"<img src='([^']+)'", page)[1])
+try:
+    back = TV.picture_of(address)
+except ValueError as e:
+    back = e
+ok("a picture's address leads back to its file", back == (pic, 300))
+ok("an address that is not one is no picture", TV.picture_of(QUrl("chatpic:///nonsense")) is None and TV.picture_of(QUrl("file:///x.png")) is None)
+view = chat_page.ChatView()
+view.resize(600, 400)
+view.setHtml(page)
+view.show()
+pump(0.3)
+drawn = list(view._pics.values())
+ok("and it is drawn in the conversation", len(drawn) == 1 and not drawn[0].isNull() and drawn[0].pixelColor(5, 5).blue() > 180)
+view.close()
 done()
