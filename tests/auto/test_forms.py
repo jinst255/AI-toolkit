@@ -11,6 +11,7 @@ import sys
 import threading
 import time
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 from env import KIT, PW, PY, SCRATCH, SLOT, done, kill_by, ok, plat, wait_gone
@@ -130,6 +131,8 @@ def job(steps, answers=(), fresh=True, **kw):
             post("/api/answer", {"text": answers.pop(0)})
             time.sleep(0.4)
         if not e["busy"]:
+            if not SEEN:                  # it ended before the model was asked anything
+                print("    the browser said:", [x["text"][:300] for x in e["events"]][-4:], flush=True)
             return e["events"]
     raise SystemExit("FAIL a job hung: " + str([x["text"][:100] for x in events()["events"]][-4:]))
 
@@ -303,9 +306,11 @@ def fence():
 
 
 if len(sys.argv) < 2:
-    runs = [subprocess.Popen([sys.executable, __file__, x], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-            for x in ("lists", "forms", "hands", "again", "again_by_hand", "fence", "stays")]
-    outs = [r.communicate()[0] for r in runs]
+    def part(x):
+        return subprocess.run([sys.executable, __file__, x], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    with ThreadPoolExecutor(7 if (os.cpu_count() or 4) >= 8 else 3) as pool:            # (a browser each)
+        runs = list(pool.map(part, ("lists", "forms", "hands", "again", "again_by_hand", "fence", "stays")))
+    outs = [r.stdout for r in runs]
     print("".join(outs))
     sys.exit(any(r.returncode for r in runs))
 def stays():

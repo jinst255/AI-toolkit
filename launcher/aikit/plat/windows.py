@@ -20,7 +20,7 @@ TERMINAL_HINT = "No console window could be opened."
 FFMPEG_HINT = "Quick edits need ffmpeg: get the part “Sound and video files” (Downloads → Program parts)."
 FULL_SANDBOX = "AppContainer"
 WEB_AGENT = "Windows NT 10.0; Win64; x64"
-CAN_WORK_ON_COMPUTER = False                    # until its last two parts are proven: undo in the registry, and the administrator helper (docs/WINDOWS-STATUS.md)
+CAN_WORK_ON_COMPUTER = True                     # "Work on my computer" (agent/system.py; what is proven: docs/WINDOWS-STATUS.md)
 ONLY_IN_SANDBOX = ("files", "commands")        # tool groups that stay off when there is no full sandbox
 NEW_CONSOLE = {"creationflags": subprocess.CREATE_NEW_CONSOLE}                # a program in a window of its own
 

@@ -85,7 +85,7 @@ How far each of these is: [WINDOWS-STATUS.md](WINDOWS-STATUS.md).
 
 - **"Work on my computer"** speaks Linux (apt, systemctl, journalctl, sudo), and so does the safety check in front of it. It
   needs Windows commands (winget, PowerShell, services, event log), its own list of what is dangerous, and Windows' own
-  administrator question. It stays off until that check passes its own tests.
+  administrator question. It was off until all of its tests had passed (31 December 2026, on GitHub's machine).
 - **USB boards** through Windows' serial ports (COM3…), which the sandbox has to let in one at a time.
 - **Songs on AMD cards**: acestep.cpp has no official Windows build. `tools/build_acestep_windows.py` builds the pinned source, and the installer brings the result along.
 - **The Agent's commands** are written for bash. busybox-w32 covers the usual ones; the model is told what is different.

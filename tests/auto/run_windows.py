@@ -26,7 +26,7 @@ def one(t: str) -> tuple[str, int, str, float]:
 
 names = sys.argv[1:] or sorted(p.name for p in HERE.glob("test_*.py"))
 bad = 0
-with ThreadPoolExecutor(6) as ex:
+with ThreadPoolExecutor(min(6, max(2, (os.cpu_count() or 4) // 2))) as ex:       # (a small machine, like GitHub's: fewer at a time)
     results = list(ex.map(one, [n for n in names if n not in ALONE]))
 results += [one(n) for n in names if n in ALONE]
 for t, code, out, secs in results:

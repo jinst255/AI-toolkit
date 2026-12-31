@@ -12,7 +12,7 @@ As of 31 December 2026, branch `windows-port`. Tried on one PC: Windows 11 Pro (
 - The installed kit is one folder with everything in it, as on Linux (`AI-Kit` in the user's folder: the program, `models`, `home`, `outputs`).
   A test makes such a folder and tries to reach the chats and keys in it from inside the sandbox: it cannot.
 - **Strata's engine does not run on this PC** (its processor is too old, on Linux as well). Qwen4 was tested with llama.cpp.
-- **"Work on my computer" is written but switched off** on Windows until its last two parts are proven.
+- **"Work on my computer" is switched on** since all of its tests passed on GitHub's Windows machine (31 December). As on Linux it is off at every start and warns first.
 
 ## Measured (Full benchmark, 19 minutes, in the visible window)
 
@@ -54,6 +54,14 @@ work on the computer, and sharing, boards and folder rights.
 Not run on Windows: `test_system.py` and `test_modes.py` (Linux commands; `test_system_windows.py` takes their place), `test_vmtest.py`
 (Linux kernel modules), and the part of `test_builds.py` about `/sys`.
 
+### Work on my computer
+
+- The rules (19 groups of checks: dangerous commands are refused, harmless ones are not) and the way it works (asking, copies, undo of files, the switch, the safety check).
+- On GitHub's machine (Windows Server 2025, `AIKIT_TEST_REAL=1`), without the sandbox around it: undo in the registry (values, a whole key), and the administrator helper: its time
+  limit, being switched off during a command, a no to the question, a system file.
+- On this PC: a person answered Windows' real question once; the helper got the rights, wrote one file in a scratch folder, and ended without leaving any.
+- Not tried: a long real job on a real PC (installing a program with winget, repairing a driver).
+
 ## Not proven
 
 | What | Why | What would prove it |
@@ -65,16 +73,10 @@ Not run on Windows: `test_system.py` and `test_modes.py` (Linux commands; `test_
 | USB boards | the bridge into the sandbox passes bytes both ways; no board was here | an ESP32 or Arduino |
 | Windows 10 | only Windows 11 was here | a PC with it |
 | Sharing on the Wi-Fi with another device | certificates and page are tested on this PC; Windows' firewall may ask once | a phone in the same Wi-Fi |
-| The GitHub Actions draft | first real run on 31 December. Windows: stopped before the tests, the site of one part (busybox) refuses GitHub's machines; there is a second address now. Linux: 23 of 31 test files fine (5 of them only for Windows), the other 8 repaired since but not run again | the next push |
+| The GitHub Actions draft | 31 December. Linux: 31 of 31 test files fine (5 of them are only for Windows and skip there). Windows: 28 of 31; the other three ran out of time or were overrun on that small machine and are changed since. Its installer steps have not run yet | the next push |
 
 ## Not there yet
 
-- **Work on my computer.** The rules (19 groups of checks: dangerous commands are refused, harmless ones are not) and the way it works (27 checks: asking,
-  copies, undo of files, the switch, the safety check) pass, with every command locked in a sandbox. The real question for administrator rights was answered
-  once by a person (30 December): the helper got the rights, wrote one file in a scratch folder, and ended without leaving any. **Not run yet: undo in the
-  registry, and the helper's time limit, being switched off during a command, and a no to the question.** `test_system_windows.py` does that (without
-  administrator rights) with `AIKIT_TEST_REAL=1`, which is meant for a computer that is thrown away, like GitHub's. When it has passed,
-  `CAN_WORK_ON_COMPUTER` in `plat/windows.py` can be set to True.
 - **Firmware for boards cannot be built in the sandbox.** Tried with ESP32, Arduino Uno and Raspberry Pi Pico: the makers' compilers are built for one fixed
   address in memory, and Windows moves every program in an AppContainer (error 623). Changing the flag in the file only makes them crash. So the ESP32 simulator
   has nothing to run either. What works: writing the project, testing its logic on the PC (`pio test -e native`), and C and C++ programs for Windows itself.
@@ -86,8 +88,8 @@ Not run on Windows: `test_system.py` and `test_modes.py` (Linux commands; `test_
 
 ## To check on Linux
 
-**Nobody has used this branch on a Linux PC yet;** only the automatic tests ran, on GitHub's machine without a graphics card or models (31 December). Six of the
-eight test files that failed there wanted something the machine did not have (ffmpeg, ComfyUI's list, Strata, the GTX build, the PDF reader, a chat model); one pointed at the wrong folder (the release
+**Nobody has used this branch on a Linux PC yet;** only the automatic tests ran, on GitHub's machine without a graphics card or models (31 December). They pass there now: 31 of 31. In the first run six of the
+eight test files that failed wanted something the machine did not have (ffmpeg, ComfyUI's list, Strata, the GTX build, the PDF reader, a chat model); one pointed at the wrong folder (the release
 key's own protection is unchanged); and in one the signed-in browser was opened again perhaps before it had closed. About 45 files of the launcher are shared and changed, most of them only in how they ask for the
 system (`plat`). Before a merge: `bash tests/auto/run.sh`, then a start of the window, one Agent job with commands, and these by hand, because more
 than the wording changed there:

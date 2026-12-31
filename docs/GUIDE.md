@@ -415,7 +415,8 @@ The same AI Kit, with these differences:
 - **Program parts** (Downloads window) gets what setup.sh gets on Linux: the engines, the browser, voices, pictures. You choose which.
 - **The first start** may show a blue SmartScreen window, because the installer has no paid certificate: More info, then Run anyway.
 - **The sandbox** is Windows' own AppContainer. If it cannot start, the Agent's commands and file tools stay off.
-- **Work on my computer** is not switched on in the Windows version yet.
+- **Work on my computer** uses PowerShell, winget, services, the registry and the event log. Undo puts registry values back too. For administrator jobs Windows asks
+  you once, in its own window.
 - **Commands** the Agent runs in its sandbox are the usual Unix ones (a small shell comes along), not PowerShell.
 - **Boards** (ESP32, Arduino, Pico): the Agent writes the program and tests its logic, but Windows does not let the boards' compilers run in the sandbox. You
   build and upload with one command it gives you. Reading a board's messages works through its COM port; close other programs that use it, like the Arduino IDE.
