@@ -77,7 +77,10 @@ ConvertTo-Json -Compress -Depth 8 @($out)
 
 
 def ps(code: str) -> list[str]:
-    return [POWERSHELL, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", base64.b64encode(code.encode("utf-16le")).decode()]
+    # (not -EncodedCommand, which would write errors as XML; the code itself still travels coded, so that no quote mark in it can go wrong)
+    coded = base64.b64encode(code.encode("utf-16le")).decode()
+    return [POWERSHELL, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command",
+            f". ([ScriptBlock]::Create([Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('{coded}'))))"]
 
 
 def parse_many(commands: list[str]) -> list[dict]:

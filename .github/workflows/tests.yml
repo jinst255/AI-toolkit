@@ -56,7 +56,8 @@ jobs:
         run: |
           python tools/build_windows.py --keep-downloads --runtime "$env:AIKIT_DATA\envs\launcher"
           python tools/build_windows.py --keep-downloads --no-models shell sound browser
-      - name: Automatic tests (with the sandbox's break-out tests)
+      - name: Automatic tests (with the sandbox's break-out tests, and what is only tried on a computer that is thrown away)
+        env: {AIKIT_TEST_REAL: "1"}
         run: '& "$env:AIKIT_DATA\envs\launcher\python.exe" -X utf8 tests/auto/run_windows.py'
       - name: Installer
         run: '& "$env:AIKIT_DATA\envs\launcher\python.exe" -X utf8 tools/make_windows_installer.py --work "$env:RUNNER_TEMP\work" --out "$env:RUNNER_TEMP\out"'

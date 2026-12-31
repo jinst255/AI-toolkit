@@ -81,19 +81,39 @@ NO_DESKTOP = ["--tmpfs", "/run/user", "--tmpfs", "/run/dbus", "--tmpfs", "/run/s
               "--unsetenv", "DISPLAY", "--unsetenv", "WAYLAND_DISPLAY", "--unsetenv", "XAUTHORITY", "--unsetenv", "DBUS_SESSION_BUS_ADDRESS"]
 
 
+_box = None
+
+
+def _boxed_windows(command: str, admin: bool, net: bool) -> list[str]:
+    """The same on Windows, with the kit's own sandbox: the command sees only what every program may read, and can change only the scratch folder."""
+    global _box
+    if admin:
+        return ["cmd", "/c", "exit", "1"]
+    if not net and not system.W.stays_offline(command):
+        return []
+    if _box is None:
+        from types import SimpleNamespace         # (a real set of switches would put "Work on my computer" off again, as every start does)
+        _box = sandbox.Sandboxes(SimpleNamespace(get=lambda n: n == "commands", listeners=[]))
+        if _box.mode != "appcontainer":
+            raise SystemExit("FAIL the sandbox does not work here: the commands of this test do not run without it")
+    return _box.command(sandbox.Spec("task-command", system.W.ps(system.W.script(command, True)), rw=[str(SCRATCH)], cwd=str(FAKE_HOME)))[0]
+
+
 def _boxed(command: str, admin: bool, net: bool, timeout: int, bwrap: bool) -> list[str]:
     """Tests never run a command on the real system: the whole computer is read-only, only the scratch folder can
     change, there is no network, and administrator commands are not run at all."""
+    if WINDOWS:
+        return _boxed_windows(command, admin, net)
     if admin:
         return ["false"]
-    if WINDOWS:                                   # (there is no such sandbox for a whole computer: nothing runs)
-        return ["cmd", "/c", "exit", "1"]
     return ["bwrap", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--bind", str(SCRATCH), str(SCRATCH),
             *NO_DESKTOP, "--unshare-net", "--unshare-pid", "--die-with-parent", "--", "bash", "-c", command]
 
 
 admin.PKEXEC = []                    # the administrator helper runs as this user: no password window, no root
 real_command_line, system.command_line = system.command_line, _boxed
+if WINDOWS:
+    real_plain, system.W.plain = system.W.plain, lambda command, admin=False: _boxed_windows(command, admin, True)
 failed: list[str] = []
 
 
