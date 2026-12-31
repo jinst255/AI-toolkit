@@ -73,7 +73,7 @@ Not run on Windows: `test_system.py` and `test_modes.py` (Linux commands; `test_
 | USB boards | the bridge into the sandbox passes bytes both ways; no board was here | an ESP32 or Arduino |
 | Windows 10 | only Windows 11 was here | a PC with it |
 | Sharing on the Wi-Fi with another device | certificates and page are tested on this PC; Windows' firewall may ask once | a phone in the same Wi-Fi |
-| The GitHub Actions draft | 31 December. Linux: 31 of 31 test files fine (5 of them are only for Windows and skip there). Windows: 28 of 31. The other three are repaired since: a sandbox there may not open the null device (`/dev/null`), so builds with a reader that leaves never ended; the signed-in browser's guard got no time on a slow machine; and a game test measured the machine. Its installer steps have not run yet | the next push |
+| The GitHub Actions draft | 31 December. Linux: 31 of 31 test files fine (5 of them are only for Windows and skip there). Windows: 30 of 31 in the newest run, and the last one is changed since. What it found: a sandbox there may not open the null device (`/dev/null`), so builds with a reader that leaves never ended; the signed-in browser's guard got no time on a slow machine; and a game in a frame needs up to half a second to draw again after it stood still, so a short key press was lost. Its installer steps have not run yet | the next push |
 
 ## Not there yet
 
@@ -93,7 +93,7 @@ Not run on Windows: `test_system.py` and `test_modes.py` (Linux commands; `test_
 **Nobody has used this branch on a Linux PC yet;** only the automatic tests ran, on GitHub's machine without a graphics card or models (31 December). They pass there now: 31 of 31. In the first run six of the
 eight test files that failed wanted something the machine did not have (ffmpeg, ComfyUI's list, Strata, the GTX build, the PDF reader, a chat model); one pointed at the wrong folder (the release
 key's own protection is unchanged); and in one the signed-in browser was opened again perhaps before it had closed. About 45 files of the launcher are shared and changed, most of them only in how they ask for the
-system (`plat`). Changed on purpose for both: stopping the chat model without Strata installed, and the signed-in browser waits up to 15 s for its guard instead of refusing the job at once. Before a merge: `bash tests/auto/run.sh`, then a start of the window, one Agent job with commands, and these by hand, because more
+system (`plat`). Changed on purpose for both: stopping the chat model without Strata installed. Before a merge: `bash tests/auto/run.sh`, then a start of the window, one Agent job with commands, and these by hand, because more
 than the wording changed there:
 
 - `update.py` (files are read with `git cat-file --batch`) and `tools/release.py` (where the key is): one update from an older version

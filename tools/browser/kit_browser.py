@@ -757,7 +757,7 @@ class Browser:
         if not ARGS.accounts:
             return
         w = self._mailbox()
-        end = time.time() + 15                     # (on a slow PC it is not there yet right after the start)
+        end = time.time() + (15 if os.name == "nt" else 0)      # (on a slow PC it is not there yet right after the start)
         while w is None and time.time() < end:
             self.alive_page().wait_for_timeout(250)
             w = self._mailbox()
