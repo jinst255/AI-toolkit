@@ -166,6 +166,14 @@ def program(path: Path) -> Path:
     return path.with_name(path.name + ".exe")
 
 
+def strata_env(data: Path) -> dict[str, str]:
+    """Strata's own parts, settings and logs stay in the data folder, at the same places as on Linux. (It would take the user's AppData, and the kit
+    would find neither its engine's log nor the settings of its models.)"""
+    home = data / "home"
+    return {"STRATA_COMPONENTS_DIR": str(home / ".local" / "share" / "strata" / "components"), "LOCALAPPDATA": str(home / ".local" / "state"),
+            "APPDATA": str(home / ".config")}
+
+
 def strata(data: Path) -> Path:
     return data / "engines" / "strata" / "terminal" / "current" / "bin" / "strata.cmd"
 

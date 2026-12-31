@@ -112,7 +112,7 @@ def strata_env() -> dict:
     engine updates by itself. While "No internet" is on it is told not to (Strata's own switch, which
     refuses every download for the whole process tree)."""
     from .sandbox import SWITCHES
-    env = dict(os.environ)
+    env = {**os.environ, **plat.strata_env(DATA)}
     try:
         online = (SWITCHES / "internet").read_text().strip() == "allow"
     except OSError:

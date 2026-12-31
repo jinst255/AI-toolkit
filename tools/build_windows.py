@@ -325,13 +325,16 @@ class Build:
         src.mkdir(parents=True, exist_ok=True)
         script = shutil.copy2(fetch("strata-installer", self.dl), src / "install.ps1")
         feed = FILES["strata-installer"]["url"].rpartition("/")[0]
-        root = self.data / "engines" / "strata"
+        root, home = self.data / "engines" / "strata", self.data / "home"
         env = {**os.environ, "STRATA_FEED": feed, "STRATA_DATA_DIR": str(root), "STRATA_NO_PATH": "1"}
         shell = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32/WindowsPowerShell/v1.0/powershell.exe"
         self._run([str(shell), "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", str(script)], env)
         try:
             self._run([str(root / "terminal/current/bin/strata.cmd"), "update", "--yes", "--want-engine", "--feed",
-                       "https://github.com/Niko1221/Strata/releases/latest/download"], {**env, "STRATA_DATA_DIR": str(self.data / "models" / "strata")})
+                       "https://github.com/Niko1221/Strata/releases/latest/download"], {**env, "STRATA_DATA_DIR": str(self.data / "models" / "strata"),
+                       # (its parts, logs and settings: the same places as in plat/windows.py, strata_env)
+                       "STRATA_COMPONENTS_DIR": str(home / ".local" / "share" / "strata" / "components"),
+                       "LOCALAPPDATA": str(home / ".local" / "state"), "APPDATA": str(home / ".config")})
         except BuildError as e:
             say(f"The engine did not come along: switch Internet on in AI Kit the first time you load a Qwen4 model. ({str(e)[-300:]})")
 

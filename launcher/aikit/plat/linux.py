@@ -50,6 +50,11 @@ def kit_python(data: Path) -> str | None:
     return str(hits[-1]) if hits else shutil.which("python3")
 
 
+def strata_env(data: Path) -> dict[str, str]:
+    """What Strata must be told to keep its parts in the kit: nothing, it follows the XDG folders of env.sh."""
+    return {}
+
+
 def opencode(data: Path) -> Path:
     return data / "bin" / "opencode"
 
