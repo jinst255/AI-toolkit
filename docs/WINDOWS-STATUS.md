@@ -68,9 +68,11 @@ Not run on Windows: `test_system.py` and `test_modes.py` (Linux commands; `test_
 ## Not there yet
 
 - **Work on my computer.** The rules (19 groups of checks: dangerous commands are refused, harmless ones are not) and the way it works (27 checks: asking,
-  copies, undo of files, the switch, the safety check) pass, with every command locked in a sandbox. **Undo in the registry and the administrator helper have
-  not been run.** `test_system_windows.py` does that with `AIKIT_TEST_REAL=1`, which is meant for a computer that is thrown away, like GitHub's. The real
-  question for administrator rights also has to be answered once by a person. Then `CAN_WORK_ON_COMPUTER` in `plat/windows.py` can be set to True.
+  copies, undo of files, the switch, the safety check) pass, with every command locked in a sandbox. The real question for administrator rights was answered
+  once by a person (30 December): the helper got the rights, wrote one file in a scratch folder, and ended without leaving any. **Not run yet: undo in the
+  registry, and the helper's time limit, being switched off during a command, and a no to the question.** `test_system_windows.py` does that (without
+  administrator rights) with `AIKIT_TEST_REAL=1`, which is meant for a computer that is thrown away, like GitHub's. When it has passed,
+  `CAN_WORK_ON_COMPUTER` in `plat/windows.py` can be set to True.
 - **Firmware for boards cannot be built in the sandbox.** Tried with ESP32, Arduino Uno and Raspberry Pi Pico: the makers' compilers are built for one fixed
   address in memory, and Windows moves every program in an AppContainer (error 623). Changing the flag in the file only makes them crash. So the ESP32 simulator
   has nothing to run either. What works: writing the project, testing its logic on the PC (`pio test -e native`), and C and C++ programs for Windows itself.
