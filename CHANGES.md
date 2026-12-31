@@ -1,6 +1,6 @@
 # What's new
 
-## 1.4 (in preparation)
+## 1.4 (30 Dec 2026)
 ### New
 - **Windows 10 and 11**: the same AI Kit with an installer, without WSL or a virtual machine. What is tested: docs/WINDOWS-STATUS.md.
 - On Windows, Program parts in the Downloads window gets the engines and tools you choose.

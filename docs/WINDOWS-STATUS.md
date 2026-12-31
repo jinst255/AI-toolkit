@@ -93,3 +93,13 @@ than the wording changed there:
 - `agent/system.py`, `agent/admin.py`, `agent/modes.py`: one change with the password window, and its undo
 - `share.py` (certificates), `tools/check/listen.py`, `hw.py` (what the PC has), `sandbox.py`
 - `tools/hardware/get-tools`
+
+## Releasing 1.4
+
+`dist\AI-Kit-Setup-1.4.exe` is for trying it now. The one to publish is built after the merge, because the signed list of files has to be in it:
+
+1. Push `windows-port`, let the tests on GitHub finish, and check Linux (above).
+2. Merge into `main`.
+3. On the PC that has the signing key (`home/keys/release-key`; it is not on the Windows PC), on `main`: `python3 tools/release.py`, then `git push`.
+   From then on, installed Linux kits offer 1.4 to their users.
+4. `git tag v1.4`, then `git push origin v1.4`. GitHub builds and tests the installer again and prepares a **draft** release with it. Publishing is a click there.
