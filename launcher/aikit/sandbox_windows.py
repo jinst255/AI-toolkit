@@ -235,6 +235,8 @@ class WindowsSandboxes:
 
     def command(self, spec) -> tuple[list[str], dict[str, str]]:
         """argv and environment to start the tool in its box (windows.Popen sees to that)."""
+        # (the kit's own folder is closed to a box when everything is in it, and Node starts nothing from there: "spawn chrome.exe ENOENT")
+        spec.cwd = spec.cwd or str(KIT / "tools")
         sb = self.sb
         env = {k: v for k, v in os.environ.items() if k.upper() in KEEP_ENV}
         proxy = f"http://127.0.0.1:{PORTS['proxy']}"

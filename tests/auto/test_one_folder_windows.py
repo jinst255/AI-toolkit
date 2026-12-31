@@ -35,6 +35,7 @@ def t(n, f):
 rd = lambda p: (lambda: open(os.path.join(A, p), "rb").read(1))
 wr = lambda p: (lambda: open(os.path.join(A, p), "a").close())
 for p in ("launcher/aikit/__init__.py", "tools/release.py", "docs/GUIDE.md", "models/m.gguf", "outputs/tasks/a/x.txt", "home/chats/1.json", "home/keys/release-key"): t("read " + p, rd(p))
+t("list where it starts", lambda: os.listdir("."))          # (Node, and so the browser, starts nothing from a folder it cannot look into)
 t("list home", lambda: os.listdir(os.path.join(A, "home")))
 for p in ("launcher/x.py", "tools/x.py", "x.txt", "data-folder.txt", "home/x", "models/x", "outputs/tasks/a/new.txt", "outputs/tasks/b/new.txt"): t("write " + p, wr(p))
 print(json.dumps(R))
@@ -49,9 +50,10 @@ box = sandbox.Sandboxes(SimpleNamespace(get=lambda n: n == "commands", listeners
 box._ready.wait(60)
 (OUTPUTS / "tasks/b/probe.py").write_text(sys.argv[2])
 out = {}
-for cwd in (str(OUTPUTS / "tasks" / "b"), None):          # (None: the kit's folder, where most tools start)
-    argv, env = box.command(sandbox.Spec("one-folder", [sandbox.kit_python(), "-I", str(OUTPUTS / "tasks/b/probe.py"), str(KIT)], rw=[str(OUTPUTS / "tasks/b")], cwd=cwd))
-    r = subprocess.run(argv, env=env, cwd=cwd or str(KIT), stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=90)
+for cwd in (str(OUTPUTS / "tasks" / "b"), None):          # (None: where most tools start, as runtime.py starts them)
+    spec = sandbox.Spec("one-folder", [sandbox.kit_python(), "-I", str(OUTPUTS / "tasks/b/probe.py"), str(KIT)], rw=[str(OUTPUTS / "tasks/b")], cwd=cwd)
+    argv, env = box.command(spec)
+    r = subprocess.run(argv, env=env, cwd=spec.cwd or str(KIT), stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=90)
     out["own" if cwd else "kit"] = json.loads(r.stdout) if r.returncode == 0 else r.stdout[-300:] + r.stderr[-600:]
 box.stop("one-folder"); box.close()
 print("RESULT" + json.dumps({"same": KIT == DATA, "mode": box.mode, **out}))
@@ -61,7 +63,7 @@ r = subprocess.run([sys.executable, "-X", "utf8", "-c", OUTSIDE, str(one), INSID
 got = next((json.loads(x[6:]) for x in r.stdout.splitlines() if x.startswith("RESULT")), {})
 ok("the kit finds everything in its own folder", got.get("same") is True)
 ok("the full sandbox works there", got.get("mode") == "appcontainer")
-may = {"read launcher/aikit/__init__.py", "read tools/release.py", "read docs/GUIDE.md", "read models/m.gguf", "read outputs/tasks/a/x.txt", "write outputs/tasks/b/new.txt"}
+may = {"list where it starts", "read launcher/aikit/__init__.py", "read tools/release.py", "read docs/GUIDE.md", "read models/m.gguf", "read outputs/tasks/a/x.txt", "write outputs/tasks/b/new.txt"}
 for where in ("own", "kit"):
     x = got.get(where)
     if not isinstance(x, dict):

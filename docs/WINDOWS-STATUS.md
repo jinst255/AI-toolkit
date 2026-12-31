@@ -73,7 +73,7 @@ Not run on Windows: `test_system.py` and `test_modes.py` (Linux commands; `test_
 | USB boards | the bridge into the sandbox passes bytes both ways; no board was here | an ESP32 or Arduino |
 | Windows 10 | only Windows 11 was here | a PC with it |
 | Sharing on the Wi-Fi with another device | certificates and page are tested on this PC; Windows' firewall may ask once | a phone in the same Wi-Fi |
-| The GitHub Actions draft | 31 December. Linux: 31 of 31 test files fine (5 of them are only for Windows and skip there). Windows: 31 of 31, with the parts that are only tried there. What it found on the way: a sandbox there may not open the null device (`/dev/null`), so builds with a reader that leaves never ended; the signed-in browser's guard got no time on a slow machine; and a game in a frame needs up to half a second to draw again after it stood still, so a short key press was lost. Its installer steps have not run yet | the next push |
+| The tests on GitHub | they work (31 December). Linux: 31 of 31 test files fine (5 of them are only for Windows and skip there). Windows: 31 of 31, with the parts that are only tried there. What it found on the way: a sandbox there may not open the null device (`/dev/null`), so builds with a reader that leaves never ended; the signed-in browser's guard got no time on a slow machine; and a game in a frame needs up to half a second to draw again after it stood still, so a short key press was lost. The Windows job also builds the installer, installs it, opens the window, closes it and takes it off again: all fine. Only the last part, the draft release for a tag, has never run | the tag `v1.4` |
 
 ## Not there yet
 
@@ -91,7 +91,8 @@ Not run on Windows: `test_system.py` and `test_modes.py` (Linux commands; `test_
 ## Checked on Linux
 
 31 December 2026, on a real Linux PC: Ubuntu 24.04, RTX 2070 8 GB, Ryzen 5 1600, 32 GB of RAM. About 45 files of the launcher are shared and changed, most of them only in how they ask for
-the system (`plat`). Changed on purpose for both systems: stopping the chat model without Strata installed.
+the system (`plat`). Changed on purpose for both systems: stopping the chat model without Strata installed. Two waits in
+the browser (`fence` in `kit_browser.py`, `awake` in `games.py`) are for Windows only.
 
 | What | Result |
 |---|---|
@@ -113,6 +114,15 @@ memory instead of using the undo tool, and lines were lost in some tries. The ki
 
 Not tried on Linux: the password window of "Work on my computer", a second device on the Wi-Fi, GTX and AMD cards, several cards.
 
+## Good to know for the next change
+
+- **What Windows says to a change** is seen by pushing to `windows-port`: the pull request runs both jobs (Linux about 3 minutes, Windows about 21). A new push stops the run before it.
+  The installer it built is in that run's artifacts (`windows-installer`).
+- `run.sh` starts every test at once. On a machine with few cores a check that waits only a moment can fail; the window's layout did once. Run that file alone before looking for a fault.
+- Tests stand in for the data folder with `DATA`, no longer with `KIT` (`test_update.py`, `test_workflows.py`). Whoever patches only `KIT` works on the real folder.
+- Tests count parts as installed that the machine may not have (GTX build, PDF reader, llama.cpp): a green run says nothing about those parts themselves.
+- The part `busybox` has a second address (`also` in `tools/windows-parts.json`), because its own site refuses GitHub's machines. The checksum is the same for both.
+
 ## Releasing 1.4
 
 `dist\AI-Kit-Setup-1.4.exe` is for trying it now. The one to publish is built after the merge, because the signed list of files has to be in it:
@@ -120,5 +130,6 @@ Not tried on Linux: the password window of "Work on my computer", a second devic
 1. Push `windows-port`, and let the tests on GitHub finish.
 2. Merge into `main`.
 3. On the PC that has the signing key (`home/keys/release-key`; it is not on the Windows PC), on `main`: `python3 tools/release.py`, then `git push`.
-   From then on, installed Linux kits offer 1.4 to their users.
+   From then on, installed kits offer 1.4 to their users, on Linux and on Windows. (The Windows PC has 1.4 from before the signature. The signed one has a higher number in
+   `catalog/release.json`, so it should be offered there too: the first real update on Windows. Until now that was only tried with a pretend GitHub, `test_update.py`.)
 4. `git tag v1.4`, then `git push origin v1.4`. GitHub builds and tests the installer again and prepares a **draft** release with it. Publishing is a click there.
