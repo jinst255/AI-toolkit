@@ -13,9 +13,9 @@ import time
 import urllib.request
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
-from env import KIT, PW, PY, SCRATCH, done, kill_by, ok, plat
+from env import KIT, PW, PY, SCRATCH, SLOT, done, kill_by, ok, plat
 
-PORT = 30100 + 3 * (os.getpid() % 300)
+PORT = 24200 + 3 * SLOT
 W, B = f"http://127.0.0.1:{PORT}", f"http://127.0.0.1:{PORT + 1}"
 SEEN, STEPS = [], []
 

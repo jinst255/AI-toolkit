@@ -8,10 +8,10 @@ import time
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from env import KIT, PW, PY, SCRATCH, done, kill_by
+from env import KIT, PW, PY, SCRATCH, SLOT, done, kill_by
 from env import ok as check
 
-PORT = 27900 + 2 * (os.getpid() % 400)
+PORT = 24100 + 2 * SLOT
 LONG = "<p>" + "Plenty of ordinary words about flats and prices. " * 12 + "</p>"
 GAME = """<title>g</title><canvas id=c width=600 height=300></canvas><p>Arrow keys move.</p><script>
 let x=100, sim=0, jump=0, ticks=0, keys={}, last=performance.now(), day=Date.now();

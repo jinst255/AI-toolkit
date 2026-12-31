@@ -37,6 +37,7 @@ for _i in range(40):                          # a set of ports of its own, held 
         break
     except OSError:
         _lock.close()
+SLOT = _slot                                  # (0 to 39, no two running tests have the same: a process's number is no such thing on Windows)
 for _k in aikit.PORTS:
     aikit.PORTS[_k] += -21000 + 200 * _slot
 from aikit import DATA, accounts, desk, env_python, plat, sandbox  # noqa: E402, F401

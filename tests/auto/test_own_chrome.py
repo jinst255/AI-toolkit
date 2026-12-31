@@ -10,11 +10,11 @@ import time
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from env import KIT, PW, PY, SCRATCH, WINDOWS, chromium, done
+from env import KIT, PW, PY, SCRATCH, SLOT, WINDOWS, chromium, done
 from env import ok as check
 from aikit import chrome_gate as G
 
-PORT = 25900 + 4 * (os.getpid() % 200)
+PORT = 24400 + 4 * SLOT
 LONG = "<p>" + "Ordinary words about flats. " * 12 + "</p>"
 SEEN, SCRIPT, HITS = [], [], []
 

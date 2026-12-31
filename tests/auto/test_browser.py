@@ -10,9 +10,9 @@ import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from env import KIT, PW, PY, SCRATCH, done, kill_by, ok as check
+from env import KIT, PW, PY, SCRATCH, SLOT, done, kill_by, ok as check
 
-PORT = 29100 + 2 * (os.getpid() % 400)
+PORT = 24000 + 2 * SLOT
 KIT = str(KIT)
 PG = {
     "/": "<title>Home</title><nav>"
