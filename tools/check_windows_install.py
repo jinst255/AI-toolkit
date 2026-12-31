@@ -41,6 +41,16 @@ def windows_of(folder: Path) -> list[tuple[int, str]]:
     return out
 
 
+def still_open() -> bool:
+    """The sign that the installer and the uninstaller look for, too: it goes when the program has stopped its engines and ended."""
+    k = ctypes.WinDLL("kernel32")
+    k.OpenMutexW.restype = w.HANDLE
+    h = k.OpenMutexW(0x100000, False, "Local\\jinst255.AIKit.open")
+    if h:
+        k.CloseHandle(w.HANDLE(h))
+    return bool(h)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--app", type=Path, default=Path(os.environ["LOCALAPPDATA"]) / "Programs" / "AI Kit")
@@ -75,14 +85,17 @@ def main() -> None:
     while time.time() - t < 40 and windows_of(app):
         time.sleep(1)
     ok("it closes", not windows_of(app))
+    t = time.time()                              # (stopping the engines takes some seconds after the window is gone)
+    while time.time() - t < 60 and still_open():
+        time.sleep(0.5)
+    ok("and the program ends", not still_open(), "still open after 60 s, or another AI Kit is")
     log = data / "home" / "logs" / "launcher.log"
     said = log.read_text(encoding="utf-8", errors="replace") if log.is_file() else ""
     ok("nothing went wrong on the way", "Traceback" not in said, said[-600:])
     if a.remove:
-        time.sleep(3)
         subprocess.run([str(app / "unins000.exe"), "/VERYSILENT", "/SUPPRESSMSGBOXES"], timeout=300)
         t = time.time()
-        while time.time() - t < 60 and (app / "AI Kit.exe").exists():
+        while time.time() - t < 60 and any((app / f).exists() for f in ("AI Kit.exe", "launcher", "runtime")):
             time.sleep(1)
         ok("removed: the program is gone", not (app / "AI Kit.exe").exists() and not (app / "launcher").exists() and not (app / "runtime").exists())
         ok("and the data folder is not", data.is_dir())
