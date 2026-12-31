@@ -73,7 +73,7 @@ Not run on Windows: `test_system.py` and `test_modes.py` (Linux commands; `test_
 | USB boards | the bridge into the sandbox passes bytes both ways; no board was here | an ESP32 or Arduino |
 | Windows 10 | only Windows 11 was here | a PC with it |
 | Sharing on the Wi-Fi with another device | certificates and page are tested on this PC; Windows' firewall may ask once | a phone in the same Wi-Fi |
-| The GitHub Actions draft | 31 December. Linux: 31 of 31 test files fine (5 of them are only for Windows and skip there). Windows: 30 of 31 in the newest run, and the last one is changed since. What it found: a sandbox there may not open the null device (`/dev/null`), so builds with a reader that leaves never ended; the signed-in browser's guard got no time on a slow machine; and a game in a frame needs up to half a second to draw again after it stood still, so a short key press was lost. Its installer steps have not run yet | the next push |
+| The GitHub Actions draft | 31 December. Linux: 31 of 31 test files fine (5 of them are only for Windows and skip there). Windows: 31 of 31, with the parts that are only tried there. What it found on the way: a sandbox there may not open the null device (`/dev/null`), so builds with a reader that leaves never ended; the signed-in browser's guard got no time on a slow machine; and a game in a frame needs up to half a second to draw again after it stood still, so a short key press was lost. Its installer steps have not run yet | the next push |
 
 ## Not there yet
 

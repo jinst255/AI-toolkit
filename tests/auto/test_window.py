@@ -302,11 +302,13 @@ c.set_usage(0)
 pump(0.2)
 c.set_usage(20500)                                  # in the middle of a job: only the counter changes
 pump(0.2)
+pump(3, lambda: not squeezed())                    # (a busy PC lays out later; what stays wrong still fails)
 ok("the memory counter appears: the buttons make room", not c.meter.isHidden() and not squeezed()) or print(squeezed())
 c.pane.show()
 for size in (1000, 1100, 1240, 1280):
     w.resize(size, 800)
     pump(0.2)
+    pump(3, lambda: not squeezed())
     ok(f"results open, {size} wide: nothing cut or on top of each other", not squeezed()) or print(squeezed())
 c.context, c.visible_now = keep
 from PySide6.QtGui import QFont, QFontMetrics  # noqa: E402
