@@ -35,7 +35,7 @@ static class Start
         string d = Environment.GetEnvironmentVariable("AIKIT_DATA");
         if (!string.IsNullOrEmpty(d)) return d;
         string f = At("data-folder.txt");
-        if (File.Exists(f)) return File.ReadAllText(f, Encoding.UTF8).Trim();
+        if (File.Exists(f)) return Path.GetFullPath(Path.Combine(Kit, File.ReadAllText(f, Encoding.UTF8).Trim())).TrimEnd('\\');      // (".": this folder)
         return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "AI-Kit");
     }
 

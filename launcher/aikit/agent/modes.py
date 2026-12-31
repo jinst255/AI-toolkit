@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import os
 import re
+from pathlib import Path
 
 from .. import plat
 
@@ -66,7 +67,7 @@ def gate(ctx, name: str, args: dict) -> str:
         ask(ctx, "web", str(args.get("task") or ""), "Use websites for you: click, type and fill in forms")
     elif name in ("write_file", "edit_file", "copy_file"):
         p = str(args.get("to") if name == "copy_file" else args.get("path") or "")
-        if p.startswith(("/", "~")):
+        if p.startswith(("/", "~")) or Path(p).is_absolute():
             q = ctx.path(p, write=True)
             if ctx.ws.resolve() not in q.parents:
                 ask(ctx, "files", f"{p}\n{str(args.get('new') or args.get('content') or args.get('source') or '')[:1500]}", f"Write {q.name} in your folder {q.parent}")

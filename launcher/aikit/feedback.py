@@ -35,8 +35,8 @@ def _run(*cmd: str) -> str:
 def _private(text: str) -> str:
     """Paths without the user's name: /home/<name>/... becomes ~/..."""
     for home in {str(REAL_HOME), str(DATA / "home")}:
-        text = text.replace(home, "~")
-    return text.replace(str(DATA), "<kit>").replace(str(KIT), "<kit>")
+        text = text.replace(home, "~").replace(home.replace("\\", "/"), "~")            # (C:\\… is also written C:/…)
+    return text.replace(str(DATA), "<kit>").replace(str(KIT), "<kit>").replace(DATA.as_posix(), "<kit>").replace(KIT.as_posix(), "<kit>")
 
 
 def details(main=None) -> str:

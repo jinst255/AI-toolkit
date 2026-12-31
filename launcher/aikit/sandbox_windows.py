@@ -26,6 +26,7 @@ from .plat import winpipe
 from .plat.winjob import Watch
 
 PREFIX = "jinst255.AIKit."
+KIT_PARTS = ("launcher", "tools", "sandbox", "skills", "docs", "catalog", "runtime")
 READ_PARTS = ("envs", "engines", "apps", "bin", "models", "outputs")
 KEEP_ENV = {"PATH", "PATHEXT", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE", "PROCESSOR_IDENTIFIER",
             "OS", "LANG", "TERM", "COLORTERM", "KIT", "AIKIT_DATA", "PYTHONUTF8", "PLAYWRIGHT_BROWSERS_PATH", "HF_HOME", "DO_NOT_TRACK",
@@ -162,7 +163,9 @@ class WindowsSandboxes:
         """The kit's programs and models may be read by its boxes. Done once per folder; new files in it get it by themselves."""
         try:
             right = ac.right_sid(ac.READERS)
-            for p in [KIT] + [DATA / d for d in READ_PARTS]:
+            # (everything in one folder: only the program's own parts of it, never the chats, keys and settings in home)
+            mine = [KIT] if KIT != DATA and KIT not in DATA.parents else [KIT / d for d in KIT_PARTS if (KIT / d).is_dir()]
+            for p in mine + [DATA / d for d in READ_PARTS]:
                 p.mkdir(parents=True, exist_ok=True)
                 if not ac.may(p, right):
                     try:

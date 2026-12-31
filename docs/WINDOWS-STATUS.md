@@ -1,6 +1,6 @@
 # AI Kit on Windows: what works, and what is not proven
 
-As of 30 December 2026, branch `windows-port`. Tried on one PC: Windows 11 Pro (26100), RTX 3050 8 GB, Xeon E5-1680 v2
+As of 31 December 2026, branch `windows-port`. Tried on one PC: Windows 11 Pro (26100), RTX 3050 8 GB, Xeon E5-1680 v2
 (8 cores, **no AVX2**), 48 GB of RAM, without administrator rights. The plan and the reasons are in [WINDOWS.md](WINDOWS.md).
 
 ## In short
@@ -9,6 +9,8 @@ As of 30 December 2026, branch `windows-port`. Tried on one PC: Windows 11 Pro (
   What does not work or is not proven is listed below.
 - The installer was built from committed code and installed outside the development folder. That copy opened its window, fetched its own
   engines, and answered a question with its sandbox on.
+- The installed kit is one folder with everything in it, as on Linux (`AI-Kit` in the user's folder: the program, `models`, `home`, `outputs`).
+  A test makes such a folder and tries to reach the chats and keys in it from inside the sandbox: it cannot.
 - **Strata's engine does not run on this PC** (its processor is too old, on Linux as well). Qwen4 was tested with llama.cpp.
 - **"Work on my computer" is written but switched off** on Windows until its last two parts are proven.
 

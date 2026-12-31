@@ -21,10 +21,11 @@ This is only the PC for testing. What it cannot try (below) is built all the sam
 
 | | Linux (unchanged) | Windows |
 |---|---|---|
-| The kit's code | the kit folder | the program folder (`%LOCALAPPDATA%\Programs\AI Kit`) |
-| Models, settings, chats, results, program parts | the kit folder | a data folder outside it (`AI-Kit` in your user folder, or the one chosen in the installer) |
+| Everything: code, models, settings, chats, results (`outputs`), program parts | the kit folder (`~/ai-kit`) | the kit folder (`AI-Kit` in your user folder, or the one chosen in the installer) |
+| A copy of the code for developers (git) | the same, inside the copy | `AI-Kit` in your user folder, or `AIKIT_DATA`: the copy can be deleted |
 
-Removing or replacing the program never touches the data folder.
+Removing or replacing the program touches only its own subfolders, never `models`, `home` and `outputs`. The sandbox may read the program's subfolders and
+`outputs`, not `home` (chats, keys, settings). (`data-folder.txt` says where the data is; "." is the kit folder itself.)
 
 ## Each Linux dependency and its replacement
 

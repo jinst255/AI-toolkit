@@ -58,7 +58,19 @@ ok("system name", plat.system_name().startswith("Windows") if plat.WINDOWS else 
 ok("results are in the data folder", OUTPUTS.parent == DATA)
 ok("the user's own folder", REAL_HOME.is_dir() and REAL_HOME != Path(os.environ["HOME"]))
 if plat.WINDOWS:
-    ok("the data folder is not inside the program", KIT != DATA and KIT not in DATA.parents)
+    ok("a copy of the code keeps its data elsewhere", KIT != DATA and KIT not in DATA.parents)
+    with tempfile.TemporaryDirectory() as d:                   # an installed kit: one folder with everything in it, as on Linux
+        d, was = Path(d), os.environ.pop("AIKIT_DATA", None)
+        try:
+            (d / "data-folder.txt").write_text(".\n", encoding="utf-8")
+            here = plat.data_root(d)
+            (d / "data-folder.txt").write_text(r"D:\\Big\\AI-Kit", encoding="utf-8")
+            there = plat.data_root(d)
+        finally:
+            if was is not None:
+                os.environ["AIKIT_DATA"] = was
+        ok("an installed kit is one folder", here == d and str(here) == str(d), here)
+        ok("or the folder its file names", there == Path(r"D:\\Big\\AI-Kit"), there)
 
 sleeper = "import subprocess,sys,time; p=subprocess.Popen([sys.executable,'-c','import time; time.sleep(60)']); print(p.pid,flush=True); time.sleep(60)"
 p = subprocess.Popen([sys.executable, "-c", sleeper], stdout=subprocess.PIPE, text=True, start_new_session=True)

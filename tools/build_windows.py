@@ -63,7 +63,7 @@ def data_folder() -> Path:
     if os.environ.get("AIKIT_DATA"):
         return Path(os.environ["AIKIT_DATA"])
     try:
-        return Path((KIT / "data-folder.txt").read_text(encoding="utf-8").strip())     # (chosen in the installer)
+        return KIT / (KIT / "data-folder.txt").read_text(encoding="utf-8").strip()     # (".": the kit's own folder)
     except OSError:
         return Path(os.environ.get("USERPROFILE") or Path.home()) / "AI-Kit"
 

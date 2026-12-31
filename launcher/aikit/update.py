@@ -42,13 +42,13 @@ WINDOWS = os.name == "nt"
 
 
 def _data() -> Path:
-    """Where the kit's data is: with the kit on Linux; on Windows a folder of its own (as plat/windows.py finds it)."""
+    """Where the kit's data is: with the kit (a copy of the code on Windows has it in a folder of its own; plat/windows.py finds it the same way)."""
     if not WINDOWS:
         return KIT
     if os.environ.get("AIKIT_DATA"):
         return Path(os.environ["AIKIT_DATA"])
     try:
-        return Path((KIT / "data-folder.txt").read_text(encoding="utf-8").strip())
+        return KIT / (KIT / "data-folder.txt").read_text(encoding="utf-8").strip()
     except OSError:
         return Path(os.environ.get("USERPROFILE") or Path.home()) / "AI-Kit"
 

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import threading
+from pathlib import Path
 
 from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtWidgets import (QComboBox, QDialog, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QListWidget,
@@ -115,7 +116,7 @@ class AddModelDialog(QDialog):
             return
         self.builds.setVisible(False)
         self.add.setVisible(False)
-        if text.startswith(("/", "~")) or text.lower().endswith(".gguf") and "huggingface" not in text:
+        if text.startswith(("/", "~")) or Path(text).is_absolute() or text.lower().endswith(".gguf") and "huggingface" not in text:
             self.busy("Reading the file…")
             self.run(lambda: cm.add_file(text), self._added)
             return

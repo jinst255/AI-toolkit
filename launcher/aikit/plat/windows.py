@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import threading
+import urllib.parse
 import winreg
 from ctypes import wintypes as w
 from pathlib import Path
@@ -106,13 +107,13 @@ subprocess.Popen = Popen                        # (subprocess.run and check_outp
 
 # ---------------------------------------------------------------- folders and environment
 def data_root(kit: Path) -> Path:
-    """Where models, settings, results and program parts are: a folder of its own, so that updating or removing the
-    program never touches it. AIKIT_DATA, else what was chosen in the installer, else AI-Kit in the user's folder.
-    (tools/build_windows.py finds it the same way.)"""
+    """Where models, settings, results and program parts are. An installed AI Kit is one folder with everything in it, as on Linux: its
+    data-folder.txt says ".", this folder (a full path there: a folder of its own). A copy of the code uses AI-Kit in the user's folder.
+    AIKIT_DATA goes first. (update.py, tools/build_windows.py and installer/AIKit.cs find it the same way.)"""
     if os.environ.get("AIKIT_DATA"):
         return Path(os.environ["AIKIT_DATA"])
     try:
-        return Path((kit / "data-folder.txt").read_text(encoding="utf-8").strip())
+        return kit / (kit / "data-folder.txt").read_text(encoding="utf-8").strip()
     except OSError:
         return Path(os.environ.get("USERPROFILE") or Path.home()) / "AI-Kit"
 
@@ -324,6 +325,17 @@ def show_in_folder(path, home: Path) -> None:
         _explorer(f'/select,"{p}"')
     else:
         _explorer(f'"{p if p.is_dir() else p.parent}"')
+
+
+def clicked_path(text: str) -> str:
+    """The path in a clicked link of the chat ("open:C:\\Users\\…"): Qt gives each backslash back as %5C."""
+    return urllib.parse.unquote(text)
+
+
+def uri_path(url: str) -> str:
+    """The path in a file:// address (file:///C:/Users/…, or file://server/share/… for a network folder)."""
+    p = urllib.parse.unquote(url.removeprefix("file://"))
+    return p[1:] if re.match(r"/[A-Za-z]:", p) else p if p.startswith("/") else "//" + p
 
 
 _tray = None

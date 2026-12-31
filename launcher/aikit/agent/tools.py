@@ -1686,7 +1686,7 @@ def _media_in(ws: Path) -> dict[str, int]:
             if os.path.splitext(f)[1].lower() in MADE_BY_COMMANDS:
                 p = os.path.join(root, f)
                 try:
-                    out[os.path.relpath(p, ws)] = os.stat(p).st_mtime_ns
+                    out[os.path.relpath(p, ws).replace(os.sep, "/")] = os.stat(p).st_mtime_ns
                 except OSError:
                     pass
     return out

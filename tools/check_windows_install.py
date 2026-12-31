@@ -1,6 +1,6 @@
 """Is the installed AI Kit whole, and does it start? Any Python 3 on Windows:  python tools/check_windows_install.py [--app FOLDER] [--remove]
 Looks at the program folder, opens "AI Kit.exe", waits for its window, and closes it again. --remove: then runs the uninstaller and checks
-that the program is gone and the data folder is not."""
+that the program is gone and the user's files are not."""
 import argparse
 import ctypes
 import json
@@ -53,7 +53,7 @@ def still_open() -> bool:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--app", type=Path, default=Path(os.environ["LOCALAPPDATA"]) / "Programs" / "AI Kit")
+    ap.add_argument("--app", type=Path, default=Path(os.environ["USERPROFILE"]) / "AI-Kit")
     ap.add_argument("--remove", action="store_true")
     ap.add_argument("--wait", type=int, default=90, help="seconds for the window to come")
     a = ap.parse_args()
@@ -64,8 +64,8 @@ def main() -> None:
     listed = json.loads((app / ".version.json").read_text(encoding="utf-8"))["files"]
     gone = [f for f in listed if not (app / f).is_file()]
     ok(f"all {len(listed)} files are there", not gone, gone[:5])
-    data = Path((app / "data-folder.txt").read_text(encoding="utf-8").strip())
-    ok("the data folder is apart from the program", data.is_absolute() and app not in [data, *data.parents] and data not in app.parents, data)
+    data = app / (app / "data-folder.txt").read_text(encoding="utf-8").strip()
+    ok("one folder, with outputs in it", data == app and (app / "outputs").is_dir(), data)
     r = subprocess.run([str(app / "runtime" / "python.exe"), "-c", "import PySide6.QtWidgets, PySide6.QtWebEngineWidgets, cryptography, psutil"], capture_output=True, text=True)
     ok("its own Python works", r.returncode == 0, r.stderr[-300:])
     env = {k: v for k, v in os.environ.items() if not k.startswith(("AIKIT", "PYTHON")) and k not in ("KIT", "HOME")}
@@ -93,12 +93,13 @@ def main() -> None:
     said = log.read_text(encoding="utf-8", errors="replace") if log.is_file() else ""
     ok("nothing went wrong on the way", "Traceback" not in said, said[-600:])
     if a.remove:
+        kept = {p.name for p in data.iterdir()} & {"home", "models", "outputs", "envs", "engines", "apps", "bin"}
         subprocess.run([str(app / "unins000.exe"), "/VERYSILENT", "/SUPPRESSMSGBOXES"], timeout=300)
         t = time.time()
         while time.time() - t < 60 and any((app / f).exists() for f in ("AI Kit.exe", "launcher", "runtime")):
             time.sleep(1)
         ok("removed: the program is gone", not (app / "AI Kit.exe").exists() and not (app / "launcher").exists() and not (app / "runtime").exists())
-        ok("and the data folder is not", data.is_dir())
+        ok("and the user's files are not", (data / "outputs").is_dir() and (data / "home").is_dir() and kept <= {p.name for p in data.iterdir()})
     sys.exit(bool(bad))
 
 

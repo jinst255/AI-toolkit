@@ -124,6 +124,7 @@ def main() -> None:
     shutil.copytree(songs, stage / "parts" / "acestep.cpp")
     commit, date = git("log", "-1", "--format=%H %cI").split()
     (stage / ".version.json").write_text(json.dumps({"commit": commit, "date": date, "files": sorted(files)}), encoding="utf-8")
+    (stage / "data-folder.txt").write_text(".\n", encoding="utf-8")          # (everything in one folder, as on Linux)
     b = B.Build(work / "build")
     if not (stage / "runtime" / "python.exe").is_file() or not keep.is_file() or keep.read_text() != want:
         b.env("launcher", stage / "runtime")

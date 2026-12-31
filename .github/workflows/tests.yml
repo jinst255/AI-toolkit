@@ -64,7 +64,7 @@ jobs:
       - name: Install that copy, look whether it starts, and take it off again
         run: |
           $setup = (Get-ChildItem "$env:RUNNER_TEMP\out\*.exe").FullName
-          Start-Process $setup -Wait -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/CURRENTUSER', "/DATA=$env:RUNNER_TEMP\installed-data"
+          Start-Process $setup -Wait -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/CURRENTUSER'
           python tools/check_windows_install.py --remove
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

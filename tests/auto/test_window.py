@@ -378,4 +378,50 @@ pump(0.3)
 drawn = list(view._pics.values())
 ok("and it is drawn in the conversation", len(drawn) == 1 and not drawn[0].isNull() and drawn[0].pixelColor(5, 5).blue() > 180)
 view.close()
+# ---- a click on a file, a sound, the task's folder, "Saved: ...": the path that arrives is the file's (on Windows Qt writes C:%5CUsers%5C...)
+import html as _html  # noqa: E402
+from aikit import desk, plat  # noqa: E402
+from aikit.agent import tools as agent_tools  # noqa: E402
+from aikit.panels import base as base_page  # noqa: E402
+
+ws = Path(tempfile.mkdtemp()).resolve() / "a task"
+(ws / "charts").mkdir(parents=True)
+names = ["one.png", "charts/two pictures.png"] + (["charts/3 #1 50%.png"] if plat.WINDOWS else [])
+for n in names:
+    img.save(str(ws / n))
+clicked, opened = [], []
+real_open, chat.open_result = chat.open_result, lambda p, play=False: clicked.append((Path(p), play))
+real_desk = desk.open_path, desk.show_in_folder
+desk.open_path = desk.show_in_folder = lambda p: opened.append(Path(p))
+
+
+def click(markup: str) -> None:
+    for href in re.findall(r"href='([^']+)'", markup):
+        chat.link(QUrl(_html.unescape(href)))
+
+
+for n in names:
+    click(TV.file_html(ws, n))
+ok("a click on a result opens that file", clicked == [(ws / n, False) for n in names])
+(ws / "song 1.mp3").write_bytes(b"x")
+click(TV.file_html(ws, "song 1.mp3"))
+ok("and on a sound", clicked[-1] == (ws / "song 1.mp3", True))
+click(TV.picture_html(ws / names[1], 300))
+ok("and on a picture in the text", clicked[-1] == (ws / names[1], False))
+click(TV.button(f"folder:{ws}", "Task folder"))
+ok("Task folder opens the task's folder", opened == [ws])
+for link in re.findall(r"href='([^']+)'", base_page.saved_link(ws / names[1])):
+    base_page.show_link(link)
+ok("Saved: … shows the file", opened[-1] == ws / names[1])
+from aikit import OUTPUTS  # noqa: E402
+w.files_btn.click()
+ok("My files opens the outputs folder", opened[-1] == OUTPUTS and OUTPUTS.name == "outputs")
+desk.open_path, desk.show_in_folder = real_desk
+chat.open_result = real_open
+chat.link(QUrl("open:" + str(ws / names[1])))
+pump(0.3)
+ok("the results panel shows the picture, not \"renamed or removed\"", chat.pane.path == ws / names[1] and chat.pane.kind == "picture" and chat.pane.stack.currentWidget() is chat.pane.shot)
+ok("its tab names the path like on Linux", chat.pane.tabs.tabToolTip(chat.pane.tabs.currentIndex()) in ("two pictures.png", "charts/two pictures.png"))
+chat.pane.close_pane()
+ok("files made by a command are written with /", set(agent_tools._media_in(ws)) == {*names, "song 1.mp3"})
 done()

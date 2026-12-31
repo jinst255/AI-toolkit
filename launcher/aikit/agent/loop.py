@@ -1217,7 +1217,7 @@ class Agent:
                 while d != task.workspace and d.parent != d and not (d / "index.html").is_file():
                     d = d.parent                     # (app/js/main.js belongs to app/)
                 pages = [x for x in task.data["files"] if x.endswith((".html", ".htm")) and (task.workspace / x).parent == d]
-                if p.name != "index.html" and p.suffix.lower() in (".html", ".htm") and str(Path(f).with_suffix(".pdf")) in task.data["files"]:
+                if p.name != "index.html" and p.suffix.lower() in (".html", ".htm") and Path(f).with_suffix(".pdf").as_posix() in task.data["files"]:
                     continue                         # (only the source of a PDF: that is looked at by itself)
                 if (d / "index.html").is_file() or pages:
                     apps[self.ctx.rel(d)] = self.ctx.rel(d / "index.html") if (d / "index.html").is_file() else pages[-1]

@@ -410,8 +410,8 @@ Ctrl+Shift+F (or the arrows in the top bar) hides the top bar. Sizes are remembe
 
 ## On Windows
 The same AI Kit, with these differences:
-- **Two folders**: the program (in your user folder's AppData) and your data folder (AI-Kit in your user folder, or the one you chose in the installer).
-  Where this guide says home/, models/ or outputs/, it is in the data folder. Removing the program leaves it alone.
+- **One folder**, as on Linux: AI-Kit in your user folder (C:\Users\you\AI-Kit), or the one you chose in the installer. The program, models/, home/ and outputs/
+  are in it. **My files** in the app and "AI Kit - My files" in the Start menu open outputs/. Removing the program leaves your files and models there.
 - **Program parts** (Downloads window) gets what setup.sh gets on Linux: the engines, the browser, voices, pictures. You choose which.
 - **The first start** may show a blue SmartScreen window, because the installer has no paid certificate: More info, then Run anyway.
 - **The sandbox** is Windows' own AppContainer. If it cannot start, the Agent's commands and file tools stay off.
@@ -421,7 +421,7 @@ The same AI Kit, with these differences:
   build and upload with one command it gives you. Reading a board's messages works through its COM port; close other programs that use it, like the Arduino IDE.
 - **Strata** needs a processor with AVX2 (from about 2013 on), as on Linux. Without it Qwen4 runs with llama.cpp.
 - **Voice typing** is part of Windows: Win+H.
-- **To remove the kit**: Settings, Apps, AI Kit, Uninstall. Then delete the data folder if you do not want to keep your models and files.
+- **To remove the kit**: Settings, Apps, AI Kit, Uninstall. Then delete the AI-Kit folder if you do not want to keep your models and files.
 
 ## Troubleshooting
 - **It closed by itself, or says it ran out of RAM**: pick a smaller version or less Memory, unload other tools, close other programs. With 8–16 GB and no

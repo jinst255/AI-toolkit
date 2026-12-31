@@ -113,7 +113,7 @@ class PartsDialog(QDialog):
                                "Untick what you do not want: you can get it later under Downloads → Program parts.")
         else:
             self.head.setText("Program parts")
-            self.about.setText(f"The engines and tools behind the kit's pages. They are in {DATA}, apart from the program.")
+            self.about.setText(f"The engines and tools behind the kit's pages. They are in {DATA}.")
         self.sums()
 
     def wanted(self) -> list[str]:

@@ -31,7 +31,7 @@ from PySide6.QtWidgets import (QApplication, QDialog, QDialogButtonBox, QHBoxLay
                                QPlainTextEdit, QPushButton, QSizePolicy, QToolButton, QVBoxLayout,
                                QWidget)
 
-from .. import DATA, OUTPUTS, PORTS, REAL_HOME, desk, icons, memories, peek, scheduler, skills, theme
+from .. import DATA, OUTPUTS, PORTS, REAL_HOME, desk, icons, memories, peek, plat, scheduler, skills, theme
 from ..agent import Agent, Task, store
 from ..agent.cache import summary as cache_summary
 from ..chips import Chip, ChipBar, spell_out
@@ -1181,11 +1181,11 @@ class ChatPanel(Panel):
     def link(self, url: QUrl) -> None:
         u = url.toString()
         if u.startswith("play:"):
-            self.open_result(u[5:], play=True)
+            self.open_result(plat.clicked_path(u[5:]), play=True)
         elif u.startswith("open:"):
-            self.open_result(u[5:])
+            self.open_result(plat.clicked_path(u[5:]))
         elif u.startswith("folder:"):
-            desk.open_path(u[7:])
+            desk.open_path(plat.clicked_path(u[7:]))
         elif u.startswith("results:"):
             self.show_results(force=True)
         elif u.startswith("steps:"):
@@ -2314,7 +2314,7 @@ class ChatPanel(Panel):
             if not t:
                 continue
             try:
-                yield t, str(Path(p).resolve().relative_to(t.workspace.resolve()))
+                yield t, Path(p).resolve().relative_to(t.workspace.resolve()).as_posix()
             except ValueError:
                 continue
 

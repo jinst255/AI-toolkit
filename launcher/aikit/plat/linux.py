@@ -7,6 +7,7 @@ import re
 import shutil
 import signal
 import subprocess
+import urllib.parse
 from pathlib import Path
 
 NAME = "Linux"
@@ -228,6 +229,16 @@ def show_in_folder(path, home: Path) -> None:
         if r.returncode == 0:
             return
     open_path(p if p.is_dir() else p.parent, home)
+
+
+def clicked_path(text: str) -> str:
+    """The path in a clicked link of the chat ("open:/home/…"), as Qt gives it back."""
+    return text
+
+
+def uri_path(url: str) -> str:
+    """The path in a file:// address."""
+    return urllib.parse.unquote(url.removeprefix("file://"))
 
 
 def notify(title: str, text: str, icon: Path, home: Path) -> None:
