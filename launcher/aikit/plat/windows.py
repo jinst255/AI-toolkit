@@ -184,7 +184,7 @@ def shell(command: str) -> list[str]:
     return ["busybox.exe", "bash", "-c", command]
 
 
-READ_ON = r"""_on() { eval "local l=\${$#}"; [ $# -gt 0 ] && [ -f "$l" ] || command head -c 300000000 >/dev/null; }
+READ_ON = r"""_on() { eval "local l=\${$#}"; [ $# -gt 0 ] && [ -f "$l" ] || : "$(command head -c 300000000 | command tail -c 1)"; }
 head() { command head "$@"; local r=$?; _on "$@"; return $r; }
 grep() { command grep "$@"; local r=$?; case " $* " in *" -m"*|*" -q"*) _on "$@";; esac; return $r; }
 """

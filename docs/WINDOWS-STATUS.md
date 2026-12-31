@@ -73,13 +73,15 @@ Not run on Windows: `test_system.py` and `test_modes.py` (Linux commands; `test_
 | USB boards | the bridge into the sandbox passes bytes both ways; no board was here | an ESP32 or Arduino |
 | Windows 10 | only Windows 11 was here | a PC with it |
 | Sharing on the Wi-Fi with another device | certificates and page are tested on this PC; Windows' firewall may ask once | a phone in the same Wi-Fi |
-| The GitHub Actions draft | 31 December. Linux: 31 of 31 test files fine (5 of them are only for Windows and skip there). Windows: 28 of 31; the other three ran out of time or were overrun on that small machine and are changed since. Its installer steps have not run yet | the next push |
+| The GitHub Actions draft | 31 December. Linux: 31 of 31 test files fine (5 of them are only for Windows and skip there). Windows: 28 of 31. The other three are repaired since: a sandbox there may not open the null device (`/dev/null`), so builds with a reader that leaves never ended; the signed-in browser's guard got no time on a slow machine; and a game test measured the machine. Its installer steps have not run yet | the next push |
 
 ## Not there yet
 
 - **Firmware for boards cannot be built in the sandbox.** Tried with ESP32, Arduino Uno and Raspberry Pi Pico: the makers' compilers are built for one fixed
   address in memory, and Windows moves every program in an AppContainer (error 623). Changing the flag in the file only makes them crash. So the ESP32 simulator
   has nothing to run either. What works: writing the project, testing its logic on the PC (`pio test -e native`), and C and C++ programs for Windows itself.
+- **On Windows Server 2025** (GitHub's machine) a sandbox may not open the null device. The Agent's commands get files of their own instead of `/dev/null`; programs that open it
+  by themselves still fail there. On this Windows 11 it is open. Windows 10 is not known.
 - **CMake with `-G Ninja`** does not link in the sandbox (`cmd.exe` may not look at the folders above). The kit sets CMake to use make, which works.
 - **git** cannot make or change repositories in the sandbox, for the same reason. The Agent is told to use dulwich, a git written in Python. (Outside the
   sandbox nothing changes.)
@@ -91,7 +93,7 @@ Not run on Windows: `test_system.py` and `test_modes.py` (Linux commands; `test_
 **Nobody has used this branch on a Linux PC yet;** only the automatic tests ran, on GitHub's machine without a graphics card or models (31 December). They pass there now: 31 of 31. In the first run six of the
 eight test files that failed wanted something the machine did not have (ffmpeg, ComfyUI's list, Strata, the GTX build, the PDF reader, a chat model); one pointed at the wrong folder (the release
 key's own protection is unchanged); and in one the signed-in browser was opened again perhaps before it had closed. About 45 files of the launcher are shared and changed, most of them only in how they ask for the
-system (`plat`). Before a merge: `bash tests/auto/run.sh`, then a start of the window, one Agent job with commands, and these by hand, because more
+system (`plat`). Changed on purpose for both: stopping the chat model without Strata installed, and the signed-in browser waits up to 15 s for its guard instead of refusing the job at once. Before a merge: `bash tests/auto/run.sh`, then a start of the window, one Agent job with commands, and these by hand, because more
 than the wording changed there:
 
 - `update.py` (files are read with `git cat-file --batch`) and `tools/release.py` (where the key is): one update from an older version

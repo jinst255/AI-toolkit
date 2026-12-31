@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import secrets
 import shutil
 import socket
@@ -36,14 +37,23 @@ KEEP_ENV = {"PATH", "PATHEXT", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC",
 SWEEP = 3000                                     # files of a task folder looked at before a command (moved in from elsewhere?)
 
 
-def works() -> bool:
+def works(line: str = "exit 7") -> bool:
     """Can this PC start a program in a box? (Tried for real, once per start.)"""
     try:
-        cmd = ac.Command([os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "cmd.exe"), "/c", "exit 7"], PREFIX + "check", ())
+        cmd = ac.Command([os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "cmd.exe"), "/c", line], PREFIX + "check", ())
         return subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20,
                               cwd=os.environ.get("SystemRoot", r"C:\Windows")).returncode == 7
     except (OSError, subprocess.SubprocessError, AttributeError):
         return False
+
+
+def without_null(command: str) -> str:
+    """The same command where a box may not open the null device (Windows Server 2025 is like that): files of its own take its place.
+    (Not in a text that the command writes to a file with <<: that belongs to the file.)"""
+    at = command.find("\n", command.find("<<")) if "<<" in command else -1
+    command, rest = (command, "") if at < 0 else (command[:at], command[at:])
+    command = re.sub(r"(>[>|]?\s*)/dev/null\b", r"\1$AIKIT_NOWHERE", command)
+    return re.sub(r"(<\s*)/dev/null\b", r"\1$AIKIT_NOTHING", command) + rest
 
 
 class _OutBridge(threading.Thread):
@@ -149,6 +159,7 @@ class WindowsSandboxes:
         self.sb = sandbox
         self.switches = switches
         self.mode = "appcontainer" if works() else "none"
+        self.null = self.mode == "none" or works("echo x>nul&&exit 7")
         self._bridges: dict[str, list] = {}
         self._jobs: dict[str, tuple] = {}         # tool -> (its spec, its job)
         self._given: set[tuple[str, str]] = set()
@@ -277,6 +288,11 @@ class WindowsSandboxes:
                 text = text.replace(f"127.0.0.1:{p}", f"{at}:{p}")
             return text
         cmd = [here(c) for c in spec.cmd]
+        if spec.name == "task-command" and not self.null:
+            cmd = [without_null(c) for c in cmd]
+            for k, n in (("AIKIT_NOWHERE", ".nowhere"), ("AIKIT_NOTHING", ".nothing")):
+                (tmp / n).write_bytes(b"")
+                env[k] = (tmp / n).as_posix()
         env = {k: here(v) for k, v in env.items()}
         argv = [sb.kit_python(), "-X", "utf8", "-I", str(sb.SANDBOX_DIR / "inside_windows.py"), "--at", at, "--pipe", pipe]
         for p in spec.out_ports:

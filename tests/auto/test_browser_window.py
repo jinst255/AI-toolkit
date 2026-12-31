@@ -212,9 +212,12 @@ try:
     ok("the same inside play; what is not in the picture is not clicked", 530 < title()["x"] < 580 and any("was not found in the picture" in m for m in tool_texts()),
        (title(), tool_texts()[-2:]))
     # a game in a frame, the keyboard elsewhere, and a model that thinks before its first move
-    e = job([[("open_url", {"url": W + "/framed"})], think(("look", {})), think(("play", {"moves": [{"keys": ["ArrowRight"], "seconds": 0.5}]})),
-             [("scroll", {"direction": "down"})]], text="play the game at this address")
-    st = json.loads(next(x for x in reversed(tool_texts()) if "INNER" in x).split("INNER ")[1].split("}")[0] + "}")
+    for _ in range(3):
+        e = job([[("open_url", {"url": W + "/framed"})], think(("look", {})), think(("play", {"moves": [{"keys": ["ArrowRight"], "seconds": 0.5}]})),
+                 [("scroll", {"direction": "down"})]], text="play the game at this address")
+        st = json.loads(next(x for x in reversed(tool_texts()) if "INNER" in x).split("INNER ")[1].split("}")[0] + "}")
+        if st["jump"] < 400:                       # (the PC itself stood still for as long as the key was down: that says nothing)
+            break
     ok("a job about a game: held from the first turn, and the keys reach it", st["sim"] < 3500 and 130 < st["x"] < 190, st)
     AT = __import__("importlib.util", fromlist=["x"])
     spec = AT.spec_from_file_location("games", f"{KIT}/tools/browser/games.py")

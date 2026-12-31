@@ -757,6 +757,10 @@ class Browser:
         if not ARGS.accounts:
             return
         w = self._mailbox()
+        end = time.time() + 15                     # (on a slow PC it is not there yet right after the start)
+        while w is None and time.time() < end:
+            self.alive_page().wait_for_timeout(250)
+            w = self._mailbox()
         if w is None:
             raise RuntimeError("the signed-in browser's guard did not start, so no job runs in it")
         w.evaluate("([on, sites]) => self.kitFence(on, sites)", [on, ARGS.sites])
