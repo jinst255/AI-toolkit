@@ -323,6 +323,8 @@ class LlmServer:
         stops every server Strata started on this computer (another launcher's, or a test's)."""
         port = self.choice.port if self.choice else PORTS["llm"]
         strata = str(plat.strata(DATA))
+        if not os.path.exists(strata):       # not installed: nothing of it runs here
+            return
         try:
             r = subprocess.run([strata, "launch", "--status", "--output", "json"], capture_output=True, text=True,
                                timeout=60, env=strata_env())

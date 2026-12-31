@@ -125,5 +125,43 @@ ok("folders in a message are found", len(found) == 2, found)
 if plat.WINDOWS:
     ok("slashes both ways, and no web addresses", plat.FOLDER_RE.findall(r"C:\Users\me\x, C:/Users/me/y but not https://a.b/c") == [r"C:\Users\me\x", "C:/Users/me/y"],
        plat.FOLDER_RE.findall(r"C:\Users\me\x, C:/Users/me/y but not https://a.b/c"))
+# tools/build_windows.py: a site that refuses is replaced by the second address, and the checksum still decides
+import hashlib  # noqa: E402
+import http.server  # noqa: E402
+import threading  # noqa: E402
+
+sys.path.insert(0, str(KIT / "tools"))
+import build_windows as BW  # noqa: E402
+
+
+class Site(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def do_GET(self):
+        self.send_response(403 if "refused" in self.path else 200)
+        self.send_header("Content-Length", "4")
+        self.end_headers()
+        self.wfile.write(b"evil" if "other" in self.path else b"good")
+
+
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Site)
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+at, good = f"http://127.0.0.1:{srv.server_address[1]}", hashlib.sha256(b"good").hexdigest()
+BW.FILES = {"a": {"url": at + "/refused.exe", "also": at + "/a.exe", "sha256": good}, "b": {"url": at + "/refused.exe", "also": at + "/other.exe", "sha256": good},
+            "c": {"url": at + "/refused.exe", "sha256": good}}
+
+
+def fetched(name: str) -> str:
+    try:
+        return BW.fetch(name, Path(d)).read_text()
+    except BW.BuildError as e:
+        return str(e)
+
+
+with tempfile.TemporaryDirectory() as d:
+    got = [fetched(n) for n in "abc"]
+ok("a refused download comes from its second address", got[0] == "good", got)
+ok("but only the same file", "checksum mismatch" in got[1] and "could not be downloaded" in got[2], got)
 print("all good" if not failed else f"{len(failed)} FAILED: " + "; ".join(failed), flush=True)
 sys.exit(bool(failed))

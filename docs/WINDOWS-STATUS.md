@@ -65,7 +65,7 @@ Not run on Windows: `test_system.py` and `test_modes.py` (Linux commands; `test_
 | USB boards | the bridge into the sandbox passes bytes both ways; no board was here | an ESP32 or Arduino |
 | Windows 10 | only Windows 11 was here | a PC with it |
 | Sharing on the Wi-Fi with another device | certificates and page are tested on this PC; Windows' firewall may ask once | a phone in the same Wi-Fi |
-| The GitHub Actions draft | its first run (30 December) stopped at a writing mistake in the file, since corrected; no test has run there yet | the next push |
+| The GitHub Actions draft | first real run on 31 December. Windows: stopped before the tests, the site of one part (busybox) refuses GitHub's machines; there is a second address now. Linux: 23 of 31 test files fine (5 of them only for Windows), the other 8 repaired since but not run again | the next push |
 
 ## Not there yet
 
@@ -86,7 +86,9 @@ Not run on Windows: `test_system.py` and `test_modes.py` (Linux commands; `test_
 
 ## To check on Linux
 
-**Nothing of this branch was run on Linux.** About 45 files of the launcher are shared and changed, most of them only in how they ask for the
+**Nobody has used this branch on a Linux PC yet;** only the automatic tests ran, on GitHub's machine without a graphics card or models (31 December). Six of the
+eight test files that failed there wanted something the machine did not have (ffmpeg, ComfyUI's list, Strata, the GTX build, the PDF reader, a chat model); one pointed at the wrong folder (the release
+key's own protection is unchanged); and in one the signed-in browser was opened again perhaps before it had closed. About 45 files of the launcher are shared and changed, most of them only in how they ask for the
 system (`plat`). Before a merge: `bash tests/auto/run.sh`, then a start of the window, one Agent job with commands, and these by hand, because more
 than the wording changed there:
 

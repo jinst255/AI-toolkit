@@ -95,7 +95,9 @@ a = agent(store.Task.new("a one-page sheet"))
 (a.task.workspace / "x.pdf").write_bytes(b"%PDF")
 a.task.data["files"] = ["x.pdf"]
 real, L.subprocess.run = L.subprocess.run, lambda *b, **k: types.SimpleNamespace(stdout='{"pages": 3, "cut": [], "example": ""}')
+real_python, L.env_python = L.env_python, lambda n: store.WORK            # (the reader counts as installed)
 ok("three pages for a one-page sheet: sent back", "3 pages" in a.cut_pages())
+L.env_python = real_python
 L.subprocess.run = real
 from aikit import pace  # noqa: E402
 

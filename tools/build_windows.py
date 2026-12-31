@@ -91,10 +91,10 @@ def fetch(name: str, dl: Path) -> Path:
     dl.mkdir(parents=True, exist_ok=True)
     part = dest.with_name(dest.name + ".part")
     part.unlink(missing_ok=True)
-    fails = 0
+    fails, url = 0, f["url"]
     while True:
         have = part.stat().st_size if part.exists() else 0
-        req = urllib.request.Request(f["url"], headers={"User-Agent": "ai-kit-build"} | ({"Range": f"bytes={have}-"} if have else {}))
+        req = urllib.request.Request(url, headers={"User-Agent": "ai-kit-build"} | ({"Range": f"bytes={have}-"} if have else {}))
         try:
             with urllib.request.urlopen(req, timeout=60) as r, part.open("ab" if have and r.status == 206 else "wb") as out:
                 have = have if r.status == 206 else 0
@@ -110,6 +110,11 @@ def fetch(name: str, dl: Path) -> Path:
             break
         except (urllib.error.URLError, OSError) as e:
             fails += 1
+            if url != f.get("also", url) and (fails > 2 or isinstance(e, urllib.error.HTTPError)):
+                say(f"  {name}: its own site does not give it ({e}); trying the archived copy")          # (the checksum below is the same)
+                fails, url = 0, f["also"]
+                part.unlink(missing_ok=True)
+                continue
             if fails > 5 or isinstance(e, urllib.error.HTTPError) and e.code in (401, 403, 404, 410):
                 raise BuildError(f"{name} could not be downloaded ({e}).") from None
             time.sleep(3 * fails)

@@ -57,6 +57,17 @@ def kill_by(text: str) -> None:
                 pass
 
 
+def wait_gone(text: str, secs: float = 20) -> bool:
+    """Until no program with this in its command line is left: Chromium still writes its profile when its helper has ended."""
+    import psutil
+    end = time.time() + secs
+    while time.time() < end:
+        if not any(text in " ".join(q.info["cmdline"] or []) for q in psutil.process_iter(["cmdline"]) if q.pid != os.getpid()):
+            return True
+        time.sleep(0.2)
+    return False
+
+
 def chromium() -> Path:
     return sorted([*Path(PW).glob("chromium-*/chrome-linux*/chrome"), *Path(PW).glob("chromium-*/chrome-win*/chrome.exe")])[-1]
 

@@ -91,8 +91,9 @@ from aikit.bench_ui import BenchmarkDialog  # noqa: E402
 d = w.findChild(BenchmarkDialog)
 ok("it opens with Quick chosen", d is not None and d.kinds[0][0].isChecked() and "about" in d.kinds[0][0].text())
 b = d.kinds[0][1]
-v = b.found[0] if b.found else None
-nums = dict(load_s=9, model="M", size="S", variant=v[1]["id"], engine=v[2], gpus=v[3], context=32768) if v else {}
+# (no model on this PC: any of the list that llama.cpp runs)
+v = b.found[0] if b.found else next((m, x, "llama.cpp", []) for m in b.cat["llms"] for x in m["variants"] if x.get("gguf") and not x.get("strata_model"))
+nums = dict(load_s=9, model="M", size="S", variant=v[1]["id"], engine=v[2], gpus=v[3], context=32768)
 b.tests = [bench.Test("chat.load", "chat", "Loading", lambda: (time.sleep(.2), dict(value="9 s", means="Fine.", rating=4, numbers=nums))[1], 1),
            bench.Test("chat.write", "chat", "Writing", lambda: dict(value="20", means="Fast.", rating=4, numbers=dict(tps=20.0, code_tps=20)), 1),
            bench.Test("video.clip", "video", "Video", None, 1, "Not downloaded.")]

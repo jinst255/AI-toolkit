@@ -312,12 +312,12 @@ if WINDOWS:
     done()
 # the locked-in tools cannot read the key that signs releases
 from aikit import sandbox as SB  # noqa: E402
-SB.KIT, SB.SANDBOX_DIR, real = maker, maker / "sandbox", SB.KIT               # (the pretend maker's folder has such a key)
+SB.KIT, SB.DATA, SB.SANDBOX_DIR, real = maker, maker, maker / "sandbox", SB.KIT               # (the pretend maker's folder has such a key)
 box = SB.Sandboxes(SB.Switches())
 look = f"import os; k = '{maker}'; print(os.path.isfile(k + '/start.sh'), os.listdir(k + '/home/keys'))"
 cmd, env = box.command(SB.Spec("keytest", ["python3", "-c", look]))
 r = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=30)
 ok("locked-in tools cannot read the release key", box.mode != "bwrap" or r.stdout.strip() == "True []")
 box.stop("keytest")
-SB.KIT, SB.SANDBOX_DIR = real, real / "sandbox"
+SB.KIT, SB.DATA, SB.SANDBOX_DIR = real, real, real / "sandbox"
 done()

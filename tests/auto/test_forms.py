@@ -13,7 +13,7 @@ import time
 import urllib.request
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
-from env import KIT, PW, PY, SCRATCH, SLOT, done, kill_by, ok, plat
+from env import KIT, PW, PY, SCRATCH, SLOT, done, kill_by, ok, plat, wait_gone
 
 PORT = 24200 + 3 * SLOT
 W, B = f"http://127.0.0.1:{PORT}", f"http://127.0.0.1:{PORT + 1}"
@@ -319,9 +319,11 @@ def stays():
     if p.poll() is None:
         plat.stop_group(p)                                # (as the launcher closes it)
     p.wait(20)
+    ok("the browser has closed", wait_gone(f"user-data-dir={prof}"))
     p, _ = start("--accounts", "--sites", "127.0.0.1")
     job([opened("/me"), [("tabs", {})]])
-    ok("still signed in after the browser was closed", "Hello sam" in str(SEEN[-1]["messages"]))
+    if not ok("still signed in after the browser was closed", "Hello sam" in str(SEEN[-1]["messages"])):
+        print(str(SEEN[-1]["messages"])[-1500:])
     ok("without last time's tabs", view().count("] Site") + view().count("*") <= 2 and "[2]" not in view())
 
 
