@@ -11,6 +11,8 @@ As of 31 December 2026, branch `windows-port`. Tried on one PC: Windows 11 Pro (
   engines, and answered a question with its sandbox on.
 - The installed kit is one folder with everything in it, as on Linux (`AI-Kit` in the user's folder: the program, `models`, `home`, `outputs`).
   A test makes such a folder and tries to reach the chats and keys in it from inside the sandbox: it cannot.
+- The installed one-folder kit was tried with the real models on 31 December: chat (Qwen4, llama.cpp), a job of the Agent, search, research, browsing, pictures, a song and its parts,
+  a video, voices, speech to text, a scan, and the Code tool. All worked. Browsing did not at first (the browser did not start there); that is repaired and has a test.
 - **Strata's engine does not run on this PC** (its processor is too old, on Linux as well). Qwen4 was tested with llama.cpp.
 - **"Work on my computer" is switched on** since all of its tests passed on GitHub's Windows machine (31 December). As on Linux it is off at every start and warns first.
 
