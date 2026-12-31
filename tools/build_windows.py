@@ -383,6 +383,9 @@ class Build:
         site = self.data / "envs" / "searxng" / "Lib" / "site-packages"
         (site / "searxng.pth").write_text("../../../../apps/searxng\n")            # (relative: the data folder can be moved)
         self.compiled(site.parents[1] / "python.exe", self.data / "apps" / "searxng" / "searx")
+        # which version it is: it would ask git, which is not here
+        (self.data / "apps" / "searxng" / "searx" / "version_frozen.py").write_text(
+            'VERSION_STRING = VERSION_TAG = DOCKER_TAG = "' + FILES["searxng"]["version"] + '"\nGIT_URL = "https://github.com/searxng/searxng"\nGIT_BRANCH = "master"\n')
         # it asks who the user is only to connect to a database that the kit does not use; Windows' Python does not have this module
         (site / "pwd.py").write_text("def getpwuid(uid):\n    raise KeyError(uid)\n")
 

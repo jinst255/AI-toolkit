@@ -301,6 +301,8 @@ class WindowsSandboxes:
     @staticmethod
     def _own(exe: str) -> bool:
         p = exe.lower().replace("/", "\\")
+        if p.startswith(tuple(str(DATA / d).lower() + "\\" for d in ("apps/unix", "envs/commands"))):      # (the shell and Python that commands are made of)
+            return False
         roots = [str(DATA / d).lower() + "\\" for d in ("envs", "apps")] + [str(Path(plat.kit_python(DATA)).parent).lower() + "\\"]
         return any(p.startswith(r) for r in roots) or p.endswith(("\\system32\\conhost.exe", "\\system32\\werfault.exe"))
 

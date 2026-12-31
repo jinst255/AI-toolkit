@@ -213,6 +213,7 @@ ok("Run commands off: no new command", "RAN" not in out)
 # a tool that is not for commands (the browser, OpenCode): its own programs run, a shell does not, and the switch counts at once
 SHELL = ("import os, subprocess, sys, time\ndef sh(c):\n try: subprocess.run(c, capture_output=True, timeout=20)\n except OSError: pass\n"
          "for i in range(5):\n sh(['cmd', '/c', f'ping -n 3 127.0.0.1 >nul & echo x > shell{i}.txt'])\n sh(['powershell', '-NoProfile', '-c', f'Set-Content ps{i}.txt x'])\n sh(['busybox', 'sh', '-c', f'sleep 1; echo x > bb{i}.txt'])\n"
+         f" sh([r'{DATA}\\apps\\unix\\bash.exe', '-c', f'sleep 1; echo x > ub{{i}}.txt'])\n sh([r'{DATA}\\envs\\commands\\python3.exe', '-c', f'import time; time.sleep(1); open(\"cp{{i}}.txt\", \"w\")'])\n"
          "print(subprocess.run([sys.executable, '-c', 'print(\"own program\")'], capture_output=True, text=True).stdout)\nprint('LEFT', [f for f in os.listdir('.') if f.endswith('.txt')])")
 _, out = boxed(SHELL, name="browser", gate_shells=True, timeout=200)
 ok("a tool's own programs may start", "own program" in out)

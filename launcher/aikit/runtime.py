@@ -478,22 +478,27 @@ class Runtime:
         if plat.ONLY_IN_SANDBOX and not full(self.sandboxes):
             raise RuntimeError(f"OpenCode needs the full sandbox ({plat.FULL_SANDBOX}), which does not work on this PC.")
         # with bubblewrap the gate blocks commands live; without it, OpenCode is told to refuse them
-        opencode_cfg.write(model_id, context, mode, full(self.sandboxes) or self.switches.get("commands"))
+        opencode_cfg.write(model_id, context, mode, full(self.sandboxes) or self.switches.get("commands"), self.sandboxes.address("opencode"))
         term = plat.terminal()
         if term is None:
             raise RuntimeError(plat.TERMINAL_HINT)
         from .sandbox import kit_python
         cmd = [kit_python(), str(KIT / "tools" / "opencode" / "run.py"), str(PORTS["opencode"]),
-               str(plat.program(DATA / "bin" / "opencode")), folder]
+               str(plat.opencode(DATA)), folder]
         spec = Spec("opencode", cmd, out_ports=[PORTS["llm"], PORTS["proxy"]], own_ports=[PORTS["opencode"]],
                     rw=[folder, str(HOME / ".local" / "share" / "opencode"), str(HOME / ".local" / "state"),
                         str(HOME / ".cache" / "opencode"), str(HOME / ".config" / "opencode")],
-                    cwd=folder, gate_shells=True)
+                    cwd=folder, gate_shells=True, env={} if not plat.WINDOWS else {     # (its settings and chats are the kit's, not the box's own)
+                        "XDG_DATA_HOME": str(HOME / ".local" / "share"), "XDG_STATE_HOME": str(HOME / ".local" / "state"), "XDG_CACHE_HOME": str(HOME / ".cache"),
+                        "XDG_CONFIG_HOME": str(HOME / ".config"),
+                        # (PowerShell starts in the wrong folder inside a sandbox)
+                        "SHELL": str(DATA / "apps" / "unix" / "bash.exe"), "PATH": plat.command_path(KIT, HOME / ".local", DATA / "home" / "toolchains"),
+                        # it looks for settings in every folder up to C:\\, and stops at the first one that is closed to it: only the project's own file, then
+                        "OPENCODE_DISABLE_PROJECT_CONFIG": "1", "OPENCODE_CONFIG_PROJECT_DISABLE": "1",
+                        **{"OPENCODE_CONFIG": str(f) for f in (Path(folder) / "opencode.json", Path(folder) / "opencode.jsonc") if f.is_file()}})
         self._kill("opencode")
         argv, env = self.sandboxes.command(spec)
-        p = self.spawner.call(lambda: subprocess.Popen(term + argv, env=env, start_new_session=True,
-                                                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                                       stderr=subprocess.DEVNULL))
+        p = self.spawner.call(lambda: subprocess.Popen(argv if not term else term + argv, env=env, start_new_session=True, cwd=folder if plat.WINDOWS else None, **plat.here.NEW_CONSOLE))
         self.procs["opencode"] = p
 
     @staticmethod

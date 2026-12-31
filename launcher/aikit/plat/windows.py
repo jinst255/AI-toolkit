@@ -21,7 +21,11 @@ FULL_SANDBOX = "AppContainer"
 WEB_AGENT = "Windows NT 10.0; Win64; x64"
 CAN_WORK_ON_COMPUTER = False                    # until tests/auto/test_system_windows.py has passed on a real PC (docs/WINDOWS-STATUS.md)
 ONLY_IN_SANDBOX = ("files", "commands")        # tool groups that stay off when there is no full sandbox
-NEW_CONSOLE = {"creationflags": subprocess.CREATE_NEW_CONSOLE}
+NEW_CONSOLE = {"creationflags": subprocess.CREATE_NEW_CONSOLE}                # a program in a window of its own
+
+
+def opencode(data: Path) -> Path:
+    return data / "apps" / "opencode" / "opencode.exe"
 
 
 # ---------------------------------------------------------------- starting programs

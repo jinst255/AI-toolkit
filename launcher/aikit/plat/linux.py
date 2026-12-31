@@ -16,7 +16,7 @@ FULL_SANDBOX = "bubblewrap"                     # its name in sentences for the 
 WEB_AGENT = "X11; Linux x86_64"                 # in the page reader's user agent
 CAN_WORK_ON_COMPUTER = True                     # "Work on my computer" (agent/system.py)
 ONLY_IN_SANDBOX = ()                            # tool groups that stay off when there is no full sandbox
-NEW_CONSOLE = {}                                # for programs that need a terminal window of their own
+NEW_CONSOLE = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}      # a program in a terminal() window
 
 
 # ---------------------------------------------------------------- folders and environment
@@ -48,6 +48,10 @@ def kit_python(data: Path) -> str | None:
     """The kit's own Python (inside the kit folder, so it is visible in every sandbox)."""
     hits = sorted((data / "envs" / "python").glob("cpython-3.12*/bin/python3.12"))
     return str(hits[-1]) if hits else shutil.which("python3")
+
+
+def opencode(data: Path) -> Path:
+    return data / "bin" / "opencode"
 
 
 def program(path: Path) -> Path:
