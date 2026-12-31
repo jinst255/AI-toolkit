@@ -63,7 +63,7 @@ Not run on Windows: `test_system.py` and `test_modes.py` (Linux commands; `test_
 | USB boards | the bridge into the sandbox passes bytes both ways; no board was here | an ESP32 or Arduino |
 | Windows 10 | only Windows 11 was here | a PC with it |
 | Sharing on the Wi-Fi with another device | certificates and page are tested on this PC; Windows' firewall may ask once | a phone in the same Wi-Fi |
-| The GitHub Actions draft | it was never run | pushing the branch |
+| The GitHub Actions draft | its first run (30 December) stopped at a writing mistake in the file, since corrected; no test has run there yet | the next push |
 
 ## Not there yet
 
