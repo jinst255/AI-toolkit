@@ -8,7 +8,7 @@
     python tools/build_windows.py --runtime FOLDER   only the Python the window itself runs with, into FOLDER
 
 Every download is a pinned version checked against its SHA-256 (tools/windows-parts.json), and every Python package
-against the hashes in docs/env-versions/windows/. Nothing is installed into Windows: no administrator rights, no registry,
+against the hashes in docs/env-versions-windows/. Nothing is installed into Windows: no administrator rights, no registry,
 no PATH. Parts go to the data folder (--data, or AIKIT_DATA; normally "AI-Kit" in your user folder). Safe to run again:
 what is there already is skipped, and a part only appears in its place when it is complete.
 
@@ -32,7 +32,7 @@ from pathlib import Path
 
 KIT = Path(__file__).resolve().parents[1]
 FILES = json.loads((KIT / "tools" / "windows-parts.json").read_text(encoding="utf-8"))["files"]
-REQS = KIT / "docs" / "env-versions" / "windows"
+REQS = KIT / "docs" / "env-versions-windows"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 INDEX = {"comfy": "https://download.pytorch.org/whl/cu130", "comfy-gtx": "https://download.pytorch.org/whl/cu126",
          "voice": "https://download.pytorch.org/whl/cu124"}

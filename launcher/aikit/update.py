@@ -451,7 +451,7 @@ def apply(info: dict, say=print) -> dict:
     files = _verify(new)
     setup = any(not _same(KIT / f, new / f) for f in ("sandbox/apparmor-ai-kit.in", "sandbox/70-ai-kit-boards.rules")) or \
         _packages(KIT / "tools/system.sh") != _packages(new / "tools/system.sh")
-    lists = [f for f in files if f.startswith("docs/env-versions/") and f.startswith("docs/env-versions/windows/") == WINDOWS]
+    lists = [f for f in files if f.startswith("docs/env-versions-windows/" if WINDOWS else "docs/env-versions/")]
     parts = any(not _same(KIT / f, new / f) for f in (["tools/build_windows.py", "tools/windows-parts.json"] if WINDOWS else ["tools/build.sh"]) + lists)
     window = WINDOWS and (KIT / "runtime").is_dir() and not _same(KIT / WINDOW, new / WINDOW)        # (the Python the window itself runs with)
     say("Keeping the version you have…")
@@ -487,7 +487,7 @@ def _packages(f: Path) -> str:
         return ""
 
 
-WINDOW = "docs/env-versions/windows/launcher.txt"
+WINDOW = "docs/env-versions-windows/launcher.txt"       # (not inside docs/env-versions: 1.3.1 and older renew the Linux parts when anything in there changes)
 
 
 def run_build(say, window: bool = False) -> None:

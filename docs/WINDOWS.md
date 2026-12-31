@@ -33,7 +33,7 @@ Removing or replacing the program touches only its own subfolders, never `models
 |---|---|---|
 | `env.sh`, `start.sh`, `setup.sh` (bash) | environment, start, setup | `plat/windows.py`, `AI Kit.exe`, the installer |
 | `tools/build.sh` | pinned, checksummed parts | `tools/build_windows.py` with its own pins (`tools/windows-parts.json`) |
-| Python environments `envs/*/bin/python` | each tool's Python | a complete, movable Python per environment, `envs\*\python.exe`; hashed lists in `docs/env-versions/windows/` |
+| Python environments `envs/*/bin/python` | each tool's Python | a complete, movable Python per environment, `envs\*\python.exe`; hashed lists in `docs/env-versions-windows/` |
 | llama.cpp Linux builds | chat | the official Windows builds of the same version: CUDA 13.5 (RTX), CUDA 12.4 (GTX), Vulkan, CPU |
 | Strata | fast chat on RTX | its official Windows build |
 | ComfyUI + PyTorch CUDA 13 | pictures, music, video | the same versions, Windows wheels |

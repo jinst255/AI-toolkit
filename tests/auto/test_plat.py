@@ -163,5 +163,8 @@ with tempfile.TemporaryDirectory() as d:
     got = [fetched(n) for n in "abc"]
 ok("a refused download comes from its second address", got[0] == "good", got)
 ok("but only the same file", "checksum mismatch" in got[1] and "could not be downloaded" in got[2], got)
+# Kits up to 1.3.1 run tools/build.sh --update when anything in docs/env-versions changes: the Windows lists have to stay out of there
+strays = [str(f.relative_to(KIT)) for f in (KIT / "docs" / "env-versions").rglob("*") if f.is_file() and "windows" in str(f.relative_to(KIT)).lower()]
+ok("an update on Linux does not renew its parts because of Windows' lists", not strays and (KIT / "docs" / "env-versions-windows" / "launcher.txt").is_file(), strays)
 print("all good" if not failed else f"{len(failed)} FAILED: " + "; ".join(failed), flush=True)
 sys.exit(bool(failed))
