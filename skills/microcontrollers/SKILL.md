@@ -28,6 +28,9 @@ think: yes
      `build_flags = ${env:esp32dev.build_flags} -D EMULATOR` (without the first part when it has none), `#ifndef EMULATOR` around the Wi-Fi start, `pio run -e emulator`, `esp32sim PROJECT --env emulator …`.
    - A real board: run_command with `port: "auto"`; the port is in `$BOARD_PORT`. `pio run -t upload --upload-port $BOARD_PORT`, then read what it says:
      `timeout 20 pio device monitor -p $BOARD_PORT -b 115200 --quiet` (or pyserial). No board plugged in: give the user these commands.
+   **On Windows** (the kit's data folder has a drive letter) `pio run` and `esp32sim` cannot work: Windows does not let the boards' compilers start in the sandbox ("cannot
+   execute the specified program"). Do not look for a way around it. Write the project, test its logic with `pio test -e native`, and tell the user that the firmware itself
+   was not compiled, with the command for their own terminal: `pip install platformio`, then `pio run -t upload` in the project's folder.
 6. **It does not upload**: a cable that only charges; hold BOOT while it connects; another program holds the port; `ls -l $BOARD_PORT`.
    **It restarts again and again**: read the line `rst:` and the backtrace (`pio device monitor -f esp32_exception_decoder`): brownout = weak power supply or cable; a watchdog
    = a loop that never pauses; LoadProhibited = a bad pointer.

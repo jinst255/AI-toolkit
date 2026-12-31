@@ -8,6 +8,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Windows.Forms;
@@ -126,6 +127,17 @@ static class Start
         File.WriteAllText(tried, "");
     }
 
+    // The sign that this copy's window is open. Each folder has its own: another copy of the kit must not hold up this one's update.
+    // (made the same way in tools/start_windows.py)
+    static string OpenSign()
+    {
+        using (var h = SHA256.Create())
+        {
+            byte[] b = h.ComputeHash(Encoding.UTF8.GetBytes(Kit.ToLowerInvariant()));
+            return "Local\\jinst255.AIKit.open." + BitConverter.ToString(b, 0, 8).Replace("-", "").ToLowerInvariant();
+        }
+    }
+
     [STAThread]
     static int Main(string[] args)
     {
@@ -134,7 +146,7 @@ static class Start
             WaitFor(args);
             // (a second start while the window is open must not count as a failed one)
             bool free;
-            using (new Mutex(false, "Local\\jinst255.AIKit.open", out free))
+            using (new Mutex(false, OpenSign(), out free))
                 if (free) AfterAnUpdate();
             var line = new StringBuilder("-X utf8 " + Quote(At("tools", "start_windows.py")));
             foreach (string a in args) line.Append(' ').Append(Quote(a));

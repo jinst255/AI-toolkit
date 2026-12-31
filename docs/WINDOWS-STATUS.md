@@ -1,0 +1,93 @@
+# AI Kit on Windows: what works, and what is not proven
+
+As of 30 December 2026, branch `windows-port`. Tried on one PC: Windows 11 Pro (26100), RTX 3050 8 GB, Xeon E5-1680 v2
+(8 cores, **no AVX2**), 48 GB of RAM, without administrator rights. The plan and the reasons are in [WINDOWS.md](WINDOWS.md).
+
+## In short
+
+- Every test of the Full benchmark works here: chat, the Agent, web, browser, pictures, video, songs, voices, speech to text, scans.
+  What does not work or is not proven is listed below.
+- The installer was built from committed code and installed outside the development folder. That copy opened its window, fetched its own
+  engines, and answered a question with its sandbox on.
+- **Strata's engine does not run on this PC** (its processor is too old, on Linux as well). Qwen4 was tested with llama.cpp.
+- **"Work on my computer" is written but switched off** on Windows until its last two parts are proven.
+
+## Measured (Full benchmark, 19 minutes, in the visible window)
+
+| What | Result |
+|---|---|
+| Qwen4 35B-A3B, UD-IQ4_XS, llama.cpp | loads in 68 s, writes 19 tokens/s, reads 665 tokens/s; 30 of 32 questions right |
+| Seeing pictures / using tools | 3 of 3 / right |
+| Gemma 4 E4B | 54 tokens/s, 11 of 12 right |
+| Web question with sources / browser errand | 1 min 48 s, right / 48 s, right |
+| Picture, 1024 × 1024 | first 27 s, then 11 s each; 2× bigger 18 s; background cut out 15 s |
+| 30-second song / split into parts | 35 s / 55 s |
+| 2-second 480p video | 2 min 45 s |
+| Reading aloud / copied voice | 2× / 0.4× as fast as speech; all words understood |
+| Speech to text, reading a scan | all words right |
+
+Web search and web research failed in that run and were measured again after the repair.
+
+### Without CUDA, as on an AMD card (the same RTX 3050, only through Vulkan)
+
+| What | Result |
+|---|---|
+| Gemma 4 E4B | 52 tokens/s |
+| Picture, 1024 × 1024 / changed / 2× bigger | 76 s / 35 s / 58 s (while a compiler used the processor) |
+| 30-second song / a part made again | 71 s / 11 s |
+| 2-second video | 5 min 46 s |
+
+### Without any card
+
+Gemma 4 E4B 11 tokens/s; a 512 × 512 picture 7 min 18 s.
+
+## Automatic tests
+
+`<data folder>\envs\launcher\python.exe -X utf8 tests\auto\run_windows.py`
+
+The sandbox test (86 checks) tries to break out: the internet by six ways, this PC's own ports, other folders and other jobs, saved
+passwords, starting programs outside (WMI, scheduled tasks, services, Explorer), the clipboard and the screen, and commands while they are switched off. Windows has tests of its own for the sandbox, the PowerShell rules,
+work on the computer, and sharing, boards and folder rights.
+
+Not run on Windows: `test_system.py` and `test_modes.py` (Linux commands; `test_system_windows.py` takes their place), `test_vmtest.py`
+(Linux kernel modules), and the part of `test_builds.py` about `/sys`.
+
+## Not proven
+
+| What | Why | What would prove it |
+|---|---|---|
+| Strata on Windows | Its engine for Qwen4 stops with "illegal instruction" without AVX2. Up to there it was tried: the download, its signature check, preparing the model, the settings | an RTX card with a processor from about 2013 on |
+| GTX 9xx and 10xx | no such card. PyTorch for them computes on the RTX 3050 | such a card |
+| AMD and Intel Arc | no such card. The programs run through Vulkan on the RTX 3050; finding the card and reading its memory is untested | such a card |
+| Several cards | only simulated | a PC with two |
+| USB boards | the bridge into the sandbox passes bytes both ways; no board was here | an ESP32 or Arduino |
+| Windows 10 | only Windows 11 was here | a PC with it |
+| Sharing on the Wi-Fi with another device | certificates and page are tested on this PC; Windows' firewall may ask once | a phone in the same Wi-Fi |
+| The GitHub Actions draft | it was never run | pushing the branch |
+
+## Not there yet
+
+- **Work on my computer.** The rules (19 groups of checks: dangerous commands are refused, harmless ones are not) and the way it works (27 checks: asking,
+  copies, undo of files, the switch, the safety check) pass, with every command locked in a sandbox. **Undo in the registry and the administrator helper have
+  not been run.** `test_system_windows.py` does that with `AIKIT_TEST_REAL=1`, which is meant for a computer that is thrown away, like GitHub's. The real
+  question for administrator rights also has to be answered once by a person. Then `CAN_WORK_ON_COMPUTER` in `plat/windows.py` can be set to True.
+- **Firmware for boards cannot be built in the sandbox.** Tried with ESP32, Arduino Uno and Raspberry Pi Pico: the makers' compilers are built for one fixed
+  address in memory, and Windows moves every program in an AppContainer (error 623). Changing the flag in the file only makes them crash. So the ESP32 simulator
+  has nothing to run either. What works: writing the project, testing its logic on the PC (`pio test -e native`), and C and C++ programs for Windows itself.
+- **CMake with `-G Ninja`** does not link in the sandbox (`cmd.exe` may not look at the folders above). The kit sets CMake to use make, which works.
+- **git** cannot make or change repositories in the sandbox, for the same reason. The Agent is told to use dulwich, a git written in Python. (Outside the
+  sandbox nothing changes.)
+- **Virtual machines for kernel modules** (`vmtest`) are for Linux only.
+- **The installer has no paid certificate**, so SmartScreen warns.
+
+## To check on Linux
+
+**Nothing of this branch was run on Linux.** About 45 files of the launcher are shared and changed, most of them only in how they ask for the
+system (`plat`). Before a merge: `bash tests/auto/run.sh`, then a start of the window, one Agent job with commands, and these by hand, because more
+than the wording changed there:
+
+- `update.py` (files are read with `git cat-file --batch`) and `tools/release.py` (where the key is): one update from an older version
+- the Code tool: `runtime.py`, `opencode_cfg.py`, `tools/opencode/run.py`
+- `agent/system.py`, `agent/admin.py`, `agent/modes.py`: one change with the password window, and its undo
+- `share.py` (certificates), `tools/check/listen.py`, `hw.py` (what the PC has), `sandbox.py`
+- `tools/hardware/get-tools`

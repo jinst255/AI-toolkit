@@ -45,6 +45,8 @@ def text(b: dict) -> str:
 
 def why_closed(port: str) -> str:
     """What the user has to do when the port may not be opened."""
+    if plat.WINDOWS:
+        return f"{port} is in use by another program (the Arduino IDE, a serial monitor…). The user has to close it, then try again"
     try:
         import grp
         g = grp.getgrgid(os.stat(port).st_gid).gr_name

@@ -1705,7 +1705,8 @@ def toolchains() -> tuple[Path, dict[str, str]]:
                "RUSTUP_HOME": f"{d}/rustup", "GOPATH": f"{d}/go", "CCACHE_DIR": f"{d}/ccache", "TOOLCHAINS": str(d),
                # what get-tools installed (tools/hardware): libraries with their headers
                "PKG_CONFIG_PATH": os.pathsep.join(f"{d}/packages/{x}/pkgconfig" for x in (("Library/lib", "Library/share") if plat.WINDOWS else ("lib", "share"))),
-               "CMAKE_PREFIX_PATH": f"{d}/packages" + ("/Library" if plat.WINDOWS else "")}
+               "CMAKE_PREFIX_PATH": f"{d}/packages" + ("/Library" if plat.WINDOWS else ""),
+               **({"CMAKE_GENERATOR": "Unix Makefiles", "USERNAME": "ai-kit"} if plat.WINDOWS else {})}        # (as on Linux; it would look for Visual Studio)
 
 
 ORIGINALS = ".original"

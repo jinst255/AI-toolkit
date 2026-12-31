@@ -1,5 +1,10 @@
 # What's new
 
+## 1.4 (in preparation)
+### New
+- **Windows 10 and 11**: the same AI Kit with an installer, without WSL or a virtual machine. What is tested: docs/WINDOWS-STATUS.md.
+- On Windows, Program parts in the Downloads window gets the engines and tools you choose.
+
 ## 1.3.1 (25 Dec 2026)
 ### Fixed
 - The buttons under the typing box no longer cut each other off or overlap in a smaller window or during a job.

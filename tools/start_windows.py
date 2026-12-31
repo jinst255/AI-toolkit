@@ -1,6 +1,7 @@
 """Open the AI Kit on Windows (start.sh does this on Linux). "AI Kit.exe" runs it with the kit's own Python; from a copy of the
 code:  python -X utf8 tools\\start_windows.py      --after PID: wait until that process has ended (after an update)"""
 import ctypes
+import hashlib
 import os
 import sys
 import traceback
@@ -23,7 +24,9 @@ def main() -> None:
             k.WaitForSingleObject(ctypes.c_void_p(h), 180_000)
             k.CloseHandle(ctypes.c_void_p(h))
     # "AI Kit.exe" and the installer see by this that the window is open (it ends with the program)
-    main.open = ctypes.windll.kernel32.CreateMutexW(None, False, "Local\\jinst255.AIKit.open")
+    main.open = [ctypes.windll.kernel32.CreateMutexW(None, False, n) for n in (
+        "Local\\jinst255.AIKit.open",                 # (for the installer: any copy)
+        "Local\\jinst255.AIKit.open." + hashlib.sha256(str(KIT).lower().encode()).hexdigest()[:16])]       # (for "AI Kit.exe": this copy)
     # its own entry in the task bar, with the kit's icon instead of Python's
     ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("jinst255.AIKit")
     from aikit import DATA

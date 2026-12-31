@@ -533,7 +533,7 @@ class Bench:
         mode = self.rt.sandboxes.mode
         return {"value": "Closed" if not bad else "Partly open", "rating": 4 if not bad else 1,
                 "means": ("AI programs could not reach the internet by themselves, see your files or change the kit." if not bad
-                          else "From inside, " + ", ".join(bad) + ". Run setup.sh again to add full protection."),
+                          else "From inside, " + ", ".join(bad) + (". Close the AI Kit and start it again; if this stays, report it." if plat.WINDOWS else ". Run setup.sh again to add full protection.")),
                 "numbers": {"mode": mode, **j}}
 
     # ------------------------------------------------------------------ chat model
@@ -1382,7 +1382,7 @@ def advice(rep: dict, b: Bench) -> list[dict]:
             add("warn", f"{r['title']} did not work: {r['means']}", {"kind": "feedback", "label": "Report it"})
     safety = by.get("pc.safety", {})
     if safety.get("status") == "ok" and safety["rating"] < 3:
-        add("warn", "AI programs are not fully closed off on this PC. Run setup.sh again; until then keep “Run commands” off.")
+        add("warn", "AI programs are not fully closed off on this PC. " + ("" if plat.WINDOWS else "Run setup.sh again; until then keep ") + ("Keep " if plat.WINDOWS else "") + "“Run commands” off.")
     for g in m["gpus"]:
         name = short_name(g["name"])
         gen, width = g.get("link") or (0, 0)

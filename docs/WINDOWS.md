@@ -72,21 +72,24 @@ the Agent's command and file tools stay off on Windows.
 
 | | Windows parts | Tried here |
 |---|---|---|
-| NVIDIA RTX | llama.cpp CUDA 13.5, Strata, PyTorch CUDA 13 | yes, except Strata (this processor has no AVX2) |
-| NVIDIA GTX 9xx / 10xx | llama.cpp CUDA 12.4, PyTorch CUDA 12.6 | no |
-| AMD, Intel Arc | llama.cpp, stable-diffusion.cpp and acestep.cpp through Vulkan | Vulkan itself yes (on the RTX 3050), the cards no |
-| Several cards | the same as on Linux | no |
-| No graphics card | llama.cpp on the processor | yes, with the card switched off |
+| NVIDIA RTX | llama.cpp CUDA 13.5, Strata, PyTorch CUDA 13 | yes, except Strata's engine (this processor has no AVX2) |
+| NVIDIA GTX 9xx / 10xx | llama.cpp CUDA 12.4, PyTorch CUDA 12.6 | only that this PyTorch computes (on the RTX 3050) |
+| AMD, Intel Arc | llama.cpp, stable-diffusion.cpp and acestep.cpp through Vulkan | every step through Vulkan, on the RTX 3050; the cards no |
+| Several cards | the same as on Linux | no (only with simulated ones) |
+| No graphics card | llama.cpp and ComfyUI on the processor | yes, with the card left out |
 
-## Harder than the rest, but to be done
+## Harder than the rest
+
+How far each of these is: [WINDOWS-STATUS.md](WINDOWS-STATUS.md).
 
 - **"Work on my computer"** speaks Linux (apt, systemctl, journalctl, sudo), and so does the safety check in front of it. It
   needs Windows commands (winget, PowerShell, services, event log), its own list of what is dangerous, and Windows' own
   administrator question. It stays off until that check passes its own tests.
 - **USB boards** through Windows' serial ports (COM3…), which the sandbox has to let in one at a time.
-- **Songs on AMD cards**: acestep.cpp has no official Windows build. It has to be built from the pinned source.
+- **Songs on AMD cards**: acestep.cpp has no official Windows build. `tools/build_acestep_windows.py` builds the pinned source, and the installer brings the result along.
 - **The Agent's commands** are written for bash. busybox-w32 covers the usual ones; the model is told what is different.
-- **Virtual machines and the ESP32 simulator** (`tools/hardware/`) use Linux programs; the Windows builds of QEMU have to be tried.
+- **Firmware for boards**: tried, and not possible in the sandbox. Windows refuses programs with a fixed address in memory in an AppContainer, and the boards'
+  compilers are built that way.
 
 If one of these turns out to have no equivalent on Windows, it is written here with the reason.
 
