@@ -50,8 +50,9 @@ PARTS = {
     "voice": ("Read aloud and voice cloning", 6.0, ["kokoro", "chatterbox"]),
     "pictures": ("Pictures, music and video (ComfyUI)", 7.0, ["realesrgan-x4", "demucs-htdemucs"]),
     "code": ("The Code tool (OpenCode)", 0.2, []),
-    "vulkan-media": ("Pictures and video on AMD cards", 0.1, []),
+    "vulkan-media": ("Pictures, video and songs on AMD cards", 0.3, ["ace-step-15-gguf"]),
 }
+ACESTEP = "dea01b490beb0a58dfd6d4b8d37bfb8392236176"      # acestep.cpp has no releases: tools/build_acestep_windows.py builds this commit, the installer brings it along
 
 
 class BuildError(Exception):
@@ -198,6 +199,25 @@ def fit_for_box(f: Path) -> None:
     os.replace(tmp, f)
 
 
+def amd_card() -> bool:
+    """Is there an AMD graphics card? (build.sh asks /sys/class/drm.)"""
+    if os.name != "nt":
+        return False
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}") as k:
+            for i in range(winreg.QueryInfoKey(k)[0]):
+                try:
+                    with winreg.OpenKey(k, winreg.EnumKey(k, i)) as card:
+                        if "ven_1002" in str(winreg.QueryValueEx(card, "MatchingDeviceId")[0]).lower():
+                            return True
+                except OSError:
+                    continue
+    except OSError:
+        pass
+    return False
+
+
 class Build:
     def __init__(self, data: Path) -> None:
         self.data = data
@@ -218,6 +238,8 @@ class Build:
             h.update((REQS / f"{e}.txt").read_bytes())
         for f in files + (["python"] if env or part == "shell" else []):
             h.update(FILES[f]["sha256"].encode())
+        if part == "vulkan-media":
+            h.update(ACESTEP.encode())
         return h.hexdigest()[:16]
 
     def _cuda(self) -> list[str]:
@@ -237,9 +259,8 @@ class Build:
             return ""
 
     def useful(self) -> list[str]:
-        """The parts this PC can use."""
-        out = [p for p in PARTS if p != "vulkan-media" and (p != "strata" or self.rtx)]
-        return out if self.caps else [p for p in out if p != "pictures"] + ["vulkan-media"]
+        """The parts this PC can use. (Without an NVIDIA card ComfyUI works on the processor, and helps the AMD card's programs.)"""
+        return [p for p in PARTS if (p != "strata" or self.rtx) and (p != "vulkan-media" or not self.caps or amd_card())]
 
     # ------------------------------------------------------------ Python environments
     def uv(self) -> Path:
@@ -406,6 +427,14 @@ class Build:
 
     def do_vulkan_media(self) -> None:
         self._put("sd-vulkan", self.data / "engines" / "sd.cpp" / "vulkan")
+        src = next((d for d in (KIT / "parts" / "acestep.cpp", KIT / "dist" / "acestep.cpp") if (d / "VERSION").is_file() and (d / "VERSION").read_text().strip() == ACESTEP), None)
+        if src is None:
+            say("Songs on this card are not in this copy of the kit: python -X utf8 tools/build_acestep_windows.py builds that program.")
+            return
+        to = self.data / "engines" / "acestep.cpp"
+        remove(to / "vulkan")
+        shutil.copytree(src, to / "vulkan")
+        (to / "VERSION").write_text(ACESTEP + "\n")
 
     def make(self, part: str) -> None:
         if self.installed(part) == "ok":

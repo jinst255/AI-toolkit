@@ -85,6 +85,26 @@
    "version": "24d2ed53d4df3d2693700beae5c2db3a610e67e3",
    "url": "https://codeload.github.com/searxng/searxng/zip/24d2ed53d4df3d2693700beae5c2db3a610e67e3",
    "sha256": "8ca14ff0a25b3bdfeb434c515f667a98452d0d9268793d62ae9301ce5b2aa365"
+  },
+  "llvm-mingw": {
+   "version": "20261215",
+   "url": "https://github.com/mstorsjo/llvm-mingw/releases/download/20261215/llvm-mingw-20261215-ucrt-x86_64.zip",
+   "sha256": "3a8a99a53ba23f48e8f9c41214e3170a97aeb1b0b7d9dd2eb4e2c514669a2797"
+  },
+  "cmake": {
+   "version": "4.5.2",
+   "url": "https://github.com/Kitware/CMake/releases/download/v4.5.2/cmake-4.5.2-windows-x86_64.zip",
+   "sha256": "146cb18047db605762c0ac1297fc52236d6d03ac0b866a40bbd680534d96d01d"
+  },
+  "ninja": {
+   "version": "1.13.2",
+   "url": "https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-win.zip",
+   "sha256": "07fc8261b42b20e71d1720b39068c2e14ffcee6396b76fb7a795fb460b78dc65"
+  },
+  "micromamba": {
+   "version": "2.10.0-1",
+   "url": "https://github.com/mamba-org/micromamba-releases/releases/download/2.10.0-1/micromamba-win-64.exe",
+   "sha256": "6435d25936a58e4c23c83429f5e9d925405929725a10107aa2c6b38527eadb79"
   }
  }
 }

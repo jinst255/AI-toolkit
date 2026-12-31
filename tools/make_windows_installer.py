@@ -117,6 +117,11 @@ def main() -> None:
     for f in files:
         (stage / f).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(KIT / f, stage / f)
+    songs = KIT / "dist" / "acestep.cpp"                    # (songs on AMD cards: a program that has no releases)
+    if not (songs / "VERSION").is_file() or (songs / "VERSION").read_text().strip() != B.ACESTEP:
+        import build_acestep_windows
+        build_acestep_windows.build(B.data_folder() / "home" / "ab", songs)
+    shutil.copytree(songs, stage / "parts" / "acestep.cpp")
     commit, date = git("log", "-1", "--format=%H %cI").split()
     (stage / ".version.json").write_text(json.dumps({"commit": commit, "date": date, "files": sorted(files)}), encoding="utf-8")
     b = B.Build(work / "build")
