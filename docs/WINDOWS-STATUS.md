@@ -88,25 +88,36 @@ Not run on Windows: `test_system.py` and `test_modes.py` (Linux commands; `test_
 - **Virtual machines for kernel modules** (`vmtest`) are for Linux only.
 - **The installer has no paid certificate**, so SmartScreen warns.
 
-## To check on Linux
+## Checked on Linux
 
-**Nobody has used this branch on a Linux PC yet;** only the automatic tests ran, on GitHub's machine without a graphics card or models (31 December). They pass there now: 31 of 31. In the first run six of the
-eight test files that failed wanted something the machine did not have (ffmpeg, ComfyUI's list, Strata, the GTX build, the PDF reader, a chat model); one pointed at the wrong folder (the release
-key's own protection is unchanged); and in one the signed-in browser was opened again perhaps before it had closed. About 45 files of the launcher are shared and changed, most of them only in how they ask for the
-system (`plat`). Changed on purpose for both: stopping the chat model without Strata installed. Before a merge: `bash tests/auto/run.sh`, then a start of the window, one Agent job with commands, and these by hand, because more
-than the wording changed there:
+31 December 2026, on a real Linux PC: Ubuntu 24.04, RTX 2070 8 GB, Ryzen 5 1600, 32 GB of RAM. About 45 files of the launcher are shared and changed, most of them only in how they ask for
+the system (`plat`). Changed on purpose for both systems: stopping the chat model without Strata installed.
 
-- `update.py` (files are read with `git cat-file --batch`) and `tools/release.py` (where the key is): one update from an older version
-- the Code tool: `runtime.py`, `opencode_cfg.py`, `tools/opencode/run.py`
-- `agent/system.py`, `agent/admin.py`, `agent/modes.py`: one change with the password window, and its undo
-- `share.py` (certificates), `tools/check/listen.py`, `hw.py` (what the PC has), `sandbox.py`
-- `tools/hardware/get-tools`
+| What | Result |
+|---|---|
+| Automatic tests | 31 of 31 files (5 are only for Windows and skip) |
+| `tests/sandbox_check.py` | 14 of 14 |
+| Qwen4 with Strata: load, chat, stop, load again; then with llama.cpp | works |
+| Agent job with commands and files; results, Task folder, My files | works |
+| Picture, song, 2-second video, read aloud, speech to text, reading a scan | work |
+| Research, a browser job, the Code tool in a terminal | work |
+| Work on my computer: a settings file changed and put back | the change works; "Undo that change" is not reliable, see below |
+| A small browser game, made and tested by the Agent | works |
+| Update from the real 1.3.1, its rollback at a failed start and by hand, signed with a test key by `tools/release.py` | works for an installed copy and for a git clone |
+| Sharing (certificate and page), `hw.py`, `get-tools` | work |
+
+Found and changed: kits up to 1.3.1 renew their program parts when anything in `docs/env-versions` changes, so the lists for Windows are now in `docs/env-versions-windows`.
+
+Not from this branch (the instructions, the tools and their Linux code are the same in 1.3.1): asked to undo a change to a settings file, the 3-bit Qwen4 often wrote the file again from
+memory instead of using the undo tool, and lines were lost in some tries. The kit keeps a copy of the file from before each change.
+
+Not tried on Linux: the password window of "Work on my computer", a second device on the Wi-Fi, GTX and AMD cards, several cards.
 
 ## Releasing 1.4
 
 `dist\AI-Kit-Setup-1.4.exe` is for trying it now. The one to publish is built after the merge, because the signed list of files has to be in it:
 
-1. Push `windows-port`, let the tests on GitHub finish, and check Linux (above).
+1. Push `windows-port`, and let the tests on GitHub finish.
 2. Merge into `main`.
 3. On the PC that has the signing key (`home/keys/release-key`; it is not on the Windows PC), on `main`: `python3 tools/release.py`, then `git push`.
    From then on, installed Linux kits offer 1.4 to their users.
