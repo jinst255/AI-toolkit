@@ -134,4 +134,5 @@ Not tried on Linux: the password window of "Work on my computer", a second devic
 3. On the PC that has the signing key (`home/keys/release-key`; it is not on the Windows PC), on `main`: `python3 tools/release.py`, then `git push`.
    From then on, installed kits offer 1.4 to their users, on Linux and on Windows. (The Windows PC has 1.4 from before the signature. The signed one has a higher number in
    `catalog/release.json`, so it should be offered there too: the first real update on Windows. Until now that was only tried with a pretend GitHub, `test_update.py`.)
-4. `git tag v1.4`, then `git push origin v1.4`. GitHub builds and tests the installer again and prepares a **draft** release with it. Publishing is a click there.
+4. `git tag v1.4`, then `git push origin v1.4`. GitHub builds and tests the installer again and prepares a **draft** release with it, the setup file for Linux
+   (`tools/make_linux_installer.py`) and a text that says which file is for whom (`tools/release_page.py`). Publishing is a click there.

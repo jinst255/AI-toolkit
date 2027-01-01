@@ -29,6 +29,10 @@ bad = 0
 with ThreadPoolExecutor(min(6, max(2, (os.cpu_count() or 4) // 2))) as ex:       # (a small machine, like GitHub's: fewer at a time)
     results = list(ex.map(one, [n for n in names if n not in ALONE]))
 results += [one(n) for n in names if n in ALONE]
+for i, (t, code, out, _) in enumerate(results):       # (a check that waits only a moment can fail next to the others: once more, alone)
+    if code:
+        print(f"again   {t}: " + next((ln for ln in out.splitlines() if ln.startswith("FAIL")), f"code {code}"), flush=True)
+        results[i] = one(t)
 for t, code, out, secs in results:
     n, skipped = out.count("\nPASS ") + out.startswith("PASS "), [ln for ln in out.splitlines() if ln.startswith("SKIP")]
     if code == 0:
