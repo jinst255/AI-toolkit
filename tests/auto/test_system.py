@@ -1,8 +1,15 @@
 """Working on the user's computer: asking, copies of files, undo, the switch. Commands run in a closed box (see env.py):
 the computer is read-only there and only a scratch home folder can change."""
-import threading
-import time
-import types
+import os
+import sys
+
+if os.name == "nt":
+    print("SKIP: Linux commands (on Windows: test_system_windows.py and test_rules_windows.py)")
+    sys.exit(0)
+
+import threading  # noqa: E402
+import time  # noqa: E402
+import types  # noqa: E402
 
 from env import FAKE_HOME, done, ok, real_command_line, store
 from aikit.agent import system

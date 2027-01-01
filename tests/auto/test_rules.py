@@ -1,6 +1,6 @@
 """Which commands count as looking, as changing, or are never run. Text only: nothing here is ever executed."""
-from env import KIT, done, ok
-from aikit.agent.system import REPORT, only_looks, refused
+from env import KIT, WINDOWS, done, ok
+from aikit.agent.system import REPORT, only_looks, refused_unix as refused
 
 LOOK = ["ls -la ~/.config", "journalctl -b -p 3 --no-pager | tail -50", "systemctl --user status pipewire", "systemctl --failed",
         "xinput list", "xinput list-props 11", "grep -rn 'foo;bar|x' ~/.config 2>/dev/null | head", "cat /etc/os-release && uname -a",
@@ -25,6 +25,6 @@ for name, cases, want in (("looks", LOOK, only_looks), ("changes", CHANGE, lambd
                           ("is never run", NEVER, refused), ("is not refused", FINE, lambda c: not refused(c))):
     wrong = [c for c in cases if not want(c)]
     ok(f"{len(cases)} commands: {name}" + (f"; wrong: {wrong}" if wrong else ""), not wrong)
-bad = [(k, t) for k, rows in REPORT.items() for t, c in rows if refused(c)]
+bad = [(k, t) for k, rows in ({} if WINDOWS else REPORT).items() for t, c in rows if refused(c)]
 ok(f"the reports stay away from secrets {bad or ''}", not bad)
 done()

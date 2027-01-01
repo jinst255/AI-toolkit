@@ -12,7 +12,7 @@ from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import QFileDialog, QVBoxLayout, QWidget
 
-from .. import OUTPUTS, REAL_HOME, desk
+from .. import OUTPUTS, REAL_HOME, desk, plat
 
 
 _LIVE: set = set()   # started workers, held until their thread has really ended
@@ -82,7 +82,7 @@ def saved_link(path: Path) -> str:
 
 
 def show_link(url: str) -> None:
-    desk.show_in_folder(urllib.parse.unquote(url.removeprefix("file://")))
+    desk.show_in_folder(plat.uri_path(url))
 
 
 def stamp() -> str:

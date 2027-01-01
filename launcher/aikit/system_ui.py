@@ -10,7 +10,7 @@ from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (QCheckBox, QDialog, QFrame, QHBoxLayout, QLabel, QMessageBox, QPushButton, QScrollArea, QVBoxLayout,
                                QWidget)
 
-from . import theme
+from . import plat, theme
 from .agent import system
 
 EXAMPLES = ("“I have Prism Launcher. Install the Photon and BSL shaders for me.”", "“My left mouse button does not work. Find out "
@@ -45,9 +45,10 @@ class SystemDialog(QDialog):
         text.setWordWrap(True)
         text.setTextFormat(Qt.RichText)
         v.addWidget(text)
-        self.admin = QCheckBox("Ask for my password now, so it can also do administrator jobs while I am away")
-        self.admin.setToolTip("Installing programs and drivers, or changing system settings, needs your password. Your system asks for it "
-                              "in its own window; the AI Kit never sees it.\nUnticked: it asks when a job needs it, once, and "
+        self.admin = QCheckBox("Ask for " + ("administrator rights" if plat.WINDOWS else "my password") + " now, so it can also do administrator jobs while I am away")
+        self.admin.setToolTip(("Some programs, drivers and system settings need administrator rights. Windows asks you in its own window.\n" if plat.WINDOWS else
+                               "Installing programs and drivers, or changing system settings, needs your password. Your system asks for it "
+                               "in its own window; the AI Kit never sees it.\n") + "Unticked: it asks when a job needs it, once, and "
                               "waits 10 minutes for you.\nThe rights end when you switch this off or close the AI Kit.")
         self.admin.setChecked(state.get("system.admin", False))
         v.addWidget(self.admin)

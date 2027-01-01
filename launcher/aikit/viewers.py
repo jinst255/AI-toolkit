@@ -790,7 +790,7 @@ class QuickOpen(QDialog):
     def refill(self) -> None:
         q = self.search.text().strip().lower()
         words = q.split()
-        match = lambda p: all(w in str(p.relative_to(self.folder)).lower() for w in words)  # noqa: E731
+        match = lambda p: all(w in p.relative_to(self.folder).as_posix().lower() for w in words)  # noqa: E731
         shown = [x for x in self.files if match(x[0])]
         # hidden ones show when asked for: the box, or any search (after the others, greyed)
         asked = self.all_cb.isChecked() or bool(words)
@@ -805,7 +805,7 @@ class QuickOpen(QDialog):
             age = now - t
             when = ("just now" if age < 90 else f"{age / 60:.0f} min ago" if age < 3600 else
                     f"{age / 3600:.0f} h ago" if age < 86400 else _t.strftime("%d %b", _t.localtime(t)))
-            it = QListWidgetItem(f"{ICON[kind_of(p)]}  {rel}    ·  {human_size(p.stat().st_size)}  ·  {when}")
+            it = QListWidgetItem(f"{ICON[kind_of(p)]}  {rel.as_posix()}    ·  {human_size(p.stat().st_size)}  ·  {when}")
             it.setData(Qt.UserRole, str(p))
             if is_noise(rel):
                 it.setForeground(QColor(theme.C["muted"]))
@@ -875,7 +875,7 @@ class OcrDialog(QDialog):
 
     def run(self, careful: bool) -> None:
         from PySide6.QtCore import QProcess
-        from . import KIT
+        from . import KIT, env_python
         if self.proc and self.proc.state() != QProcess.NotRunning:
             return
         self.text.clear()
@@ -884,7 +884,7 @@ class OcrDialog(QDialog):
         self.careful_b.setEnabled(False)
         self.proc = QProcess(self)
         self.proc.finished.connect(lambda code, _s: self._done(code, careful))
-        self.proc.start(str(KIT / "envs/ocr/bin/python"), [str(KIT / "tools/ocr/ocr.py"), str(self.path)] +
+        self.proc.start(str(env_python("ocr")), [str(KIT / "tools/ocr/ocr.py"), str(self.path)] +
                         (["--careful"] if careful else []))
 
     def _done(self, code: int, careful: bool) -> None:

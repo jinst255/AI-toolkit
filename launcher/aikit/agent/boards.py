@@ -3,9 +3,10 @@ in a sandbox without any devices; run_command(port=…) lets one serial port in,
 from __future__ import annotations
 
 import glob
-import grp
 import os
 from pathlib import Path
+
+from .. import plat
 
 SYS = Path("/sys/class/tty")
 CHIPS = {"303a": "Espressif (built-in USB)", "10c4": "CP210x adapter (many ESP32 boards)", "1a86": "CH340 adapter (many ESP32 and Arduino boards)",
@@ -15,6 +16,10 @@ CHIPS = {"303a": "Espressif (built-in USB)", "10c4": "CP210x adapter (many ESP32
 
 def found(root: Path = SYS, dev: str = "/dev") -> list[dict]:
     """Serial ports of USB devices: {"port", "name", "chip", "ok" (this user may open it)}."""
+    if plat.WINDOWS:
+        from ..plat import winserial
+        return [{"port": d["port"], "name": d["name"], "chip": CHIPS.get(d["vendor"], ""), "id": f"{d['vendor']}:{d['product']}", "ok": True}
+                for d in winserial.usb_ports()]
     out = []
     for p in sorted(glob.glob(str(root / "ttyUSB*")) + glob.glob(str(root / "ttyACM*"))):
         port = f"{dev}/{os.path.basename(p)}"
@@ -40,7 +45,10 @@ def text(b: dict) -> str:
 
 def why_closed(port: str) -> str:
     """What the user has to do when the port may not be opened."""
+    if plat.WINDOWS:
+        return f"{port} is in use by another program (the Arduino IDE, a serial monitor…). The user has to close it, then try again"
     try:
+        import grp
         g = grp.getgrgid(os.stat(port).st_gid).gr_name
     except (OSError, KeyError):
         g = "dialout"
@@ -54,10 +62,11 @@ def pick(want: str) -> dict:
     """The board for port=…: a path, or "auto" when there is just one. Raises ValueError with what to tell the model."""
     have = found()
     if not have:
-        raise ValueError("no board is plugged in (no /dev/ttyUSB* or /dev/ttyACM*). Build and test without it, and tell the user how to put it on "
+        raise ValueError("no board is plugged in (" + ("no USB device with a COM port; some need their maker's driver first" if plat.WINDOWS else
+                         "no /dev/ttyUSB* or /dev/ttyACM*") + "). Build and test without it, and tell the user how to put it on "
                          "the board later. Often the cable is the reason: many USB cables only charge")
     names = "; ".join(text(b) for b in have)
-    hit = [b for b in have if b["port"] == want] if want.startswith("/") else have if want.lower() in ("auto", "yes", "true", "") else \
+    hit = [b for b in have if b["port"] == want] if want.startswith("/") else [b for b in have if b["port"] == want.upper()] if plat.WINDOWS and want.upper().startswith("COM") else have if want.lower() in ("auto", "yes", "true", "") else \
         [b for b in have if want.lower() in text(b).lower()]
     if len(hit) != 1:
         raise ValueError(f"which board? Plugged in: {names}. Give its port")

@@ -57,7 +57,7 @@ All measurements, failures included: [docs/RESULTS.md](docs/RESULTS.md).
 
 ## What you need
 
-64-bit Linux and 16 GB of RAM. The app works out what fits and marks the best model for your PC with a ★.
+64-bit Linux, or Windows 10 or 11 ([experimental](#install)), and 16 GB of RAM. The app works out what fits and marks the best model for your PC with a ★.
 
 | Your PC | What runs |
 |---|---|
@@ -90,12 +90,19 @@ It asks for your password once (a few system packages and a sandbox rule), build
 minutes) and adds **AI Kit** to the app menu. Open it, get the chat model marked ★ in **Downloads**, and give it a first job. From a USB stick, run
 `bash setup.sh` on the stick instead.
 
+**On Windows (experimental)**, open `AI-Kit-Setup` from the [Releases page](https://github.com/jinst255/AI-toolkit/releases). It needs no administrator rights. The first start
+asks which program parts you want and gets them (up to about 25 GB with everything). The installer has no paid certificate, so Windows warns once: More info, Run anyway.
+
+> **The Windows version is experimental.** Strata, the fast engine that runs Qwen4 on NVIDIA RTX cards, has not really been tested on Windows yet: the PC it was made on
+> has a processor that is too old for it. Qwen4 was tested there with llama.cpp instead, and that works. What is tested on Windows and what is not:
+> [docs/WINDOWS-STATUS.md](docs/WINDOWS-STATUS.md).
+
 Press **F1** for the built-in help: every feature explained, with examples to click ([the same guide here](docs/GUIDE.md)).
 
 ## Private and safe by design
 
 - **Internet** and **Run commands** are switches, both off to start. They work at once, even in the middle of a job.
-- **Every tool is locked in** a bubblewrap sandbox that can change only its own folders.
+- **Every tool is locked in** a sandbox (bubblewrap; on Windows AppContainer) that can change only its own folders.
 - **Web pages can't give it orders**: a separate model without any tools reads them.
 - **It never types passwords, pays, or presses Submit without asking.** Its browser starts empty, without your logins.
 - **Updates are signed.** The app installs only versions signed with the maker's key, checks every file, and never goes back to an older one by itself.

@@ -258,7 +258,7 @@ class ResultPane(QFrame):
     # ------------------------------------------------------------------ which file
     def rel(self, p: Path) -> str:
         try:
-            return str(p.relative_to(self.folder)) if self.folder else p.name
+            return p.relative_to(self.folder).as_posix() if self.folder else p.name
         except ValueError:
             return str(p)
 

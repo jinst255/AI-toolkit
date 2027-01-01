@@ -16,9 +16,9 @@ import shutil
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import KIT
+from . import DATA
 
-ROOT = KIT / "home" / "browser-accounts"
+ROOT = DATA / "home" / "browser-accounts"
 
 
 def folder() -> Path:
@@ -50,7 +50,8 @@ def set_sites(names: list[str]) -> list[str]:
 
 
 def available(sandboxes) -> bool:
-    return sandboxes.mode == "bwrap"
+    from .sandbox import full
+    return full(sandboxes)
 
 
 def forget() -> None:

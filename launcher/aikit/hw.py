@@ -5,9 +5,10 @@ import os
 import re
 import subprocess
 from dataclasses import dataclass, field
-from pathlib import Path
 
 import psutil
+
+from . import DATA, plat
 
 try:
     import pynvml
@@ -85,10 +86,7 @@ def other_gpus(start: int) -> list[Gpu]:
     global _others
     if _others is None:
         _others = []
-        try:
-            vendors = {_read(c / "device" / "vendor") for c in DRM.iterdir() if re.fullmatch(r"card\d+", c.name)}
-        except OSError:
-            vendors = set()
+        vendors = plat.gpu_vendors()
         if "0x8086" in vendors or "0x10de" in vendors and not _nv_count():
             for name, desc in vulkan_devices():
                 if re.search(r"Arc.* [AB]\d{2,3}|NVK|nouveau", desc, re.I) or "nvidia" in desc.lower() and not _nv_count():
@@ -100,81 +98,11 @@ def _nv_count() -> list:
     return list(range(pynvml.nvmlDeviceGetCount())) if _NVML else []
 
 
-DRM = Path("/sys/class/drm")
-PCI_IDS = [Path("/usr/share/misc/pci.ids"), Path("/usr/share/hwdata/pci.ids")]
-_amd_names: dict[str, str] = {}
-
-
-def _read(p: Path) -> str:
-    try:
-        return p.read_text().strip()
-    except OSError:
-        return ""
-
-
-def _amd_name(dev: Path) -> str:
-    """The card's marketing name from the PCI ID list (subsystem name when it has one), e.g. "Radeon RX 580"."""
-    did, sub = _read(dev / "device")[2:].lower(), (_read(dev / "subsystem_vendor")[2:] + " " +
-                                                    _read(dev / "subsystem_device")[2:]).lower()
-    key = f"{did}|{sub}"
-    if key in _amd_names:
-        return _amd_names[key]
-    name = ""
-    for f in PCI_IDS:
-        try:
-            lines = f.read_text(errors="replace").splitlines()
-        except OSError:
-            continue
-        in_amd = in_dev = False
-        for ln in lines:
-            if ln.startswith("1002 "):
-                in_amd = True
-                continue
-            if in_amd and ln and not ln.startswith(("\t", "#")):
-                break
-            if in_amd and ln.startswith("\t") and not ln.startswith("\t\t"):
-                in_dev = ln[1:5].lower() == did
-                if in_dev:
-                    name = ln[7:].strip()
-            elif in_dev and ln.startswith("\t\t") and ln[2:11].lower() == sub:
-                name = ln[13:].strip() or name
-                break
-        if name:
-            break
-    if "[" in name and "]" in name:            # "Ellesmere [Radeon RX 470/480/570/570X/580/580X/590]"
-        name = name[name.index("[") + 1:name.rindex("]")]
-    _amd_names[key] = "AMD " + (name or f"Radeon (1002:{did})")
-    return _amd_names[key]
-
-
 def amd_gpus(start: int = 0) -> list[Gpu]:
-    """AMD cards with the amdgpu driver (what Vulkan needs), read from the kernel's files: no extra library.
-    Their index comes after the NVIDIA cards'."""
-    out: list[Gpu] = []
-    try:
-        cards = sorted(c for c in DRM.iterdir() if c.name.startswith("card") and c.name[4:].isdigit())
-    except OSError:
-        return out
-    for c in cards:
-        dev = c / "device"
-        if _read(dev / "vendor") != "0x1002" or not (dev / "mem_info_vram_total").exists():
-            continue                            # not AMD, or the old "radeon" driver (no Vulkan)
-        try:
-            total = int(_read(dev / "mem_info_vram_total")) / GB
-            used = int(_read(dev / "mem_info_vram_used") or 0) / GB
-        except ValueError:
-            continue
-        if total < 1.5:                          # a processor's built-in graphics: no use for models
-            continue
-        util = int(_read(dev / "gpu_busy_percent") or 0) if _read(dev / "gpu_busy_percent").isdigit() else 0
-        temp = 0
-        for t in sorted(dev.glob("hwmon/hwmon*/temp1_input")):
-            v = _read(t)
-            temp = int(v) // 1000 if v.isdigit() else 0
-            break
-        out.append(Gpu(start + len(out), _amd_name(dev), total, max(0.0, total - used), used, util, (0, 0), temp,
-                       0.0, "amd"))
-    return out
+    """AMD cards that Vulkan can use. Their index comes after the NVIDIA cards'."""
+    cards = [c for c in plat.amd_cards(vulkan_devices) if c["total"] / GB >= 1.5]      # (less: a processor's built-in graphics, no use for models)
+    return [Gpu(start + i, c["name"], c["total"] / GB, max(0.0, (c["total"] - c["used"]) / GB), c["used"] / GB, c["util"], (0, 0), c["temp"],
+                0.0, "amd") for i, c in enumerate(cards)]
 
 
 _vk: list[tuple[str, str]] | None = None
@@ -187,7 +115,7 @@ def vulkan_devices() -> list[tuple[str, str]]:
     global _vk
     if _vk is None:
         _vk = []
-        exe = Path(__file__).resolve().parents[2] / "engines" / "llama.cpp" / "vulkan" / "llama-server"
+        exe = plat.program(DATA / "engines" / "llama.cpp" / "vulkan" / "llama-server")
         try:
             out = subprocess.run([str(exe), "--list-devices"], capture_output=True, text=True, timeout=60).stdout
         except (OSError, subprocess.SubprocessError):
@@ -258,7 +186,7 @@ def _gpu_bw(h, i: int) -> float:
     return _bw[i]
 
 
-SPEED_FILE = Path(__file__).resolve().parents[2] / "home" / "machine-speed.json"
+SPEED_FILE = DATA / "home" / "machine-speed.json"
 
 
 def ram_speed() -> float:
@@ -266,7 +194,7 @@ def ram_speed() -> float:
     256 MB buffer a few times; the same test ran on the PC where the kit was calibrated."""
     import json
     import time
-    key = f"{_cpu_name()}|{round(psutil.virtual_memory().total / GB)}"
+    key = f"{plat.cpu_name()}|{round(psutil.virtual_memory().total / GB)}"
     try:
         d = json.loads(SPEED_FILE.read_text())
         if d.get("key") == key:
@@ -287,37 +215,13 @@ def ram_speed() -> float:
     return round(best, 1)
 
 
-def has_avx2() -> bool:
-    try:
-        return " avx2 " in f" {next(ln for ln in open('/proc/cpuinfo') if ln.startswith('flags')).strip()} "
-    except (OSError, StopIteration):
-        return True
-
-
-def _cpu_name() -> str:
-    try:
-        for line in open("/proc/cpuinfo"):
-            if line.startswith("model name"):
-                return line.split(":", 1)[1].strip()
-    except OSError:
-        pass
-    return "CPU"
-
-
 def machine() -> Machine:
     vm = psutil.virtual_memory()
-    return Machine(gpus(), vm.total / GB, vm.available / GB, _cpu_name(), os.cpu_count() or 1,
-                   psutil.cpu_percent(interval=None), ram_speed(), has_avx2())
+    return Machine(gpus(), vm.total / GB, vm.available / GB, plat.cpu_name(), os.cpu_count() or 1,
+                   psutil.cpu_percent(interval=None), ram_speed(), plat.has_avx2())
 
 
-def ran_out_of_ram(minutes: int = 3) -> bool:
-    """True if the system killed a program for lack of RAM in the last few minutes (kernel log, if readable)."""
-    try:
-        out = subprocess.run(["journalctl", "-k", "-q", "--no-pager", f"--since=-{minutes}min", "-g",
-                              "Out of memory: Killed"], capture_output=True, text=True, timeout=5).stdout
-        return "Killed process" in out
-    except (OSError, subprocess.SubprocessError):
-        return False
+ran_out_of_ram = plat.here.ran_out_of_ram
 
 
 def process_tree_rss_gb(pid: int) -> float:
@@ -346,8 +250,14 @@ def gpu_used_by_pids(pids: set[int]) -> dict[int, float]:
     res: dict[int, float] = {}
     if not _NVML:
         return res
+    windows = plat.card_memory()                  # (only Windows itself knows it there)
     for g in range(pynvml.nvmlDeviceGetCount()):
         h = pynvml.nvmlDeviceGetHandleByIndex(g)
+        if windows is not None:
+            bus = pynvml.nvmlDeviceGetPciInfo(h).bus
+            if used := sum(n for (pid, b), n in windows.items() if pid in pids and b == bus):
+                res[g] = used / GB
+            continue
         try:
             for pr in pynvml.nvmlDeviceGetComputeRunningProcesses(h):
                 if pr.pid in pids and pr.usedGpuMemory:

@@ -13,7 +13,6 @@ import math
 import os
 import re
 import shutil
-import signal
 import subprocess
 import tempfile
 import threading
@@ -23,7 +22,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from .. import KIT, PORTS, REAL_HOME, accounts, audio, comfy, peek, research, sums, workflows
+from .. import DATA, KIT, PORTS, REAL_HOME, accounts, audio, comfy, env_python, peek, plat, research, sums, workflows
 from . import builds, checks, modes, system
 from .store import Task, slug
 
@@ -32,8 +31,8 @@ SHAPES = {"square": (1024, 1024), "wide": (1344, 768), "tall": (768, 1344)}
 VIDEO = {"quick": "preview", "best": "best", "sharp": "night"}     # quality -> the video page's preset
 VIDEO_OLD = {"preview": "quick", "standard": "best"}               # names used before Dec 2026 (saved tasks)
 CLOSENESS = {"close": 0.7, "a bit freer": 0.85, "free": 1.0}
-KOKORO = KIT / "models" / "tts" / "Kokoro-82M" / "voices"
-VOICES = KIT / "home" / "voices"
+KOKORO = DATA / "models" / "tts" / "Kokoro-82M" / "voices"
+VOICES = DATA / "home" / "voices"
 SONG_CONTEXT = 45.0          # seconds of a long song that "continue" works from (as on the Music page)
 PICTURES = (".png", ".jpg", ".jpeg", ".webp")
 OFFICE = (".xlsx", ".xlsm", ".ipynb", ".pptx", ".docx")
@@ -76,6 +75,12 @@ def group_of(tool: str) -> str | None:
 
 def allowed_tools(groups) -> set[str]:
     return set(ALWAYS) | {t for g in groups for t in GROUPS.get(g, [])}
+
+
+def shut(rt) -> set[str]:
+    """Tool groups this computer cannot keep safe: on Windows, commands and files without a full sandbox."""
+    from ..sandbox import full
+    return set(plat.ONLY_IN_SANDBOX) if plat.ONLY_IN_SANDBOX and not full(rt.sandboxes) else set()
 
 
 class OutOfSpace(Exception):
@@ -374,7 +379,7 @@ def _specs() -> list[dict]:
             "Each command starts fresh: only the task folder, folders the user named and /tmp keep changes; "
             "anything else, and programs left running in the background (servers), are gone when it ends. pip "
             "install keeps its packages for later commands (a venv in /tmp or the task folder works too). To open something on the user's phone use "
-            "share_on_wifi. Only works while the user allows running commands.",
+            "share_on_wifi. Only works while the user allows running commands." + plat.SHELL_NOTE,
             {"command": _s("bash command"),
              "about": _s("what this does, for the user, in 3 to 8 plain words, past tense, e.g. 'Drew the price charts'"),
              "timeout": {"type": "integer", "description": "seconds (default 600, at most 3600: a big build)"},
@@ -393,17 +398,17 @@ def _specs() -> list[dict]:
             {"about": _s("the area", ["overview", "crashes", "graphics", "input", "sound", "network", "storage", "apps"])},
             ["about"]),
         _fn("computer_command", "Run a command on the user's real computer (not the sandbox), in their home folder. "
-            "Commands that only look (logs, lists, cat, grep, a plain curl of a web page) run at once; anything that changes "
-            "something is checked or shown to the user first. No sudo: set as_admin. Not interactive: pass -y where a program asks. "
+            "Commands that only look (" + ("logs, lists, Get-*, a plain Invoke-RestMethod of a web page" if plat.WINDOWS else "logs, lists, cat, grep, a plain curl of a web page") + ") run at once; anything that changes "
+            "something is checked or shown to the user first. No sudo: set as_admin. Not interactive: pass " + ("-Confirm:$false, --silent or the like" if plat.WINDOWS else "-y") + " where a program asks. "
             "One change per call.",
-            {"command": _s("the bash command"),
+            {"command": _s("the Windows PowerShell 5.1 command (no && or ||)" if plat.WINDOWS else "the bash command"),
              "why": _s("for the user, in plain words: what this does and why, e.g. 'Install the Iris mod, which shaders need'"),
-             "as_admin": {"type": "boolean", "description": "needs administrator rights (the system asks for the password)"},
+             "as_admin": {"type": "boolean", "description": "needs administrator rights (the system asks for the " + ("user's yes)" if plat.WINDOWS else "password)")},
              "undo": _s("the command that reverses it, if there is one"),
              "timeout": _n("seconds before it is stopped (default 300)")}, ["command", "why"]),
         _fn("computer_file", "Change or create a settings file anywhere on the user's computer. A copy of the old file is "
             "kept. To change a part, give old_text (copied exactly) and new_text; for a whole new file only new_text.",
-            {"path": _s("full path, e.g. ~/.config/app/settings.ini"), "new_text": _s("the new text"),
+            {"path": _s("full path, e.g. ~/" + ("AppData/Roaming" if plat.WINDOWS else ".config") + "/app/settings.ini"), "new_text": _s("the new text"),
              "old_text": _s("the exact text it replaces (leave out for a whole file)"),
              "why": _s("for the user, in plain words")}, ["path", "new_text", "why"]),
         _fn("undo_computer_change", "Undo a change made with computer_command or computer_file (files are put back from "
@@ -432,7 +437,7 @@ GPU_TOOLS = {"make_picture": "comfy", "make_video": "comfy", "make_song": "comfy
 
 
 # --------------------------------------------------------------------- running them
-FOLDER_RE = re.compile(r"(?<![\w/~.])((?:~|/home/[^/\s]+|/media|/mnt|/run/media)(?:/[^\s'\"`,;:!?()<>\[\]{}|]+)*/?)")
+FOLDER_RE = plat.here.FOLDER_RE
 
 
 def named_folders(text: str, have: list[str] | None = None) -> list[str]:
@@ -452,10 +457,10 @@ def named_folders(text: str, have: list[str] | None = None) -> list[str]:
         if q.is_file() or (not q.exists() and q.suffix and len(q.suffix) <= 5):
             continue                              # a file is something to read, not a place to write
         under_home = home in q.parents
-        on_drive = any(Path(r) in q.parents for r in ("/media", "/mnt", "/run/media"))
-        if not (under_home or on_drive) or q == home or any(part.startswith(".") for part in q.parts):
+        on_drive = plat.on_other_drive(q)
+        if not (under_home or on_drive) or q == home or any(part.startswith(".") or part == "AppData" for part in q.parts):
             continue
-        if KIT.resolve() == q or KIT.resolve() in q.parents or q in KIT.resolve().parents:
+        if any(k == q or k in q.parents or q in k.parents for k in (KIT.resolve(), DATA.resolve())):
             continue                              # the kit itself (and the folders holding it) stay off-limits
         if not q.exists():
             if not q.parent.is_dir():
@@ -495,7 +500,7 @@ class Ctx:
 
     def rel(self, p: Path) -> str:
         try:
-            return str(p.resolve().relative_to(self.ws.resolve()))
+            return p.resolve().relative_to(self.ws.resolve()).as_posix()
         except ValueError:
             return str(p)
 
@@ -552,6 +557,8 @@ def run(ctx: Ctx, name: str, args: dict) -> tuple[str, list[str]]:
     if not fn:
         return f"Error: there is no tool called {name}.", []
     ctx.check()
+    if group_of(name) in shut(ctx.rt) or group_of(name) == "system" and not plat.CAN_WORK_ON_COMPUTER:
+        return f"Error: {name} is switched off on this computer: there is no sandbox to keep it in. Do it another way, or say so.", []
     if name not in allowed_tools(ctx.groups()):
         title = next((t for g, _i, t, _d in GROUP_INFO if g == group_of(name)), name)
         return (f"Error: the user has switched off '{title}' for now. Do this step another way, or mark it "
@@ -818,15 +825,15 @@ def make_song(ctx: Ctx, style: str, lyrics: str = "", seconds: float = 60, instr
 
 def _music_tool(ctx: Ctx, *args: str, timeout: int = 900) -> dict:
     """tools/music/longer.py with the ComfyUI env's Python (numpy); Stop ends it."""
-    cmd = [str(KIT / "envs/comfy/bin/python"), str(KIT / "tools/music/longer.py"), *args]
+    cmd = [str(env_python("comfy")), str(KIT / "tools/music/longer.py"), *args]
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
     t0 = time.time()
     while proc.poll() is None:
         if ctx.cancelled:
-            os.killpg(proc.pid, signal.SIGKILL)
+            plat.stop_group(proc, hard=True)
             raise Stopped()
         if time.time() - t0 > timeout:
-            os.killpg(proc.pid, signal.SIGKILL)
+            plat.stop_group(proc, hard=True)
             raise ToolError("the music analysis took too long")
         time.sleep(0.3)
     out, err = proc.communicate()
@@ -1249,7 +1256,7 @@ def check_links(ctx: Ctx, links: list | None = None, file: str = ""):
 def _signed_in(ctx: Ctx, task: str) -> None:
     """The browser with the user's sign-ins: only after a yes, for this job."""
     if not accounts.available(ctx.rt.sandboxes):
-        raise ToolError("there is no signed-in browser on this computer (it needs the bubblewrap sandbox). Do it without a login, "
+        raise ToolError("there is no signed-in browser on this computer (it needs the full sandbox). Do it without a login, "
                         "or ask the user for what is behind it.")
     names = accounts.sites()
     if not names:
@@ -1604,7 +1611,7 @@ def _pdf(ctx: Ctx, p: Path, dst: Path) -> str:
         page = tmp / f"{slug(p.stem)[:40]}-print.html"
         page.write_text(words)
     dst.unlink(missing_ok=True)
-    r = subprocess.run([str(KIT / "envs/browser/bin/python"), str(KIT / "tools/check/to_pdf.py"), str(page), str(p.parent), str(dst),
+    r = subprocess.run([str(env_python("browser")), str(KIT / "tools/check/to_pdf.py"), str(page), str(p.parent), str(dst),
                         "Letter" if re.match(r"(en|es)_(US|CA|MX|PH)", os.environ.get("LC_PAPER") or os.environ.get("LANG") or "") else "A4",
                         str(want := pages_wanted(ctx.task.data.get("request", "")))], capture_output=True, text=True, timeout=180)
     if page != p:
@@ -1679,7 +1686,7 @@ def _media_in(ws: Path) -> dict[str, int]:
             if os.path.splitext(f)[1].lower() in MADE_BY_COMMANDS:
                 p = os.path.join(root, f)
                 try:
-                    out[os.path.relpath(p, ws)] = os.stat(p).st_mtime_ns
+                    out[os.path.relpath(p, ws).replace(os.sep, "/")] = os.stat(p).st_mtime_ns
                 except OSError:
                     pass
     return out
@@ -1691,13 +1698,15 @@ OWN_PDF = re.compile(r"weasyprint|wkhtmltopdf|pdfkit|nbconvert\b[^|;&]*--to[ =]\
 def toolchains() -> tuple[Path, dict[str, str]]:
     """One folder for compilers and package caches that every job shares: a chip's toolchain is gigabytes, and was fetched again for
     each job. Only the Agent's sandboxed commands use it."""
-    d = KIT / "home" / "toolchains"
+    d = DATA / "home" / "toolchains"
     (d / "bin").mkdir(parents=True, exist_ok=True)
     return d, {"PLATFORMIO_CORE_DIR": f"{d}/platformio", "PLATFORMIO_SETTING_ENABLE_TELEMETRY": "No", "ARDUINO_DIRECTORIES_DATA": f"{d}/arduino",
                "ARDUINO_DIRECTORIES_DOWNLOADS": f"{d}/arduino/staging", "IDF_TOOLS_PATH": f"{d}/espressif", "CARGO_HOME": f"{d}/cargo",
                "RUSTUP_HOME": f"{d}/rustup", "GOPATH": f"{d}/go", "CCACHE_DIR": f"{d}/ccache", "TOOLCHAINS": str(d),
                # what get-tools installed (tools/hardware): libraries with their headers
-               "PKG_CONFIG_PATH": f"{d}/packages/lib/pkgconfig:{d}/packages/share/pkgconfig", "CMAKE_PREFIX_PATH": f"{d}/packages"}
+               "PKG_CONFIG_PATH": os.pathsep.join(f"{d}/packages/{x}/pkgconfig" for x in (("Library/lib", "Library/share") if plat.WINDOWS else ("lib", "share"))),
+               "CMAKE_PREFIX_PATH": f"{d}/packages" + ("/Library" if plat.WINDOWS else ""),
+               **({"CMAKE_GENERATOR": "Unix Makefiles", "USERNAME": "ai-kit"} if plat.WINDOWS else {})}        # (as on Linux; it would look for Visual Studio)
 
 
 ORIGINALS = ".original"
@@ -1737,45 +1746,27 @@ def _board(ctx: Ctx, port: str) -> str:
 # "pio run | grep error | head": head leaves after its lines, and PlatformIO (and some other build tools) then waits for ever.
 # So for builds these two read on to the end.
 BUILDS = re.compile(r"\b(pio|platformio|idf\.py|arduino-cli|west|make|ninja|cmake|meson|cargo|scons|gradlew?|npm|npx|pip3?)\b[^\n;]*\|\s*(head|grep)\b")
-READ_ON = r"""_on() { [ -p /dev/stdin ] && [ ! -e "${@: -1}" ] && command head -c 300000000 >/dev/null; }
-head() { command head "$@"; local r=$?; _on "$@"; return $r; }
-grep() { command grep "$@"; local r=$?; case " $* " in *" -m"*|*" -q"*) _on "$@";; esac; return $r; }
-"""
+READ_ON = plat.here.READ_ON
 SILENT = 240                 # seconds without output, processor time or data: the command waits for something that never comes
 
 
 def _busy(pid: int) -> int:
-    """A number that grows while a command and the programs it started do anything (processor ticks, data read and written)."""
-    n, todo = 0, [pid]
-    if not os.path.exists(f"/proc/{pid}/task/{pid}/children"):      # (a kernel that cannot tell: never call it silent)
-        return int(time.time() * 100)
-    while todo:
-        i = todo.pop()
-        try:
-            f = Path(f"/proc/{i}/stat").read_text().rpartition(")")[2].split()
-            n += sum(map(int, f[11:15]))
-            for t in os.listdir(f"/proc/{i}/task"):
-                todo += map(int, Path(f"/proc/{i}/task/{t}/children").read_text().split())
-        except (OSError, ValueError, IndexError):
-            continue
-        try:
-            n += sum(int(x.split()[1]) for x in Path(f"/proc/{i}/io").read_text().splitlines()[:2]) // 100_000
-        except (OSError, ValueError, IndexError):
-            pass
-    return n
+    """A number that grows while a command and the programs it started do anything (processor time, data read and written)."""
+    n = plat.busy(pid)
+    return int(time.time() * 100) if n is None else n          # (a system that cannot tell: never call it silent)
 
 
 def run_command(ctx: Ctx, command: str, timeout: int = 600, about: str = "", port: str = ""):
     if not ctx.rt.switches.get("commands"):
         raise ToolError("running commands is blocked by the user (the Run commands permission is off). Do this step "
                         "another way, or skip it and say so.")
-    from ..sandbox import RUN, Spec
+    from ..sandbox import RUN, Spec, full
     if OWN_PDF.search(command) and not ctx.__dict__.get("own_pdf"):
         ctx.own_pdf = True
         raise ToolError("Not run: make_document(file, 'pdf') makes the PDF, is already installed and keeps wide lines and pictures on the page "
                         "(.html, .md, .ipynb with its results, .csv). Use it. Only if you really need this program, run the command again.")
     devices = [_board(ctx, str(port))] if str(port or "").strip() else []
-    if os.access("/dev/kvm", os.R_OK | os.W_OK):
+    if not plat.WINDOWS and os.access("/dev/kvm", os.R_OK | os.W_OK):
         devices.append("/dev/kvm")             # virtual machines at full speed (they still see only the sandbox)
     chain, chain_env = toolchains()
     pylib = ctx.ws / ".python-packages"        # pip install goes here: kept for the next command of this task
@@ -1783,17 +1774,27 @@ def run_command(ctx: Ctx, command: str, timeout: int = 600, about: str = "", por
     if (ctx.ws / ORIGINALS).is_dir():
         who |= {"ORIGINALS": str(ctx.ws / ORIGINALS), "TASK_FOLDER": str(ctx.ws)}           # (tools/hardware/make-patch)
     env = {**who, "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "init.defaultBranch", "GIT_CONFIG_VALUE_0": "main", "PYTHONUSERBASE": str(pylib), "PIP_USER": "1", "PIP_BREAK_SYSTEM_PACKAGES": "1",
-           "PATH": f"{pylib}/bin:{chain}/bin:{chain}/cargo/bin:{KIT}/tools/hardware:" + os.environ.get("PATH", "/usr/bin:/bin") + f":/usr/sbin:/sbin:{chain}/packages/bin", **chain_env}
-    if devices and port:
+           "PATH": plat.command_path(KIT, pylib, chain), **chain_env}
+    board = None
+    if devices and port and plat.WINDOWS:          # (a sandbox there has no devices: the port comes to it over the network protocol for serial ports)
+        from ..plat import winserial
+        try:
+            board = winserial.Bridge(devices[0])
+        except OSError as e:
+            raise ToolError(f"{devices[0]} could not be opened ({e}). Another program may be using it: a serial monitor, the Arduino program…") from None
+        env["BOARD_PORT"] = board.address
+    elif devices and port:
         env["BOARD_PORT"] = devices[0]
     # a home folder it can write to, kept between this task's commands: programs that find none stop (Jupyter), or print a
     # warning that ends up in the user's notebook (matplotlib)
-    boxed = ctx.rt.sandboxes.mode == "bwrap"
+    boxed = full(ctx.rt.sandboxes)
     home = (task_tmp(ctx.task) if boxed else RUN / "sessions" / "task-command") / "home"
     home.mkdir(parents=True, exist_ok=True)
-    env["HOME"] = h = "/tmp/home" if boxed else str(home)
+    env["HOME"] = h = "/tmp/home" if boxed and not plat.WINDOWS else str(home)
+    if plat.WINDOWS:
+        env["USERPROFILE"] = h
     env.update(XDG_CONFIG_HOME=h + "/.config", XDG_CACHE_HOME=h + "/.cache", XDG_DATA_HOME=h + "/.local/share", XDG_STATE_HOME=h + "/.local/state")
-    spec = Spec("task-command", ["bash", "-c", (READ_ON if BUILDS.search(command) else "") + command], out_ports=[PORTS["proxy"]],
+    spec = Spec("task-command", plat.shell((READ_ON if BUILDS.search(command) else "") + command), out_ports=[PORTS["proxy"]] + ([board.port] if board else []),
                 rw=[str(ctx.ws), str(chain)] + [str(f) for f in ctx.folders if f.is_dir()], cwd=str(ctx.ws), gate_shells=True,
                 devices=devices,
                 env=env, tmp=str(task_tmp(ctx.task)))     # /tmp is kept between this task's commands (a venv there)
@@ -1820,13 +1821,15 @@ def run_command(ctx: Ctx, command: str, timeout: int = 600, about: str = "", por
                        f"stopped: it did nothing at all for {SILENT // 60} minutes. It was waiting for something that does not come: an answer on the keyboard, "
                        "a connection, or a program that ended before it. A server must run in the background (… & with its output in a file)")
                 try:
-                    os.killpg(p.pid, signal.SIGKILL)
+                    plat.stop_group(p, hard=True)
                 except ProcessLookupError:
                     pass
                 p.wait(10)
                 break
             time.sleep(0.3)
     ctx.rt.sandboxes.stop("task-command")
+    if board:
+        board.close()
     ctx.check()
     out = log.read_text(errors="replace")
     log.unlink(missing_ok=True)
@@ -1947,7 +1950,7 @@ def check_app(ctx: Ctx, path: str, watch: bool = False, steps: list | None = Non
     before = app_state(root)
     plan = shots / "steps.json"
     plan.write_text(json.dumps(steps))
-    r = subprocess.run([str(KIT / "envs/browser/bin/python"), str(KIT / "tools/check/web_app.py"), str(p), str(root),
+    r = subprocess.run([str(env_python("browser")), str(KIT / "tools/check/web_app.py"), str(p), str(root),
                         str(shot), "watch" if watch else "-"] + ([str(plan)] if steps else []),
                        capture_output=True, text=True, timeout=600 if steps else 240)
     plan.unlink(missing_ok=True)
@@ -2047,13 +2050,13 @@ def read_text(ctx: Ctx, file: str, pages: str = "", careful: bool = False, text_
         raise ToolError("careful reading needs GLM-OCR, which is not downloaded (the user can get it in "
                         "Downloads); read it without careful")
     ctx.say(f"Reading the text in {ctx.rel(p)}" + (" (careful)" if careful else ""))
-    cmd = [str(KIT / "envs/ocr/bin/python"), str(KIT / "tools/ocr/ocr.py"), str(p)] + \
+    cmd = [str(env_python("ocr")), str(KIT / "tools/ocr/ocr.py"), str(p)] + \
         (["--pages", str(pages)] if pages else []) + (["--careful"] if careful else []) + \
         (["--text-only"] if text_only else [])
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
     while proc.poll() is None:
         if ctx.cancelled:
-            os.killpg(proc.pid, signal.SIGKILL)
+            plat.stop_group(proc, hard=True)
             raise Stopped()
         time.sleep(0.3)
     out, err = proc.communicate()
@@ -2376,10 +2379,10 @@ def _cpu_tool(ctx: Ctx, cmd: list[str], timeout: float) -> dict:
     t0 = time.time()
     while proc.poll() is None:
         if ctx.cancelled:
-            os.killpg(proc.pid, signal.SIGKILL)
+            plat.stop_group(proc, hard=True)
             raise Stopped()
         if time.time() - t0 > timeout:
-            os.killpg(proc.pid, signal.SIGKILL)
+            plat.stop_group(proc, hard=True)
             raise ToolError("it took too long")
         time.sleep(0.3)
     out, err = proc.communicate()
@@ -2393,7 +2396,7 @@ def cut_out(ctx: Ctx, file: str):
     p = ctx.path(file)
     if not (p.is_file() and p.suffix.lower() in PICTURES + (".bmp",)):
         raise ToolError(f"{file} is not a picture in the task folder")
-    model = KIT / "models" / "bgremove" / "birefnet-lite.onnx"
+    model = DATA / "models" / "bgremove" / "birefnet-lite.onnx"
     if not _have("birefnet-lite"):
         raise ToolError("the background cutter (BiRefNet) is not downloaded (Downloads)")
     dst = ctx.ws / f"{p.stem}-cutout.png"
@@ -2402,7 +2405,7 @@ def cut_out(ctx: Ctx, file: str):
         n += 1
         dst = ctx.ws / f"{p.stem}-cutout-{n}.png"
     ctx.say(f"Cutting out the background of {p.name}…")
-    j = _cpu_tool(ctx, [str(KIT / "envs/ocr/bin/python"), "-I", str(KIT / "tools/pictures/cutout.py"), str(model),
+    j = _cpu_tool(ctx, [str(env_python("ocr")), "-I", str(KIT / "tools/pictures/cutout.py"), str(model),
                         str(p), str(dst)], 600)
     r = ctx.rel(dst)
     ctx.task.add_files([r])
@@ -2427,8 +2430,8 @@ def split_song(ctx: Ctx, file: str, keep: list | None = None):
             f"{secs / 60 + 1:.0f} min)…")
     tmp = ctx.ws / ".stems"
     shutil.rmtree(tmp, ignore_errors=True)
-    j = _cpu_tool(ctx, [str(KIT / "envs/comfy/bin/python"), "-I", str(KIT / "tools/stems/split.py"),
-                        str(KIT / "models" / "stems"), str(p), str(tmp)], max(900, secs * 4))
+    j = _cpu_tool(ctx, [str(env_python("comfy")), "-I", str(KIT / "tools/stems/split.py"),
+                        str(DATA / "models" / "stems"), str(p), str(tmp)], max(900, secs * 4))
     stems = {k: Path(v) for k, v in j["stems"].items()}
     made = []
     for k in keep:
@@ -2455,7 +2458,7 @@ def _pages_of(ctx: Ctx, p: Path, most: int) -> list[tuple[str, bytes]]:
     out = []
     with tempfile.TemporaryDirectory() as d:
         if p.suffix.lower() == ".pdf":
-            py = KIT / "envs/ocr/bin/python"
+            py = env_python("ocr")
             if not py.exists():
                 raise ToolError("the PDF reader is not installed (Downloads → Read text in pictures)")
             r = subprocess.run([str(py), "-I", str(KIT / "tools/check/pdf_fit.py"), str(p), d, str(most)], capture_output=True, text=True, timeout=120)

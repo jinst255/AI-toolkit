@@ -91,8 +91,9 @@ from aikit.bench_ui import BenchmarkDialog  # noqa: E402
 d = w.findChild(BenchmarkDialog)
 ok("it opens with Quick chosen", d is not None and d.kinds[0][0].isChecked() and "about" in d.kinds[0][0].text())
 b = d.kinds[0][1]
-v = b.found[0] if b.found else None
-nums = dict(load_s=9, model="M", size="S", variant=v[1]["id"], engine=v[2], gpus=v[3], context=32768) if v else {}
+# (no model on this PC: any of the list that llama.cpp runs)
+v = b.found[0] if b.found else next((m, x, "llama.cpp", []) for m in b.cat["llms"] for x in m["variants"] if x.get("gguf") and not x.get("strata_model"))
+nums = dict(load_s=9, model="M", size="S", variant=v[1]["id"], engine=v[2], gpus=v[3], context=32768)
 b.tests = [bench.Test("chat.load", "chat", "Loading", lambda: (time.sleep(.2), dict(value="9 s", means="Fine.", rating=4, numbers=nums))[1], 1),
            bench.Test("chat.write", "chat", "Writing", lambda: dict(value="20", means="Fast.", rating=4, numbers=dict(tps=20.0, code_tps=20)), 1),
            bench.Test("video.clip", "video", "Video", None, 1, "Not downloaded.")]
@@ -301,11 +302,13 @@ c.set_usage(0)
 pump(0.2)
 c.set_usage(20500)                                  # in the middle of a job: only the counter changes
 pump(0.2)
+pump(3, lambda: not squeezed())                    # (a busy PC lays out later; what stays wrong still fails)
 ok("the memory counter appears: the buttons make room", not c.meter.isHidden() and not squeezed()) or print(squeezed())
 c.pane.show()
 for size in (1000, 1100, 1240, 1280):
     w.resize(size, 800)
     pump(0.2)
+    pump(3, lambda: not squeezed())
     ok(f"results open, {size} wide: nothing cut or on top of each other", not squeezed()) or print(squeezed())
 c.context, c.visible_now = keep
 from PySide6.QtGui import QFont, QFontMetrics  # noqa: E402
@@ -350,4 +353,78 @@ for sw in (w.sw_net, w.sw_cmd):
     ok("not a third time", w.first_note is m)
     sw.click()
 m.close()
+# ---- a picture in the conversation: its address leads back to the file (also C:\\... and names with spaces), and it is drawn
+import re  # noqa: E402
+import tempfile  # noqa: E402
+from pathlib import Path  # noqa: E402
+from PySide6.QtCore import QUrl  # noqa: E402
+from PySide6.QtGui import QImage  # noqa: E402
+from aikit.panels import chat as chat_page, task_view as TV  # noqa: E402
+
+pic = Path(tempfile.mkdtemp()).resolve() / "a pic #1 50%.png"
+img = QImage(320, 180, QImage.Format_RGB32)
+img.fill(0x3366CC)
+img.save(str(pic))
+page = TV.picture_html(pic, 300)
+address = QUrl(re.search(r"<img src='([^']+)'", page)[1])
+try:
+    back = TV.picture_of(address)
+except ValueError as e:
+    back = e
+ok("a picture's address leads back to its file", back == (pic, 300))
+ok("an address that is not one is no picture", TV.picture_of(QUrl("chatpic:///nonsense")) is None and TV.picture_of(QUrl("file:///x.png")) is None)
+view = chat_page.ChatView()
+view.resize(600, 400)
+view.setHtml(page)
+view.show()
+pump(0.3)
+drawn = list(view._pics.values())
+ok("and it is drawn in the conversation", len(drawn) == 1 and not drawn[0].isNull() and drawn[0].pixelColor(5, 5).blue() > 180)
+view.close()
+# ---- a click on a file, a sound, the task's folder, "Saved: ...": the path that arrives is the file's (on Windows Qt writes C:%5CUsers%5C...)
+import html as _html  # noqa: E402
+from aikit import desk, plat  # noqa: E402
+from aikit.agent import tools as agent_tools  # noqa: E402
+from aikit.panels import base as base_page  # noqa: E402
+
+ws = Path(tempfile.mkdtemp()).resolve() / "a task"
+(ws / "charts").mkdir(parents=True)
+names = ["one.png", "charts/two pictures.png"] + (["charts/3 #1 50%.png"] if plat.WINDOWS else [])
+for n in names:
+    img.save(str(ws / n))
+clicked, opened = [], []
+real_open, chat.open_result = chat.open_result, lambda p, play=False: clicked.append((Path(p), play))
+real_desk = desk.open_path, desk.show_in_folder
+desk.open_path = desk.show_in_folder = lambda p: opened.append(Path(p))
+
+
+def click(markup: str) -> None:
+    for href in re.findall(r"href='([^']+)'", markup):
+        chat.link(QUrl(_html.unescape(href)))
+
+
+for n in names:
+    click(TV.file_html(ws, n))
+ok("a click on a result opens that file", clicked == [(ws / n, False) for n in names])
+(ws / "song 1.mp3").write_bytes(b"x")
+click(TV.file_html(ws, "song 1.mp3"))
+ok("and on a sound", clicked[-1] == (ws / "song 1.mp3", True))
+click(TV.picture_html(ws / names[1], 300))
+ok("and on a picture in the text", clicked[-1] == (ws / names[1], False))
+click(TV.button(f"folder:{ws}", "Task folder"))
+ok("Task folder opens the task's folder", opened == [ws])
+for link in re.findall(r"href='([^']+)'", base_page.saved_link(ws / names[1])):
+    base_page.show_link(link)
+ok("Saved: … shows the file", opened[-1] == ws / names[1])
+from aikit import OUTPUTS  # noqa: E402
+w.files_btn.click()
+ok("My files opens the outputs folder", opened[-1] == OUTPUTS and OUTPUTS.name == "outputs")
+desk.open_path, desk.show_in_folder = real_desk
+chat.open_result = real_open
+chat.link(QUrl("open:" + str(ws / names[1])))
+pump(0.3)
+ok("the results panel shows the picture, not \"renamed or removed\"", chat.pane.path == ws / names[1] and chat.pane.kind == "picture" and chat.pane.stack.currentWidget() is chat.pane.shot)
+ok("its tab names the path like on Linux", chat.pane.tabs.tabToolTip(chat.pane.tabs.currentIndex()) in ("two pictures.png", "charts/two pictures.png"))
+chat.pane.close_pane()
+ok("files made by a command are written with /", set(agent_tools._media_in(ws)) == {*names, "song 1.mp3"})
 done()

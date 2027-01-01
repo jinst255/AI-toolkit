@@ -51,7 +51,7 @@ class Chip:
         rel = self.path
         if folder and self.path:
             try:
-                rel = str(Path(self.path).resolve().relative_to(Path(folder).resolve()))
+                rel = Path(self.path).resolve().relative_to(Path(folder).resolve()).as_posix()
             except ValueError:
                 pass
         if self.kind == "range":

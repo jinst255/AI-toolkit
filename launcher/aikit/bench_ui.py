@@ -281,7 +281,7 @@ class BenchmarkDialog(QDialog):
                 b.run(emit)
             finally:
                 if awake:
-                    awake.terminate()
+                    awake()
         self.worker = Worker(run)
         self.worker.event.connect(self.event_)
         self.worker.start()

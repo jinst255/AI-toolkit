@@ -6,7 +6,7 @@ from env import done, ok, store
 from aikit.agent import loop as L, tools as T
 from aikit.agent.resources import Resources
 
-rt = types.SimpleNamespace(switches=types.SimpleNamespace(get=lambda k: False), llm=types.SimpleNamespace(choice=None))
+rt = types.SimpleNamespace(switches=types.SimpleNamespace(get=lambda k: False), llm=types.SimpleNamespace(choice=None), sandboxes=types.SimpleNamespace(mode="bwrap"))
 choice = types.SimpleNamespace(context=32768, gpus=[], model={"id": "m"}, variant={"id": "v"}, engine="x", key=lambda: 1)
 L._key = lambda c: "x"
 
@@ -95,7 +95,9 @@ a = agent(store.Task.new("a one-page sheet"))
 (a.task.workspace / "x.pdf").write_bytes(b"%PDF")
 a.task.data["files"] = ["x.pdf"]
 real, L.subprocess.run = L.subprocess.run, lambda *b, **k: types.SimpleNamespace(stdout='{"pages": 3, "cut": [], "example": ""}')
+real_python, L.env_python = L.env_python, lambda n: store.WORK            # (the reader counts as installed)
 ok("three pages for a one-page sheet: sent back", "3 pages" in a.cut_pages())
+L.env_python = real_python
 L.subprocess.run = real
 from aikit import pace  # noqa: E402
 

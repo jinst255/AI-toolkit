@@ -13,7 +13,6 @@ from __future__ import annotations
 import http.client
 import html
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -22,7 +21,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from .. import KIT, PORTS, peek, skills, sums
+from .. import DATA, KIT, PORTS, env_python, peek, plat, skills, sums
 from ..pace import Pace
 from . import checkpoints
 from . import builds, modes
@@ -34,7 +33,7 @@ from .resources import Resources
 from .store import Task
 
 MAX_TOKENS = 16384           # one reply; a 16K-character file in one write_file did not fit in 8192 with thinking
-KV_LIMITS = KIT / "home" / "kv-limits.json"   # chat model -> the most conversation its card really held
+KV_LIMITS = DATA / "home" / "kv-limits.json"   # chat model -> the most conversation its card really held
 WEB_TOOLS = ("research", "browse_web")
 SAVE_AFTER = 12 * 60        # seconds of web work without a saved result, then it is told to write one
 MODEL_TOOLS = ("research", "browse_web", "look_at")   # tools that talk to the chat model in a conversation of their own
@@ -87,8 +86,8 @@ NOTES = "[Notes on the earlier part of this task"
 
 
 def live_groups(rt, ticked, memory: str, scheduled: bool = False) -> set:
-    return (set(ticked) - {"memory", "system"}) | ({"memory"} if memory != "off" else set()) | (
-        {"system"} if rt.switches.get("system") and not scheduled else set())
+    return (set(ticked) - {"memory", "system"} - T.shut(rt)) | ({"memory"} if memory != "off" else set()) | (
+        {"system"} if rt.switches.get("system") and not scheduled and plat.CAN_WORK_ON_COMPUTER else set())
 
 
 def fixed_text(rt, groups: set, instructions: str, skills_block: str) -> str:
@@ -728,10 +727,7 @@ class Agent:
             raise
         finally:
             if awake:
-                try:
-                    os.killpg(awake.pid, 15)     # the lock and the process holding it
-                except ProcessLookupError:
-                    pass
+                awake()
             self.res.release()
             task.data["stats"]["seconds"] += time.time() - t0
             task.data["stats"]["swaps"] += self.res.swaps
@@ -1221,7 +1217,7 @@ class Agent:
                 while d != task.workspace and d.parent != d and not (d / "index.html").is_file():
                     d = d.parent                     # (app/js/main.js belongs to app/)
                 pages = [x for x in task.data["files"] if x.endswith((".html", ".htm")) and (task.workspace / x).parent == d]
-                if p.name != "index.html" and p.suffix.lower() in (".html", ".htm") and str(Path(f).with_suffix(".pdf")) in task.data["files"]:
+                if p.name != "index.html" and p.suffix.lower() in (".html", ".htm") and Path(f).with_suffix(".pdf").as_posix() in task.data["files"]:
                     continue                         # (only the source of a PDF: that is looked at by itself)
                 if (d / "index.html").is_file() or pages:
                     apps[self.ctx.rel(d)] = self.ctx.rel(d / "index.html") if (d / "index.html").is_file() else pages[-1]
@@ -1270,7 +1266,7 @@ class Agent:
 
     def cut_pages(self) -> str:
         """The PDFs made in this task whose text runs off the paper (a page printed at screen width loses its right side), or with more pages than asked."""
-        py, out, want = KIT / "envs/ocr/bin/python", [], T.pages_wanted(self.task.data["request"])
+        py, out, want = env_python("ocr"), [], T.pages_wanted(self.task.data["request"])
         for f in self.task.data["files"]:
             p = self.task.workspace / f
             if p.suffix.lower() != ".pdf" or not p.is_file() or not py.exists():
@@ -1500,15 +1496,5 @@ class Agent:
 
 
 def keep_awake():
-    """Keep the computer from going to sleep while a task runs (released when the task ends)."""
-    exe = shutil.which("systemd-inhibit")
-    if not exe:
-        return None
-    try:
-        # held by `tail --pid`, so the lock also ends if the launcher itself is killed
-        return subprocess.Popen([exe, "--what=sleep:idle", "--who=AI Kit", "--why=A task is running",
-                                 "--mode=block", "tail", f"--pid={os.getpid()}", "-f", "/dev/null"],
-                                stdout=subprocess.DEVNULL,
-                                stderr=subprocess.DEVNULL, start_new_session=True)
-    except OSError:
-        return None
+    """Keep the computer from going to sleep while a task runs. Gives the function that ends it (None: not possible here)."""
+    return plat.keep_awake()

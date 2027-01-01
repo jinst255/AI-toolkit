@@ -14,11 +14,12 @@ import sys
 import time
 
 port, exe, args = sys.argv[1], sys.argv[2], sys.argv[3:]
-url = f"http://127.0.0.1:{port}"
+at = os.environ.get("AIKIT_BIND", "127.0.0.1")
+url = f"http://{at}:{port}"
 # a fresh password each start, so no other program on this computer can use the server
 pw = secrets.token_urlsafe(24)
 os.environ["OPENCODE_SERVER_PASSWORD"] = os.environ["OPENCODE_PASSWORD"] = pw
-server = subprocess.Popen([exe, "serve", "--hostname", "127.0.0.1", "--port", port],
+server = subprocess.Popen([exe, "serve", "--hostname", at, "--port", port],
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
@@ -36,7 +37,7 @@ for _ in range(300):
     if server.poll() is not None:
         fail(f"OpenCode's server stopped while starting (exit code {server.returncode}).")
     try:
-        socket.create_connection(("127.0.0.1", int(port)), timeout=0.2).close()
+        socket.create_connection((at, int(port)), timeout=0.2).close()
         break
     except OSError:
         time.sleep(0.1)

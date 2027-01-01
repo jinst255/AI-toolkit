@@ -7,31 +7,21 @@ All the kit reads in the user's Chrome folder is one little file, DevToolsActive
 from __future__ import annotations
 
 import json
-import shutil
 import socket
 import threading
 import time
 from pathlib import Path
 
-from . import KIT, OUTPUTS, PORTS, REAL_HOME
+from . import DATA, OUTPUTS, PORTS, REAL_HOME, plat
 from .chrome_gate import NEVER, Gate, Rules, clean
 
 SWITCH_PAGE = "chrome://inspect/#remote-debugging"
 IDLE = 30 * 60
-KNOWN = [("Google Chrome", ("google-chrome", "google-chrome-stable"), ".config/google-chrome"),
-         ("Brave", ("brave-browser", "brave"), ".config/BraveSoftware/Brave-Browser"),
-         ("Chromium", ("chromium", "chromium-browser"), ".config/chromium"),
-         ("Microsoft Edge", ("microsoft-edge", "microsoft-edge-stable"), ".config/microsoft-edge"),
-         ("Vivaldi", ("vivaldi", "vivaldi-stable"), ".config/vivaldi"),
-         ("Google Chrome (Flatpak)", (), ".var/app/com.google.Chrome/config/google-chrome"),
-         ("Brave (Flatpak)", (), ".var/app/com.brave.Browser/config/BraveSoftware/Brave-Browser"),
-         ("Chromium (Flatpak)", (), ".var/app/org.chromium.Chromium/config/chromium"),
-         ("Chromium (Snap)", (), "snap/chromium/common/chromium")]
 
 
 def browsers() -> list[tuple[str, Path]]:
     """The Chrome-like browsers this user has used: (name, folder)."""
-    return [(name, REAL_HOME / d) for name, cmds, d in KNOWN if (REAL_HOME / d).is_dir() and (not cmds or any(map(shutil.which, cmds)))]
+    return plat.browsers(REAL_HOME)
 
 
 def door(folder: Path) -> tuple[int, str] | None:
@@ -47,7 +37,7 @@ def door(folder: Path) -> tuple[int, str] | None:
 class OwnChrome:
     def __init__(self, switches, sandboxes) -> None:
         self.switches, self.sandboxes = switches, sandboxes
-        self.file = KIT / "home" / "own-chrome.json"
+        self.file = DATA / "home" / "own-chrome.json"
         try:
             d = json.loads(self.file.read_text())
         except (OSError, ValueError):
@@ -66,7 +56,8 @@ class OwnChrome:
     @property
     def possible(self) -> bool:
         """Only with the full sandbox: without it the browser agent could go round the gate."""
-        return self.sandboxes.mode == "bwrap"
+        from .sandbox import full
+        return full(self.sandboxes)
 
     def _changed(self) -> None:
         for fn in list(self.listeners):
@@ -79,7 +70,7 @@ class OwnChrome:
     def connect(self, stopped=lambda: False) -> None:
         """Waits until the user has pressed Allow in Chrome. Raises with words for them when it does not come to that."""
         if not self.possible:
-            raise RuntimeError("This needs the full sandbox (bubblewrap): see Help.")
+            raise RuntimeError(f"This needs the full sandbox ({plat.FULL_SANDBOX}): see Help.")
         if not self.switches.get("internet"):
             raise RuntimeError("The Internet permission is blocked. Allow it first (bottom of the side bar).")
         b = self.folder()

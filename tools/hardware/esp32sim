@@ -80,6 +80,8 @@ def image(project: Path, out: Path, env: str = "*") -> str:
 
 
 def main() -> None:
+    if os.name == "nt":
+        stop("not on Windows: the boards' compilers cannot run in the sandbox there. Test the logic with  pio test -e native")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("what", type=Path)
     ap.add_argument("--chip", choices=["esp32", "esp32s3", "esp32c3"], default="esp32", help="for a flash image")

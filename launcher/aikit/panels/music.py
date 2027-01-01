@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QHBoxLayout, QLabel, QLineE
                                QListWidgetItem, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton,
                                QVBoxLayout, QWidget)
 
-from .. import OUTPUTS, REAL_HOME, audio, desk, icons
+from .. import OUTPUTS, REAL_HOME, audio, desk, icons, plat
 from ..audioview import AudioView, clock
 from ..comfy import KEYS
 from ..widgets import Elided, Splitter
@@ -454,7 +454,7 @@ class MusicPanel(Panel):
         if self.worker or not self.last:
             return
         if not audio.available():
-            QMessageBox.information(self, "Quick edits", "Quick edits need ffmpeg (sudo apt install ffmpeg).")
+            QMessageBox.information(self, "Quick edits", plat.FFMPEG_HINT)
             return
         sel = self.view.selection()
         if how in ("keep", "cut") and not sel:

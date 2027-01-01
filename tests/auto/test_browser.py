@@ -10,9 +10,9 @@ import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from env import KIT, SCRATCH, done, ok as check
+from env import KIT, PW, PY, SCRATCH, SLOT, done, kill_by, ok as check
 
-PORT = 29100 + 2 * (os.getpid() % 400)
+PORT = 24000 + 2 * SLOT
 KIT = str(KIT)
 PG = {
     "/": "<title>Home</title><nav>"
@@ -91,7 +91,7 @@ prof = str(SCRATCH / "prof")
 os.mkdir(prof)
 p = subprocess.Popen(
     [
-        KIT + "/envs/browser/bin/python",
+        PY["browser"],
         KIT + "/tools/browser/kit_browser.py",
         "--port",
         str(PORT + 1),
@@ -103,7 +103,7 @@ p = subprocess.Popen(
         prof + "/dl",
         "--fake-window",
     ],
-    env={**os.environ, "PLAYWRIGHT_BROWSERS_PATH": KIT + "/envs/ms-playwright"},
+    env={**os.environ, "PLAYWRIGHT_BROWSERS_PATH": PW},
 )
 
 
@@ -337,7 +337,7 @@ for i in range(400):
     h += [call(i), view(i)]; k.shrink(h, B()); out.append((sum("xxxx" in m["content"] for m in h), sum(len(m["content"]) for m in h), h[-1]["content"][-30:]))
 ids = [m["tool_calls"][0]["id"] for m in h if m["role"] == "assistant"]; res = [m["tool_call_id"] for m in h if m["role"] == "tool"]
 print(json.dumps([out, h[1]["content"], ids == res]))"""
-    r = subprocess.run([KIT + "/envs/browser/bin/python", "-c", code, KIT + "/tools/browser"], capture_output=True, text=True)
+    r = subprocess.run([PY["browser"], "-c", code, KIT + "/tools/browser"], capture_output=True, text=True)
     out, first, paired = json.loads(r.stdout) if r.stdout else (print(r.stderr[-500:]), "", False)
     ok("earlier pages stay in sight while they fit", out[1][0] == 2 and min(o[0] for o in out) == 1 and max(o[0] for o in out) <= 3)
     ok("400 steps fit in a small memory", max(o[1] for o in out) < 8000 * 3.2 * 0.75 and paired)
@@ -369,7 +369,7 @@ for i in range(20):
 try: got = k.next_turn(B())["content"]
 except k.TooLong as e: got = "too long: " + str(e)
 print(json.dumps([got, sizes, h[1]["content"][:7]]))"""
-    run = lambda room: json.loads(subprocess.run([KIT + "/envs/browser/bin/python", "-c", code, KIT + "/tools/browser", str(room)],  # noqa: E731
+    run = lambda room: json.loads(subprocess.run([PY["browser"], "-c", code, KIT + "/tools/browser", str(room)],  # noqa: E731
                                                  capture_output=True, text=True).stdout or "[0, [], 0]")
     got = run(10 ** 9)
     ok("rows it saved count as part of the talk", got[0] == "hello" and len(got[1]) == 1 and got[1][0] < 8000 * 3.2 * 0.8, got)
@@ -380,6 +380,6 @@ print(json.dumps([got, sizes, h[1]["content"][:7]]))"""
 finally:
     p.terminate()
     p.wait(10)
-    subprocess.run(["pkill", "-9", "-f", f"user-data-dir={prof}"])       # Chromium, when it outlives its helper
+    kill_by(f"user-data-dir={prof}")       # Chromium, when it outlives its helper
     shutil.rmtree(prof, ignore_errors=True)
 done()

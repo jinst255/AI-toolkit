@@ -23,9 +23,9 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import KIT, PORTS, accounts, hw
+from . import DATA, KIT, PORTS, accounts, hw, plat
 
-RUN = KIT / "home" / "run"
+RUN = DATA / "home" / "run"
 SWITCHES = RUN / "switches"
 HIDDEN, NO_CHECKS = "hidden_browser", "skip_robot_checks"     # the browser's window (both off to start with)
 SANDBOX_DIR = KIT / "sandbox"
@@ -34,8 +34,14 @@ SHELLS = ["sh", "bash", "dash", "zsh", "fish"]
 
 def kit_python() -> str:
     """The kit's own Python (inside the kit folder, so it is visible in every sandbox)."""
-    hits = sorted(glob.glob(str(KIT / "envs" / "python" / "cpython-3.12*" / "bin" / "python3.12")))
-    return hits[-1] if hits else shutil.which("python3")
+    return plat.kit_python(DATA)
+
+
+FULL = ("bwrap", "appcontainer")        # sandboxes that hold everything they promise
+
+
+def full(sandboxes) -> bool:
+    return sandboxes.mode in FULL
 
 
 # ---------------------------------------------------------------- switches
@@ -241,6 +247,21 @@ class Spec:
 class Sandboxes:
     """Builds sandboxed command lines and keeps the bridges of running tools."""
 
+    def __new__(cls, switches: Switches):
+        if plat.WINDOWS:                         # an AppContainer instead: the same interface
+            from .sandbox_windows import WindowsSandboxes
+            return WindowsSandboxes(switches)
+        return super().__new__(cls)
+
+    @staticmethod
+    def address(name: str) -> str:
+        """Where a tool finds the bridges and its own servers: with a network of its own, the usual address."""
+        return "127.0.0.1"
+
+    def close(self) -> None:
+        for name in list(self._listeners):
+            self.stop(name)
+
     def __init__(self, switches: Switches) -> None:
         self.switches = switches
         self.mode = "bwrap" if hw.bwrap_works() else ("landlock" if hw.has_landlock_net() >= 4 else "none")
@@ -334,8 +355,8 @@ class Sandboxes:
         secret = str(accounts.folder())        # the signed-in browser's cookies: no other tool sees them
         if not any(r == secret or r.startswith(secret + "/") for r in spec.rw):
             a += ["--tmpfs", secret]
-        if (KIT / "home" / "keys").is_dir():    # the key that signs releases (only its maker's copy has one)
-            a += ["--tmpfs", str(KIT / "home" / "keys")]
+        if (DATA / "home" / "keys").is_dir():    # the key that signs releases (only its maker's copy has one)
+            a += ["--tmpfs", str(DATA / "home" / "keys")]
         a += ["--ro-bind", str(SWITCHES), "/run/aikit/switches", "--bind", str(netdir), "/run/aikit/net"]
         if spec.gpu:
             for dev in glob.glob("/dev/nvidia*") + ["/dev/dri"]:

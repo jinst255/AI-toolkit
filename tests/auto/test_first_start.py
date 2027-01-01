@@ -6,7 +6,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from window import A, pump, window  # noqa: E402  (first: scratch state)
-from env import KIT, done, ok  # noqa: E402
+from env import KIT, SCRATCH, done, ok  # noqa: E402
+
+from aikit import parts_ui, runtime, vkmedia  # noqa: E402
 
 sys.path.insert(0, str(KIT / "tests"))
 from fit_scenarios import PCS  # noqa: E402
@@ -14,6 +16,10 @@ from fit_scenarios import PCS  # noqa: E402
 STICK = {"qwen4-35b-ud-iq3-xxs", "gemma4-e4b"}
 A.Main.have = lambda self, v: v["download"] in STICK
 A.Main.show_tips = lambda self: None
+# the parts these cards need count as installed, whatever is on the PC that runs the test
+runtime.env_python = lambda n, real=runtime.env_python: SCRATCH if n == "comfy-gtx" else real(n)
+vkmedia.sd_ok = lambda: True
+parts_ui.missing_core = lambda: False
 started = []
 A.Main.start_or_stop = lambda self, auto=False: started.append((auto, self.current_settings()))
 Q = "qwen4-35b-ud-iq3-xxs"

@@ -7,6 +7,7 @@ in time. The page itself is not changed: no score, no position, nothing a player
 from __future__ import annotations
 
 import json
+import os
 import re
 import time
 from urllib.parse import urlsplit
@@ -128,6 +129,15 @@ def clock(page, what: str) -> None:
             pass
 
 
+def awake(page) -> None:
+    """Until the game draws again after it stood still. On Windows that takes a third of a second and more in a frame: a short press would be over
+    before the game looks at its keys."""
+    try:
+        (board(page) or (page,))[0].evaluate("() => new Promise(r => { requestAnimationFrame(r); setTimeout(r, 1500); })")
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def hold_from_start(page) -> None:
     """Timers a game set before its first move cannot be held. When the same game is opened again in this tab, its clock is there first."""
     hosts = sorted({urlsplit(f.url).hostname or "" for f in frames(page)} - {""})
@@ -180,6 +190,8 @@ def play(page, moves: list, stopped, allowed) -> int:
     if any(keys for keys, _, _ in moves):
         take_keyboard(page)
     clock(page, "go")
+    if os.name == "nt":
+        awake(page)
     n = 0
     try:
         for keys, at, secs in moves:

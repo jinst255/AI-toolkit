@@ -3,6 +3,7 @@ drawn in the text, sounds playable, files openable)."""
 from __future__ import annotations
 
 import html
+import os
 import re
 import time
 import urllib.parse
@@ -138,16 +139,21 @@ def picture_html(p: Path, w: int, link: Path | None = None) -> str:
     """The picture, w wide; a click opens it (or `link`) in the results panel. The address carries the width, so it
     is drawn at that size and not stretched, and the file's time, so a chart that is made again is drawn again.
     (Qt drops a "?w=…" from file:// addresses, so they have their own kind: see picture_of.)"""
+    path = p.absolute().as_posix()                 # (C:/... on Windows: it needs a / before it, too)
     return (f"<a href='open:{html.escape(str(link or p), quote=True)}'>"
-            f"<img src='{SCHEME}:///{w}/{_stamp(p)}{urllib.parse.quote(str(p.absolute()))}' width='{w}'></a>")
+            f"<img src='{SCHEME}:///{w}/{_stamp(p)}{'' if path.startswith('/') else '/'}{urllib.parse.quote(path)}' width='{w}'></a>")
 
 
 def picture_of(url) -> tuple[Path, int] | None:
-    """(file, width) of an address made by picture_html."""
+    """(file, width) of an address made by picture_html; None for any other. It must not raise: Qt would ask for the picture
+    again and again until the window crashes."""
     if url.scheme() != SCHEME:
         return None
-    _, w, _stamp_, path = url.path(url.ComponentFormattingOption.FullyDecoded).split("/", 3)
-    return Path("/" + path), int(w)
+    parts = url.path(url.ComponentFormattingOption.FullyDecoded).split("/", 3)
+    if len(parts) != 4 or not parts[1].isdigit():
+        return None
+    drive = os.name == "nt" and re.match(r"[A-Za-z]:/", parts[3])
+    return Path(parts[3] if drive else "/" + parts[3]), int(parts[1])
 
 
 # ---------------------------------------------------------------------- files

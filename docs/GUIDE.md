@@ -408,6 +408,22 @@ Ctrl+Shift+F (or the arrows in the top bar) hides the top bar. Sizes are remembe
 - **Voice typing** (talk, and the words are typed in any program) is a separate app, Vocalinux: `bash extras/voice-typing.sh` installs it.
 - **To remove the kit**: delete its folder (~/ai-kit), ~/.local/share/applications/ai-kit.desktop and /etc/apparmor.d/ai-kit.
 
+## On Windows
+The same AI Kit, with these differences:
+- **One folder**, as on Linux: AI-Kit in your user folder (C:\Users\you\AI-Kit), or the one you chose in the installer. The program, models/, home/ and outputs/
+  are in it. **My files** in the app and "AI Kit - My files" in the Start menu open outputs/. Removing the program leaves your files and models there.
+- **Program parts** (Downloads window) gets what setup.sh gets on Linux: the engines, the browser, voices, pictures. You choose which.
+- **The first start** may show a blue SmartScreen window, because the installer has no paid certificate: More info, then Run anyway.
+- **The sandbox** is Windows' own AppContainer. If it cannot start, the Agent's commands and file tools stay off.
+- **Work on my computer** uses PowerShell, winget, services, the registry and the event log. Undo puts registry values back too. For administrator jobs Windows asks
+  you once, in its own window.
+- **Commands** the Agent runs in its sandbox are the usual Unix ones (a small shell comes along), not PowerShell.
+- **Boards** (ESP32, Arduino, Pico): the Agent writes the program and tests its logic, but Windows does not let the boards' compilers run in the sandbox. You
+  build and upload with one command it gives you. Reading a board's messages works through its COM port; close other programs that use it, like the Arduino IDE.
+- **Strata** needs a processor with AVX2 (from about 2013 on), as on Linux. Without it Qwen4 runs with llama.cpp.
+- **Voice typing** is part of Windows: Win+H.
+- **To remove the kit**: Settings, Apps, AI Kit, Uninstall. Then delete the AI-Kit folder if you do not want to keep your models and files.
+
 ## Troubleshooting
 - **It closed by itself, or says it ran out of RAM**: pick a smaller version or less Memory, unload other tools, close other programs. With 8–16 GB and no
   graphics card use Gemma 4 small (E2B for 8 GB, E4B for 16 GB); the very first answer takes about five minutes (it reads its

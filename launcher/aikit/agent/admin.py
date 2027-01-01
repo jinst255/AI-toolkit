@@ -14,7 +14,7 @@ import subprocess
 import threading
 import time
 
-from .. import REAL_HOME
+from .. import REAL_HOME, plat
 
 PASSWORD_WAIT = 600                   # seconds the password window may stay open
 PKEXEC = ["pkexec", "--disable-internal-agent"]
@@ -155,3 +155,7 @@ class Admin:
         self._close()
         if had:
             self.changed()
+
+
+if plat.WINDOWS:
+    from .admin_windows import Admin  # noqa: F401, F811

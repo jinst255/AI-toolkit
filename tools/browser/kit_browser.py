@@ -509,13 +509,13 @@ PERSON = re.compile(r"captcha|human|robot|person|verif|press (&|and) hold|just a
 
 
 def chromium_path() -> str | None:
-    root = os.environ.get("PLAYWRIGHT_BROWSERS_PATH", str(ROOT / "envs" / "ms-playwright"))
-    found = sorted(glob.glob(os.path.join(root, "chromium-*", "chrome-linux*", "chrome")))
+    root = os.environ.get("PLAYWRIGHT_BROWSERS_PATH", os.path.join(os.environ.get("AIKIT_DATA") or str(ROOT), "envs", "ms-playwright"))
+    found = sorted(glob.glob(os.path.join(root, "chromium-*", "chrome-linux*", "chrome")) + glob.glob(os.path.join(root, "chromium-*", "chrome-win*", "chrome.exe")))
     return found[-1] if found else None
 
 
 def has_screen() -> bool:
-    return bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY") or ARGS.fake_window)
+    return bool(os.name == "nt" or os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY") or ARGS.fake_window)
 
 
 def limited() -> bool:
@@ -524,7 +524,10 @@ def limited() -> bool:
 
 
 def userns_ok() -> bool:
-    """Chromium's own sandbox needs user namespaces (Ubuntu's AppArmor allows them once setup.sh adds a rule)."""
+    """Chromium's own sandbox needs user namespaces (Ubuntu's AppArmor allows them once setup.sh adds a rule). On Windows it works
+    everywhere but inside the kit's AppContainer, which then holds the whole browser."""
+    if os.name == "nt":
+        return not os.environ.get("AIKIT_BOX")
     try:
         return subprocess.run(["unshare", "-Ur", "true"], capture_output=True, timeout=5).returncode == 0
     except (OSError, subprocess.SubprocessError):
@@ -576,6 +579,8 @@ class Browser:
         args = ["--no-first-run", "--no-default-browser-check", "--disable-sync", "--password-store=basic",
                 "--window-size=1500,950", "--mute-audio", "--autoplay-policy=user-gesture-required",
                 f"--disable-extensions-except={EXTENSION}", f"--load-extension={EXTENSION}"]
+        if ARGS.accounts and os.name == "nt":     # Chromium undoes what _stay_signed_in writes there (Windows: a protected setting)
+            args.append("--restore-last-session")
         if ARGS.debug_port:                       # tests only: a second client drives the panel like a person
             args.append(f"--remote-debugging-port={ARGS.debug_port}")
         # every request (pages, and download's own fetches) goes through the kit's switch proxy; <-loopback>
@@ -752,6 +757,10 @@ class Browser:
         if not ARGS.accounts:
             return
         w = self._mailbox()
+        end = time.time() + (15 if os.name == "nt" else 0)      # (on a slow PC it is not there yet right after the start)
+        while w is None and time.time() < end:
+            self.alive_page().wait_for_timeout(250)
+            w = self._mailbox()
         if w is None:
             raise RuntimeError("the signed-in browser's guard did not start, so no job runs in it")
         w.evaluate("([on, sites]) => self.kitFence(on, sites)", [on, ARGS.sites])
@@ -2374,8 +2383,13 @@ def worker() -> None:
                     S.add("error", f"The browser could not start again: {str(e).splitlines()[0][:200]}")
                     b = None
             continue
-        if job is None:
-            break
+        if job is None:                      # close properly: what the user signed in to is written down
+            try:
+                if b is not None:
+                    (b.link if ARGS.chrome else b.ctx).close()
+            except Exception:  # noqa: BLE001
+                pass
+            os._exit(0)
         if job.get("new"):
             new_conversation()
             continue
@@ -2496,6 +2510,10 @@ class Handler(BaseHTTPRequestHandler):
         if self.path in ("/api/stop", "/api/pause", "/api/resume", "/api/answer"):
             panel_message({"type": self.path.rsplit("/", 1)[1], "text": body.get("text", "")})
             return self.reply({"ok": True})
+        if self.path == "/api/quit":                 # (on Windows, where a program cannot be asked to end in another way)
+            S.stop = True
+            S.jobs.put(None)
+            return self.reply({"ok": True})
         if self.path == "/api/open":                 # the user wants to sign in: just show the page
             if S.busy:
                 return self.reply({"error": "busy"}, 409)
@@ -2537,7 +2555,7 @@ def main() -> None:
     if ARGS.chrome:
         window_settings({"chrome": json.loads(ARGS.rules)})
     threading.Thread(target=worker, daemon=True).start()
-    srv = ThreadingHTTPServer(("127.0.0.1", ARGS.port), Handler)
+    srv = ThreadingHTTPServer((os.environ.get("AIKIT_BIND", "127.0.0.1"), ARGS.port), Handler)
     print(f"kit browser at http://127.0.0.1:{ARGS.port}/", flush=True)
     srv.serve_forever()
 

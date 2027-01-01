@@ -12,7 +12,7 @@ from PySide6.QtCore import Qt, QTimer, QSize
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
                                QMessageBox, QPlainTextEdit, QPushButton, QToolButton, QVBoxLayout, QWidget)
 
-from .. import KIT, OUTPUTS, PORTS, REAL_HOME, desk, icons, peek
+from .. import DATA, OUTPUTS, PORTS, REAL_HOME, desk, icons, peek
 from ..audioview import AudioView
 from ..media import Recorder
 from ..widgets import Elided, Splitter
@@ -20,7 +20,7 @@ from .base import Panel, Worker, _post, pick
 
 SPEECH = OUTPUTS / "speech"
 SPEECH_LOG = SPEECH / "history.jsonl"        # the text and voice of every recording
-VOICES = KIT / "home" / "voices"
+VOICES = DATA / "home" / "voices"
 
 
 def speech_history() -> dict:

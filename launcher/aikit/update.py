@@ -12,6 +12,9 @@ Only the kit's own code is replaced (what is in the repository). Models, results
 * The files it replaces are kept in home/update/previous. start.sh puts them back by itself when the new version does
   not manage to open its window; "Go back" does it by hand.
 * If the new version needs other program parts (Python packages, llama.cpp…), tools/build.sh --update gets only those.
+* Each system takes its own files from the list: on Windows the parts come from tools/build_windows.py --update, and a new
+  Python for the window waits in "runtime.new" until "AI Kit.exe" puts it in place at the next start (which also does what
+  start.sh does above).
 * A git clone is updated with git; one with changes of its own is left alone.
 
 Standard library only, and no imports from the rest of the kit: an old copy of this file must be able to undo a broken
@@ -35,9 +38,26 @@ from pathlib import Path
 KIT = Path(os.environ.get("AIKIT_UPDATE_KIT") or Path(__file__).resolve().parents[2])
 if not (KIT / "launcher").is_dir() or "previous" in KIT.parts:      # run from the kept copy in home/update/previous
     KIT = Path(os.environ.get("KIT", KIT))
-DIR = KIT / "home" / "update"
+WINDOWS = os.name == "nt"
+
+
+def _data() -> Path:
+    """Where the kit's data is: with the kit (a copy of the code on Windows has it in a folder of its own; plat/windows.py finds it the same way)."""
+    if not WINDOWS:
+        return KIT
+    if os.environ.get("AIKIT_DATA"):
+        return Path(os.environ["AIKIT_DATA"])
+    try:
+        return KIT / (KIT / "data-folder.txt").read_text(encoding="utf-8").strip()
+    except OSError:
+        return Path(os.environ.get("USERPROFILE") or Path.home()) / "AI-Kit"
+
+
+DATA = _data()
+DIR = DATA / "home" / "update"
 STAMP = KIT / ".version.json"                    # {"commit", "date", "files"}: which version this copy is
-NEEDED = ("start.sh", "env.sh", "setup.sh", "catalog/catalog.json", "launcher/aikit/app.py", "launcher/aikit/update.py")
+NEEDED = ("start.sh", "env.sh", "setup.sh", "catalog/catalog.json", "launcher/aikit/app.py", "launcher/aikit/update.py") + (
+    ("tools/start_windows.py", "tools/build_windows.py", "tools/windows-parts.json") if WINDOWS else ())
 API = os.environ.get("AIKIT_UPDATE_API", "https://api.github.com")
 FILES = os.environ.get("AIKIT_UPDATE_FILES", "https://codeload.github.com")
 RAW = os.environ.get("AIKIT_UPDATE_RAW", "https://raw.githubusercontent.com")
@@ -53,7 +73,7 @@ def project() -> dict:
 
 
 def _git(*a: str, timeout: float = 120) -> subprocess.CompletedProcess:
-    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_ASKPASS": "/bin/false", "SSH_ASKPASS": "/bin/false"}
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", **({"GCM_INTERACTIVE": "never"} if WINDOWS else {"GIT_ASKPASS": "/bin/false", "SSH_ASKPASS": "/bin/false"})}
     return subprocess.run(["git", "-C", str(KIT), *a], capture_output=True, text=True, timeout=timeout, env=env)
 
 
@@ -117,12 +137,16 @@ RELEASE = "catalog/release.json"                 # {"kit", "serial", "version", 
 SIGNATURE = RELEASE + ".sig"
 KEY = "catalog/release-key.pub"                  # the maker's public key (an OpenSSH "allowed signers" line)
 WHO, PURPOSE = "ai-kit", "ai-kit-release"
-NEVER = ("home", "models", "outputs", "envs", "engines", "apps", "bin", ".git")      # not the kit's code: no update writes there
+NEVER = ("home", "models", "outputs", "envs", "engines", "apps", "bin", ".git", "runtime", "runtime.new", "runtime.old")      # not the kit's code: no update writes there
 BAD = "It may have been tampered with, so nothing was changed."
 
 
 def signed_by_maker(data: bytes, sig: bytes, key: Path | None = None) -> bool:
-    tool = shutil.which("ssh-keygen", path=os.environ.get("PATH", "") + ":/usr/bin:/bin")
+    more = [os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "OpenSSH"), os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "Git", "usr", "bin")]
+    tool = shutil.which("ssh-keygen", path=os.pathsep.join(more)) if WINDOWS else shutil.which("ssh-keygen", path=os.environ.get("PATH", "") + ":/usr/bin:/bin")
+    if not tool and WINDOWS:
+        raise UpdateError("Updates are checked with OpenSSH's ssh-keygen, which is part of Windows but was taken out here. Put it back in Settings → System → "
+                          "Optional features → OpenSSH Client.")
     if not tool:
         raise UpdateError("Updates are checked with ssh-keygen, which is not installed. Install OpenSSH's client (Ubuntu, Debian, Mint: "
                           "openssh-client), or run  bash setup.sh  again.")
@@ -144,7 +168,7 @@ def read_release(data: bytes, sig: bytes) -> dict:
             raise ValueError
         for f, (mode, size, digest) in j["files"].items():
             p = Path(f)
-            if (p.is_absolute() or ".." in p.parts or str(p) != f or p.parts[0] in NEVER or mode not in ("644", "755") or
+            if (p.is_absolute() or f.startswith("/") or ":" in f or "\\" in f or ".." in p.parts or p.as_posix() != f or p.parts[0] in NEVER or mode not in ("644", "755") or
                     type(size) is not int or not re.fullmatch(r"[0-9a-f]{64}", digest)):
                 raise ValueError
         return j
@@ -290,14 +314,30 @@ def _from_git(sha: str):
     r = _git("ls-tree", "-r", "-z", "-l", sha)
     if r.returncode:
         raise UpdateError(f"git could not read the new version: {r.stderr.strip()[-200:]}")
-    for ln in r.stdout.split("\0"):
-        if ln:
-            head, path = ln.split("\t", 1)
-            mode, kind, blob, size = head.split()
-            if kind != "blob" or mode not in ("100644", "100755"):
-                raise UpdateError(f"The new version has something in it that is not a file ({path[:80]}). {BAD}")
-            yield path, mode[-3:], int(size), lambda b=blob: subprocess.run(["git", "-C", str(KIT), "cat-file", "blob", b],
-                                                                           capture_output=True, check=True).stdout
+    # one git for all files (one for each takes half a minute on Windows)
+    p = subprocess.Popen(["git", "-C", str(KIT), "cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+
+    def read(blob: str) -> bytes:
+        p.stdin.write(blob.encode() + b"\n")
+        p.stdin.flush()
+        head = p.stdout.readline().split()
+        if len(head) != 3 or head[1] != b"blob":
+            raise OSError("git does not have one of its files")
+        data = p.stdout.read(int(head[2]))
+        p.stdout.read(1)
+        return data
+    try:
+        for ln in r.stdout.split("\0"):
+            if ln:
+                head, path = ln.split("\t", 1)
+                mode, kind, blob, size = head.split()
+                if kind != "blob" or mode not in ("100644", "100755"):
+                    raise UpdateError(f"The new version has something in it that is not a file ({path[:80]}). {BAD}")
+                yield path, mode[-3:], int(size), lambda b=blob: read(b)
+    finally:
+        p.stdin.close()
+        p.stdout.close()
+        p.wait()
 
 
 def _take(source, info: dict, to: Path) -> Path:
@@ -329,12 +369,12 @@ def _verify(new: Path) -> list[str]:
         json.loads((new / "catalog/catalog.json").read_text())
         for f in new.rglob("*.py"):
             compile(f.read_text(), str(f), "exec")
-        for f in new.rglob("*.sh"):
+        for f in new.rglob("*.sh") if not WINDOWS else []:
             if subprocess.run(["bash", "-n", str(f)], capture_output=True).returncode:
                 raise SyntaxError(f.name)
     except (SyntaxError, ValueError) as e:
         raise UpdateError(f"The new version has a mistake in it ({str(e)[:120]}): nothing was changed.")
-    return sorted(str(f.relative_to(new)) for f in new.rglob("*") if f.is_file() or f.is_symlink())
+    return sorted(f.relative_to(new).as_posix() for f in new.rglob("*") if f.is_file() or f.is_symlink())
 
 
 def _tracked() -> list[str]:
@@ -347,7 +387,7 @@ def _tracked() -> list[str]:
     top = ("launcher", "tools", "sandbox", "skills", "docs", "catalog", "tests")      # an old copy without a list
     out = [f.name for f in KIT.iterdir() if f.is_file() and not f.name.startswith(".")]
     for d in top:
-        out += [str(f.relative_to(KIT)) for f in (KIT / d).rglob("*") if f.is_file() and "__pycache__" not in f.parts]
+        out += [f.relative_to(KIT).as_posix() for f in (KIT / d).rglob("*") if f.is_file() and "__pycache__" not in f.parts]
     return out
 
 
@@ -411,7 +451,9 @@ def apply(info: dict, say=print) -> dict:
     files = _verify(new)
     setup = any(not _same(KIT / f, new / f) for f in ("sandbox/apparmor-ai-kit.in", "sandbox/70-ai-kit-boards.rules")) or \
         _packages(KIT / "tools/system.sh") != _packages(new / "tools/system.sh")
-    parts = any(not _same(KIT / f, new / f) for f in ["tools/build.sh"] + [f for f in files if f.startswith("docs/env-versions/")])
+    lists = [f for f in files if f.startswith("docs/env-versions-windows/" if WINDOWS else "docs/env-versions/")]
+    parts = any(not _same(KIT / f, new / f) for f in (["tools/build_windows.py", "tools/windows-parts.json"] if WINDOWS else ["tools/build.sh"]) + lists)
+    window = WINDOWS and (KIT / "runtime").is_dir() and not _same(KIT / WINDOW, new / WINDOW)        # (the Python the window itself runs with)
     say("Keeping the version you have…")
     _keep_previous(old)
     say("Installing…")
@@ -430,10 +472,10 @@ def apply(info: dict, say=print) -> dict:
     (DIR / "pending").write_text(info["commit"])          # until the new version's window has opened (see start.sh)
     if parts:
         say("Getting the program parts it needs (this can take a while)…")
-        run_build(say)
+        run_build(say, window)
     shutil.rmtree(DIR / "new", ignore_errors=True)
     archive.unlink(missing_ok=True)
-    return {"setup": setup}
+    return {"setup": setup and not WINDOWS}
 
 
 def _packages(f: Path) -> str:
@@ -445,9 +487,23 @@ def _packages(f: Path) -> str:
         return ""
 
 
-def run_build(say) -> None:
-    p = subprocess.Popen(["bash", str(KIT / "tools" / "build.sh"), "--update"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                         text=True, stdin=subprocess.DEVNULL)
+WINDOW = "docs/env-versions-windows/launcher.txt"       # (not inside docs/env-versions: 1.3.1 and older renew the Linux parts when anything in there changes)
+
+
+def run_build(say, window: bool = False) -> None:
+    if not WINDOWS:
+        return _build(["bash", str(KIT / "tools" / "build.sh"), "--update"], say)
+    mine = [str(Path(sys.executable).with_name("python.exe")), "-X", "utf8", "-u", str(KIT / "tools" / "build_windows.py"), "--data", str(DATA)]
+    if window:
+        fresh = KIT / "runtime.new"
+        shutil.rmtree(fresh, ignore_errors=True)
+        _build([*mine, "--runtime", str(fresh)], say)
+        (fresh / ".ready").write_text("")
+    _build([*mine, "--update"], say)
+
+
+def _build(cmd: list[str], say) -> None:
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, stdin=subprocess.DEVNULL, encoding="utf-8", errors="replace")
     tail = []
     for ln in p.stdout:
         ln = re.sub(r"\x1b\[[0-9;]*m", "", ln).strip()
@@ -488,6 +544,8 @@ def rollback() -> bool:
         STAMP.write_text(json.dumps({k: was.get(k) for k in ("commit", "date", "files")}))
     for n in ("pending", "tried"):
         (DIR / n).unlink(missing_ok=True)
+    if WINDOWS:
+        shutil.rmtree(KIT / "runtime.new", ignore_errors=True)
     shutil.rmtree(prev, ignore_errors=True)
     return True
 

@@ -8,10 +8,10 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, QSize, Qt, QTimer, Signal
 
-from . import KIT, theme
+from . import DATA, theme
 from . import viewers as V
 
-FOLDER = KIT / "home" / "cache" / "snapshots"
+FOLDER = DATA / "home" / "cache" / "snapshots"
 KEEP = 200                         # pictures kept (the oldest go first)
 WIDTH = 900
 SETTLE = 1500                      # ms a page gets to draw itself after it has loaded

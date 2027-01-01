@@ -12,11 +12,11 @@ import itertools
 import json
 from dataclasses import dataclass
 
-from . import KIT
+from . import DATA, KIT
 from .hw import Machine
 
 MEASURED = KIT / "catalog" / "measured.json"
-LOCAL = KIT / "home" / "measured.json"      # this PC's own numbers, from its benchmark
+LOCAL = DATA / "home" / "measured.json"      # this PC's own numbers, from its benchmark
 GPU_OVERHEAD_GB = 0.6     # CUDA context + scratch, per card
 RAM_HEADROOM_GB = 3.0     # leave this much RAM for the desktop (less on small PCs: see headroom())
 

@@ -15,7 +15,7 @@ from PySide6.QtGui import QTextCursor
 from PySide6.QtWidgets import (QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMenu, QMessageBox, QPlainTextEdit, QPushButton,
                                QToolButton)
 
-from .. import KIT, OUTPUTS, PORTS, REAL_HOME, accounts, desk, icons, peek
+from .. import DATA, KIT, OUTPUTS, PORTS, REAL_HOME, accounts, desk, icons, peek
 from ..mode_ui import AgentModeButton, now as mode_now
 from ..chrome_ui import ChromeButton
 from ..sandbox import HIDDEN, NO_CHECKS
@@ -87,14 +87,14 @@ class CodePanel(Panel):
     def launch(self) -> None:
         f = Path(self.folder.text()).expanduser()
         if not self.folder.text().strip() or f.resolve() in (REAL_HOME.resolve(), Path.home().resolve(), Path("/"),
-                                                             KIT.resolve(), REAL_HOME.parent.resolve()):
+                                                             KIT.resolve(), DATA.resolve(), REAL_HOME.parent.resolve()):
             QMessageBox.warning(self, "Pick a project folder", "Choose a project folder, not your whole home folder.")
             return
-        if f.resolve() in KIT.resolve().parents:
+        if f.resolve() in KIT.resolve().parents or f.resolve() in DATA.resolve().parents:
             QMessageBox.warning(self, "Pick a project folder", "That folder holds the AI kit itself. Make or pick a "
                                 "folder just for this project.")
             return
-        if KIT.resolve() in f.resolve().parents and OUTPUTS.resolve() not in [f.resolve(), *f.resolve().parents]:
+        if (KIT.resolve() in f.resolve().parents or DATA.resolve() in f.resolve().parents) and OUTPUTS.resolve() not in [f.resolve(), *f.resolve().parents]:
             QMessageBox.warning(self, "Pick a project folder", "Pick a folder outside the kit, or one in its outputs folder.")
             return
         if not self.ready(self.launch):

@@ -3,9 +3,9 @@ Whatever the mode, the sandbox keeps it in the project folder and the Run comman
 import json
 import urllib.request
 
-from . import KIT, PORTS
+from . import DATA, PORTS
 
-CFG = KIT / "home" / ".config" / "opencode" / "opencode.json"
+CFG = DATA / "home" / ".config" / "opencode" / "opencode.json"
 
 
 def served_model_id() -> str:
@@ -13,10 +13,11 @@ def served_model_id() -> str:
         return json.load(r)["data"][0]["id"]
 
 
-def write(title: str, context: int, mode: str = "auto", commands: bool = True) -> None:
+def write(title: str, context: int, mode: str = "auto", commands: bool = True, at: str = "127.0.0.1") -> None:
+    """at: where the model server is, seen from inside its sandbox."""
     ask = "ask" if mode == "manual" else "allow"
     mid = served_model_id()
-    url = f"http://127.0.0.1:{PORTS['llm']}/v1"
+    url = f"http://{at}:{PORTS['llm']}/v1"
     cfg = {
         "$schema": "https://opencode.ai/config.json",
         "provider": {"local": {

@@ -1,0 +1,111 @@
+{
+ "about": "Program parts for Windows, used by tools/build_windows.py. The same versions as tools/build.sh. Every file is checked against its SHA-256.",
+ "files": {
+  "uv": {
+   "version": "0.12.3",
+   "url": "https://github.com/astral-sh/uv/releases/download/0.12.3/uv-x86_64-pc-windows-msvc.zip",
+   "sha256": "b23350c79e8ad0192b8124af13a0f17e8d4e4549524785e1aef389ae5a06990e"
+  },
+  "python": {
+   "version": "3.12.13+20260807",
+   "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20260807/cpython-3.12.13%2B20260807-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
+   "sha256": "18bcc65b17921806b72cdc88bcf000bf67a2c99a8fc381fe1629f2b9ba56858d"
+  },
+  "llama-cpu": {
+   "version": "b12977",
+   "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12977/llama-b12977-bin-win-cpu-x64.zip",
+   "sha256": "1c61e1b217253870cd32b1f8b066c8d9873776b30a3f26720f33468361dd78f8"
+  },
+  "llama-vulkan": {
+   "version": "b12977",
+   "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12977/llama-b12977-bin-win-vulkan-x64.zip",
+   "sha256": "7eb25d19b6279242eadcd6bca45a1ffb2660b7de7fe074014ae6e2dc739c511f"
+  },
+  "llama-cuda13": {
+   "version": "b12977",
+   "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12977/llama-b12977-bin-win-cuda-13.5-x64.zip",
+   "sha256": "9498ee96fc0f1864422d0d9cc82edb0d5e604e3dc1b4dc80560d356a5d623a6e"
+  },
+  "cudart13": {
+   "version": "b12977",
+   "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12977/cudart-llama-bin-win-cuda-13.5-x64.zip",
+   "sha256": "c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba"
+  },
+  "llama-cuda12": {
+   "version": "b12977",
+   "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12977/llama-b12977-bin-win-cuda-12.4-x64.zip",
+   "sha256": "0a95aeee1a1289fb88b982f40885d9a404a5d924d127c8f8b75e6242a24a9591"
+  },
+  "cudart12": {
+   "version": "b12977",
+   "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12977/cudart-llama-bin-win-cuda-12.4-x64.zip",
+   "sha256": "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6"
+  },
+  "inno": {
+   "version": "6.7.4",
+   "url": "https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe",
+   "sha256": "a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c"
+  },
+  "whisper": {
+   "version": "b5907",
+   "url": "https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-x64.zip",
+   "sha256": "ecca07b277d943e9b9f4712856a144b857271a6b333104e511e1988e80db582b"
+  },
+  "strata-installer": {
+   "version": "0.2.41",
+   "url": "https://github.com/Niko1221/Strata/releases/download/v0.2.41/install.ps1",
+   "sha256": "231b6323ecd99b42ac645056a9c5d162b2e1610ad6d4a8956b24de996c86dde9"
+  },
+  "ffmpeg": {
+   "version": "8.1.2",
+   "url": "https://github.com/GyanD/codexffmpeg/releases/download/8.1.2/ffmpeg-8.1.2-essentials_build.zip",
+   "sha256": "db580001caa24ac104c8cb856cd113a87b0a443f7bdf47d8c12b1d740584a2ec"
+  },
+  "busybox": {
+   "version": "FRP-5857",
+   "url": "https://frippery.org/files/busybox/busybox-w64u-FRP-5857-g3681e397f.exe",
+   "also": "https://web.archive.org/web/20251127221309id_/https://frippery.org/files/busybox/busybox-w64u-FRP-5857-g3681e397f.exe",
+   "sha256": "d5d624ddb5f3cc235179d2912be36e5218dd59ecc851bbc040d3a1d0707ec45a"
+  },
+  "opencode": {
+   "version": "2.5.1",
+   "url": "https://github.com/anomalyco/opencode/releases/download/v2.5.1/opencode-windows-x64-baseline.zip",
+   "sha256": "7549fd91f1acc23178238ff41863ebfd9f6d749f970cba26344e85271d4fd4f9"
+  },
+  "sd-vulkan": {
+   "version": "master-1257-9496c7b",
+   "url": "https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1257-9496c7b/sd-master-9496c7b-bin-win-vulkan-x64.zip",
+   "sha256": "11626a67420f4b0d2683363d158d31d1cb5a5e5da4e59f8ae0f4cfadb3046ac8"
+  },
+  "comfyui": {
+   "version": "81ede5430d11d1b4020e8bf0d84fbf990896696e",
+   "url": "https://codeload.github.com/Comfy-Org/ComfyUI/zip/81ede5430d11d1b4020e8bf0d84fbf990896696e",
+   "sha256": "2cfbd899f0dc2a5ad3f5ed7102c6b21ddc6ed942dc4127579513f2600e3f30b6"
+  },
+  "searxng": {
+   "version": "24d2ed53d4df3d2693700beae5c2db3a610e67e3",
+   "url": "https://codeload.github.com/searxng/searxng/zip/24d2ed53d4df3d2693700beae5c2db3a610e67e3",
+   "sha256": "8ca14ff0a25b3bdfeb434c515f667a98452d0d9268793d62ae9301ce5b2aa365"
+  },
+  "llvm-mingw": {
+   "version": "20261215",
+   "url": "https://github.com/mstorsjo/llvm-mingw/releases/download/20261215/llvm-mingw-20261215-ucrt-x86_64.zip",
+   "sha256": "3a8a99a53ba23f48e8f9c41214e3170a97aeb1b0b7d9dd2eb4e2c514669a2797"
+  },
+  "cmake": {
+   "version": "4.5.2",
+   "url": "https://github.com/Kitware/CMake/releases/download/v4.5.2/cmake-4.5.2-windows-x86_64.zip",
+   "sha256": "146cb18047db605762c0ac1297fc52236d6d03ac0b866a40bbd680534d96d01d"
+  },
+  "ninja": {
+   "version": "1.13.2",
+   "url": "https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-win.zip",
+   "sha256": "07fc8261b42b20e71d1720b39068c2e14ffcee6396b76fb7a795fb460b78dc65"
+  },
+  "micromamba": {
+   "version": "2.10.0-1",
+   "url": "https://github.com/mamba-org/micromamba-releases/releases/download/2.10.0-1/micromamba-win-64.exe",
+   "sha256": "6435d25936a58e4c23c83429f5e9d925405929725a10107aa2c6b38527eadb79"
+  }
+ }
+}

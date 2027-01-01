@@ -6,6 +6,10 @@
 /home/
 /outputs/
 /bin/
+/dist/
+/runtime/
+/data-folder.txt
+/.version.json
 *.part
 *.ok
 __pycache__/

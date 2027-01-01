@@ -1,8 +1,15 @@
 """Auto, Manual and Plan, the safety check, and administrator commands with one password. No model and no password window:
 the check's answers are given here, and the helper runs as this user in the closed box of env.py."""
-import threading
-import time
-import types
+import os
+import sys
+
+if os.name == "nt":
+    print("SKIP: Linux commands (on Windows: test_system_windows.py and test_rules_windows.py)")
+    sys.exit(0)
+
+import threading  # noqa: E402
+import time  # noqa: E402
+import types  # noqa: E402
 
 from env import FAKE_HOME, done, ok, store
 from aikit.agent import admin, modes, system

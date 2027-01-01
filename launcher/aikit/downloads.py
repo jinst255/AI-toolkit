@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import argparse
 import collections
-import fcntl
 import hashlib
 import json
 import shutil
@@ -24,7 +23,8 @@ import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 
-KIT = Path(__file__).resolve().parents[2]
+from . import DATA, KIT, plat
+
 CATALOG = KIT / "catalog" / "catalog.json"
 CHUNK = 1 << 20
 PARALLEL = 3                  # files at a time (Hugging Face limits each connection, so several together are faster)
@@ -77,7 +77,7 @@ def files_for(item: dict) -> list[FileSpec]:
             url = f["url"]
         else:
             url = f"https://huggingface.co/{f['repo']}/resolve/{f['rev']}/{f['path']}"
-        out.append(FileSpec(url, KIT / f["dest"], int(f["size"]), f.get("sha256"), bool(f.get("strata_marker"))))
+        out.append(FileSpec(url, DATA / f["dest"], int(f["size"]), f.get("sha256"), bool(f.get("strata_marker"))))
     return out
 
 
@@ -175,13 +175,15 @@ def fetch(f: FileSpec, progress=lambda a, b: None, interface: str | None = None,
     f.dest.parent.mkdir(parents=True, exist_ok=True)
     lock = open(f.dest.with_name(f.dest.name + ".lock"), "w")
     try:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        plat.lock_file(lock)
     except OSError:
         lock.close()
         raise RuntimeError(f"{f.dest.name} is being downloaded by another program right now")
     try:
         _fetch_locked(f, progress, interface, stop, checking)
     finally:
+        if plat.WINDOWS:                      # (a file that is open cannot be deleted there)
+            lock.close()
         f.dest.with_name(f.dest.name + ".lock").unlink(missing_ok=True)
         lock.close()
 
@@ -394,7 +396,7 @@ def get(item_ids: list[str], interface: str | None = None, parallel: int = PARAL
             for f in files_for(items[iid]):
                 try:
                     fetch(f, interface=interface)
-                    print(f"OK {iid}: {f.dest.relative_to(KIT)}", flush=True)
+                    print(f"OK {iid}: {f.dest.relative_to(DATA)}", flush=True)
                 except Exception as e:  # noqa: BLE001
                     bad += 1
                     print(f"FAIL {iid}: {f.dest.name}: {why(e)}", flush=True)
@@ -420,10 +422,10 @@ def get(item_ids: list[str], interface: str | None = None, parallel: int = PARAL
 def make_links(item: dict) -> None:
     """Name aliases, e.g. each Qwen4 size's 2nd shard points at the one shared word table."""
     for ln in item.get("links", []):
-        dest = KIT / ln["dest"]
+        dest = DATA / ln["dest"]
         if not dest.is_symlink() and not dest.exists():
             dest.parent.mkdir(parents=True, exist_ok=True)
-            dest.symlink_to(ln["target"])
+            plat.alias(ln["target"], dest)
 
 
 def main() -> None:

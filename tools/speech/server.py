@@ -25,9 +25,9 @@ import numpy as np
 import soundfile as sf
 import torch
 
-KIT = Path(__file__).resolve().parents[2]
-KOKORO_DIR = KIT / "models" / "tts" / "Kokoro-82M"
-CHATTERBOX_DIR = KIT / "models" / "tts" / "chatterbox"
+DATA = Path(os.environ.get("AIKIT_DATA") or Path(__file__).resolve().parents[2])      # models and engines (on Linux: the kit's own folder)
+KOKORO_DIR = DATA / "models" / "tts" / "Kokoro-82M"
+CHATTERBOX_DIR = DATA / "models" / "tts" / "chatterbox"
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 LOCK = threading.Lock()
 _models: dict = {}
@@ -179,4 +179,4 @@ if __name__ == "__main__":
     ARGS = ap.parse_args()
     ARGS.out.mkdir(parents=True, exist_ok=True)
     os.environ.setdefault("HF_HUB_OFFLINE", "1")
-    ThreadingHTTPServer(("127.0.0.1", ARGS.port), Handler).serve_forever()
+    ThreadingHTTPServer((os.environ.get("AIKIT_BIND", "127.0.0.1"), ARGS.port), Handler).serve_forever()

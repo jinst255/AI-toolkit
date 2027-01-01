@@ -9,11 +9,11 @@ from PySide6.QtCore import QSize, Qt, QTimer, Signal
 from PySide6.QtWidgets import (QButtonGroup, QComboBox, QDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QProgressBar, QPushButton,
                                QScrollArea, QVBoxLayout, QWidget)
 
-from . import KIT, fit, hw, icons, theme
+from . import DATA, fit, hw, icons, plat, theme
 from .downloads import PARALLEL, Manager, files_for, item_status, load_catalog, make_links, parts_of
 from .widgets import Badge
 
-PENDING = KIT / "home" / "downloads.json"      # what was running when the kit closed: it goes on at the next start
+PENDING = DATA / "home" / "downloads.json"      # what was running when the kit closed: it goes on at the next start
 # kind -> (group, the tool whose icon and colour it carries)
 KIND = {"llm": ("Chat", "chat"), "llm-part": ("Parts", "files"), "image": ("Pictures", "image"), "image-part": ("Pictures", "image"), "video": ("Video", "video"),
         "music": ("Music", "music"), "music-part": ("Music", "music"), "tts": ("Voices and text", "speak"), "voiceclone": ("Voices and text", "clone"),
@@ -173,6 +173,11 @@ class DownloadsDialog(QDialog):
         head.setSpacing(12)
         head.addWidget(self.pic)
         head.addLayout(names, 1)
+        if plat.WINDOWS:                                  # (setup.sh gets them on Linux)
+            self.parts_b = QPushButton("Program parts…")
+            self.parts_b.setToolTip("The engines and tools behind the kit's pages: which are here, and get the others.")
+            self.parts_b.clicked.connect(lambda: self.parent().show_parts())
+            head.addWidget(self.parts_b)
         head.addWidget(self.many)
         head.addWidget(self.all_b)
 
@@ -357,14 +362,14 @@ class DownloadsDialog(QDialog):
             self.update_space()
 
     def update_space(self) -> None:
-        du = shutil.disk_usage(KIT)
+        du = shutil.disk_usage(DATA)
         text = f"{du.free / 1e9:.0f} GB free of {du.total / 1e9:.0f} GB"
         if self.jobs:
             s = self.manager.speed()
             left = self.manager.left()
             text = f"{len(self.jobs)} running · {gb(left)} to go" + (f" · {s / 1e6:.1f} MB/s · {time_left(left / s)}" if s > 1000 else "") + f" · {text}"
         self.space.setText(text)
-        self.space.setToolTip(f"On the drive with the kit ({KIT}).")
+        self.space.setToolTip(f"On the drive with the kit ({DATA}).")
 
     def restyle(self) -> None:
         self.pic.setPixmap(icons.pixmap("download", theme.C["accent"], 28, self.devicePixelRatioF()))
@@ -382,7 +387,7 @@ class DownloadsDialog(QDialog):
         ids = [i for i in ids if i in self.items and i not in self.jobs]
         files = {f.dest: f for i in ids for it in self.manager.chain(i) for f in files_for(it)}
         need = sum(f.size - f.have_bytes() for p, f in files.items() if p not in self.manager.files) + self.manager.left()
-        free = shutil.disk_usage(KIT).free
+        free = shutil.disk_usage(DATA).free
         if need > free - 2e9:
             QMessageBox.warning(self, "Not enough space", f"This needs {gb(need)} (with what is running), and {gb(max(0, free - 2e9))} can be used. Delete a model you do not need, or "
                                 "make room on the disk.")
@@ -413,7 +418,7 @@ class DownloadsDialog(QDialog):
         parts = [self.items[n] for n in parts_of(it) if n in self.items and item_status(self.items[n])[0]
                  and KIND.get(self.items[n]["kind"], ("",))[0] == "Parts"
                  and not any(n in parts_of(d) and d["id"] != iid and (item_status(d)[0] or d["id"] in self.jobs) for d in self.cat["downloads"])]
-        copy = KIT / "models/strata/models/qwen4-35b-a3b/main" / UNPACKED[iid] if iid in UNPACKED else None
+        copy = DATA / "models/strata/models/qwen4-35b-a3b/main" / UNPACKED[iid] if iid in UNPACKED else None
         copy_size = sum(p.stat().st_size for p in copy.rglob("*") if p.is_file()) if copy and copy.is_dir() else 0
         size = item_status(it)[0] + sum(item_status(p)[0] for p in parts) + copy_size
         if QMessageBox.question(self, "Delete", f"Delete {it['title']}" + (" and the parts only it uses" if parts or copy_size else "") + f" ({gb(size)})? "

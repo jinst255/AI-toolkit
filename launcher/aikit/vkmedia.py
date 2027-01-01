@@ -12,12 +12,12 @@ import subprocess
 import time
 from pathlib import Path
 
-from . import KIT, OUTPUTS, peek
+from . import DATA, KIT, OUTPUTS, peek, plat
 
-SD = KIT / "engines" / "sd.cpp" / "vulkan"
-ACE = KIT / "engines" / "acestep.cpp" / "vulkan"
-M = KIT / "models" / "comfy"
-ACE_MODELS = KIT / "models" / "acestep"
+SD = DATA / "engines" / "sd.cpp" / "vulkan"
+ACE = DATA / "engines" / "acestep.cpp" / "vulkan"
+M = DATA / "models" / "comfy"
+ACE_MODELS = DATA / "models" / "acestep"
 ACE_FILES = ("Qwen3-Embedding-0.6B-Q8_0.gguf", "acestep-5Hz-lm-1.7B-Q8_0.gguf", "acestep-v15-turbo-Q8_0.gguf",
              "vae-BF16.gguf")
 CATALOG = json.loads((KIT / "catalog" / "catalog.json").read_text())
@@ -26,11 +26,11 @@ STEP = re.compile(r"(\d+)/(\d+)\s*-\s*[\d.]+\s*(?:s/it|it/s)")
 
 
 def sd_ok() -> bool:
-    return (SD / "sd-cli").exists()
+    return plat.program(SD / "sd-cli").exists()
 
 
 def ace_ok() -> bool:
-    return (ACE / "ace-synth").exists() and all((ACE_MODELS / f).exists() for f in ACE_FILES)
+    return plat.program(ACE / "ace-synth").exists() and all((ACE_MODELS / f).exists() for f in ACE_FILES)
 
 
 def why_not(job: dict) -> str | None:
@@ -103,7 +103,7 @@ def run_job(job: dict, emit, worker, device: str) -> None:
     p = PRESETS.get(mode, {}).get(job.get("preset"), {})
     seed = job.get("seed") if job.get("seed") is not None else random.randrange(2**31)
     job["seed_used"] = None if mode == "upscale" else seed
-    sd = [str(SD / "sd-cli"), "--backend", device, "--seed", str(seed)]
+    sd = [str(plat.program(SD / "sd-cli")), "--backend", device, "--seed", str(seed)]
     if mode == "image":
         out = _new("pictures", "picture_vk", ".png")
         cmd = sd + ["--diffusion-model", str(M / "diffusion_models" / "flux-2-klein-4b-fp8.safetensors"),
@@ -180,17 +180,17 @@ def _song(job: dict, p: dict, seed: int, emit, worker, device: str) -> Path:
     elif op == "remix":
         req.update(task_type="cover", audio_cover_strength=float(job.get("change", 1.0)))
         extra = ["--src-audio", job["source"]]
-    work = KIT / "home" / "tmp" / f"ace-{int(time.time() * 1000)}"
+    work = DATA / "home" / "tmp" / f"ace-{int(time.time() * 1000)}"
     work.mkdir(parents=True, exist_ok=True)
     (work / "song.json").write_text(json.dumps(req))
     peek.sound("music", -1, "writing the song")
     common = ["--models", str(ACE_MODELS), "--device", device]
     if op == "make":                             # the planner writes the song's codes first (as ComfyUI does)
-        _run([str(ACE / "ace-lm"), *common, "--request", "song.json"], ACE, emit, worker, "Planning the song", work)
+        _run([str(plat.program(ACE / "ace-lm")), *common, "--request", "song.json"], ACE, emit, worker, "Planning the song", work)
         reqs = sorted(work.glob("song[0-9]*.json"))
     else:
         reqs = [work / "song.json"]
-    _run([str(ACE / "ace-synth"), *common, "--request", *[r.name for r in reqs], *extra], ACE, emit, worker,
+    _run([str(plat.program(ACE / "ace-synth")), *common, "--request", *[r.name for r in reqs], *extra], ACE, emit, worker,
          "Making the song", work)
     made = sorted(work.glob("*.mp3"))
     if not made:

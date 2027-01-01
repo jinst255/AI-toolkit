@@ -10,7 +10,7 @@ search:
   formats: [html, json]
 server:
   port: @PORT@
-  bind_address: "127.0.0.1"
+  bind_address: "@AT@"
   secret_key: "@SECRET@"
   limiter: false
   public_instance: false

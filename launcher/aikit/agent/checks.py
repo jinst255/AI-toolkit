@@ -12,10 +12,10 @@ import subprocess
 import time
 from pathlib import Path
 
-from .. import KIT, audio
+from .. import DATA, KIT, audio, env_python
 
-WHISPER = KIT / "models" / "whisper" / "ggml-base.bin"
-LISTEN = [str(KIT / "envs" / "listen" / "bin" / "python"), str(KIT / "tools" / "check" / "listen.py")]
+WHISPER = DATA / "models" / "whisper" / "ggml-base.bin"
+LISTEN = [str(env_python("listen")), str(KIT / "tools" / "check" / "listen.py")]
 
 
 def _run(cmd: list[str], timeout: float, stopped=None) -> str:

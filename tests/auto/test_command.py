@@ -2,7 +2,7 @@
 import time
 import types
 
-from env import done, ok, store
+from env import WINDOWS, done, ok, store
 from aikit.agent import tools as T
 from aikit.runtime import _Spawner
 from aikit.sandbox import Sandboxes, Switches
@@ -32,15 +32,28 @@ p.wait(); t.join(2); sys.stdout = None
 import os; os._exit(0)
 """)
 (ctx.ws / "pio").chmod(0o755)
-r, s = run("export PATH=$PWD:$PATH; pio run 2>&1 | grep 1 | head -2", timeout=40)
-ok("a build into grep and head ends", r.split("\n")[1:] == ["1", "10"] and s < 30)
-r, s = run("export PATH=$PWD:$PATH; pio run | grep -q 77 && echo yes; pio run | head -1 || true; echo a > f; head -1 f", timeout=40)
-ok("and into grep -q", r.split("\n")[1:] == ["yes", "1", "a"] and s < 30)
+LONG = 130 if WINDOWS else 40             # (Windows needs 12 seconds on a quick PC for what Linux does at once; without the runner's help it would never end)
+r, s = run("export PATH=$PWD:$PATH; pio run 2>&1 | grep 1 | head -2", timeout=LONG)
+ok("a build into grep and head ends", r.split("\n")[1:] == ["1", "10"] and s < LONG - 10) or print("   ", round(s), "s", r[-300:])
+r, s = run("export PATH=$PWD:$PATH; pio run | grep -q 77 && echo yes; pio run | head -1 || true; echo a > f; head -1 f", timeout=LONG)
+ok("and into grep -q", r.split("\n")[1:] == ["yes", "1", "a"] and s < LONG - 10) or print("   ", round(s), "s", r[-300:])
 r, s = run("yes | head -1", timeout=20)
 ok("an endless program ends when its reader leaves", r == "exit code 0\ny" and s < 10)
 
+nulls = "ls no-such-file 2>/dev/null; echo hidden >/dev/null 2>&1; bash -c 'echo hidden >/dev/null'; cat </dev/null; echo end"
+r, s = run(nulls)
+ok("/dev/null can be written and read", r == "exit code 0\nend") or print("   ", r)
+if WINDOWS:
+    print("    the null device in the sandbox:", "open" if rt.sandboxes.null else "closed on this Windows, files take its place")
+    was, rt.sandboxes.null = rt.sandboxes.null, False
+    r, s = run(nulls)
+    run("cat > own.sh 2>/dev/null <<'E'\necho x >/dev/null\nE")
+    rt.sandboxes.null = was
+    ok("a script it writes stays as it was written", (ctx.ws / "own.sh").read_text() == "echo x >/dev/null\n")
+    ok("and where Windows does not let the sandbox have it", r == "exit code 0\nend") or print("   ", r)
+
 T.SILENT = 12
-r, s = run("cat < <(tail -f /dev/null)", timeout=60)
+r, s = run("cat < <(tail -f /dev/null)" if not WINDOWS else "python3 -c 'import threading; threading.Event().wait()'", timeout=60)
 ok("a command that waits for nothing is stopped, and the model is told why", "did nothing at all" in r and s < 40)
 r, s = run("python3 -c \"import time\nt=time.time()\nwhile time.time()-t<20: pass\"", timeout=60)
 ok("one that computes without a word is left alone", r.startswith("exit code 0") and s >= 20)
@@ -50,7 +63,7 @@ ok("so is one that waits on purpose", r.endswith("ok"))
 from aikit import runtime  # noqa: E402
 
 import os  # noqa: E402
-runtime.KIT = ctx.ws
+runtime.DATA = ctx.ws
 for n, age in (("playwright-artifacts-a", 3), ("org.chromium.Chromium.b", 0), ("distros", 9)):
     d = ctx.ws / "home/tmp" / n
     (d / "x").mkdir(parents=True)

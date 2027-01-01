@@ -10,11 +10,11 @@ import time
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from env import KIT, SCRATCH, done
+from env import KIT, PW, PY, SCRATCH, SLOT, WINDOWS, chromium, done
 from env import ok as check
 from aikit import chrome_gate as G
 
-PORT = 25900 + 4 * (os.getpid() % 200)
+PORT = 24400 + 4 * SLOT
 LONG = "<p>" + "Ordinary words about flats. " * 12 + "</p>"
 SEEN, SCRIPT, HITS = [], [], []
 
@@ -73,7 +73,7 @@ def wait(f, secs=15):
 site = ThreadingHTTPServer(("127.0.0.1", PORT), H)
 threading.Thread(target=site.serve_forever, daemon=True).start()
 at = lambda host, path="/": f"http://{host}.localhost:{PORT}{path}"  # noqa: E731
-chromium = sorted((KIT / "envs/ms-playwright").glob("chromium-*/chrome-linux*/chrome"))[-1]
+chromium = chromium()
 prof = SCRATCH / "theirs"
 theirs = subprocess.Popen([str(chromium), "--headless", "--no-sandbox", f"--remote-debugging-port={PORT + 3}", f"--user-data-dir={prof}", "--no-first-run",
                            "--password-store=basic", at("bank", "/account")], stdout=subprocess.DEVNULL, stderr=open(SCRATCH / "theirs.log", "w"))
@@ -198,9 +198,17 @@ try:
     rules.typing = rules.attach = True
     (out / ".attached" / "cv.txt").write_text("cv")
     ok("typing, once allowed", "error" not in g.ask("Input.insertText", {"text": "hi"}, s))
-    os.symlink("/etc/passwd", out / ".attached" / "sly.txt")
+    sly = out / ".attached" / "sly.txt"
+    if WINDOWS:                                  # (only administrators may make a symlink there; anybody can make a junction)
+        import _winapi
+        (SCRATCH / "private").mkdir()
+        (SCRATCH / "private" / "diary.txt").write_text("x")
+        _winapi.CreateJunction(str(SCRATCH / "private"), str(out / ".attached" / "sly"))
+        sly = out / ".attached" / "sly" / "diary.txt"
+    else:
+        os.symlink("/etc/passwd", sly)
     ok("attaching: only what the kit laid out", "only files" in str(g.ask("DOM.setFileInputFiles", {"files": ["/etc/passwd"]}, s)) and "only files" in
-       str(g.ask("DOM.setFileInputFiles", {"files": [str(out / ".attached" / "sly.txt")]}, s)) and "only files" not in str(g.ask("DOM.setFileInputFiles", {"files": [str(out / ".attached" / "cv.txt")], "backendNodeId": 1}, s)))
+       str(g.ask("DOM.setFileInputFiles", {"files": [str(sly)]}, s)) and "only files" not in str(g.ask("DOM.setFileInputFiles", {"files": [str(out / ".attached" / "cv.txt")], "backendNodeId": 1}, s)))
     rules.typing = rules.attach = False
 
     # ---- a tab the user ticks
@@ -232,9 +240,9 @@ try:
     # ---- a real job, through the real browser agent
     gate.connect(int(port), path)
     rules.sites[:] = ["shop.localhost"]
-    agent = subprocess.Popen([f"{KIT}/envs/browser/bin/python", f"{KIT}/tools/browser/kit_browser.py", "--port", str(PORT + 2), "--profile", str(SCRATCH / "none"),
+    agent = subprocess.Popen([PY["browser"], f"{KIT}/tools/browser/kit_browser.py", "--port", str(PORT + 2), "--profile", str(SCRATCH / "none"),
                               "--llm", f"http://127.0.0.1:{PORT}/v1", "--downloads", str(out), "--vision", "--chrome", url, "--rules", json.dumps(rules.for_agent())],
-                             env={**os.environ, "PLAYWRIGHT_BROWSERS_PATH": f"{KIT}/envs/ms-playwright"})
+                             env={**os.environ, "PLAYWRIGHT_BROWSERS_PATH": PW})
     B = f"http://127.0.0.1:{PORT + 2}"
     post = lambda p, b: urllib.request.urlopen(urllib.request.Request(B + p, json.dumps(b).encode()), timeout=20).read()  # noqa: E731
     events = lambda: json.load(urllib.request.urlopen(B + "/api/events?since=0", timeout=10))  # noqa: E731

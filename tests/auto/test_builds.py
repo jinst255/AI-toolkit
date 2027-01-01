@@ -5,7 +5,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from env import SCRATCH, done, ok  # noqa: E402
+from env import DATA, WINDOWS, SCRATCH, done, ok  # noqa: E402
 
 from aikit import claims  # noqa: E402
 from aikit.agent import boards, builds, modes  # noqa: E402
@@ -43,27 +43,30 @@ a, b = claims.borrowed("Skills: Python, soldering, multimeter", mine, job)
 ok("what is true stays", not a and not b)
 
 # ---- boards: a pretend /sys
-usb, tty = SCRATCH / "sys/usb1/1-2", SCRATCH / "sys/tty"
-(usb / "1-2:1.0/ttyUSB0/tty/ttyUSB0").mkdir(parents=True)
-tty.mkdir()
-for k, v in {"idVendor": "10c4", "idProduct": "ea60", "product": "CP2102N", "manufacturer": "Silicon Labs"}.items():
-    (usb / k).write_text(v + "\n")
-(tty / "ttyUSB0").symlink_to(usb / "1-2:1.0/ttyUSB0/tty/ttyUSB0")
-dev = SCRATCH / "dev"
-dev.mkdir()
-(dev / "ttyUSB0").write_text("")
-real = boards.found
-boards.found = lambda: real(tty, str(dev))
-one = boards.pick("auto")
-ok("finds the board and its chip", one["port"].endswith("ttyUSB0") and "CP210x" in one["chip"] and one["id"] == "10c4:ea60")
-(usb / "1-2:1.0/ttyACM1/tty/ttyACM1").mkdir(parents=True)
-(tty / "ttyACM1").symlink_to(usb / "1-2:1.0/ttyACM1/tty/ttyACM1")
-(dev / "ttyACM1").write_text("")
-try:
-    boards.pick("auto")
-    ok("two boards: asks which", False)
-except ValueError as e:
-    ok("two boards: asks which", "which board" in str(e))
+if WINDOWS:
+    print("SKIP: the pretend /sys (boards on Windows are COM ports)")
+else:
+    usb, tty = SCRATCH / "sys/usb1/1-2", SCRATCH / "sys/tty"
+    (usb / "1-2:1.0/ttyUSB0/tty/ttyUSB0").mkdir(parents=True)
+    tty.mkdir()
+    for k, v in {"idVendor": "10c4", "idProduct": "ea60", "product": "CP2102N", "manufacturer": "Silicon Labs"}.items():
+        (usb / k).write_text(v + "\n")
+    (tty / "ttyUSB0").symlink_to(usb / "1-2:1.0/ttyUSB0/tty/ttyUSB0")
+    dev = SCRATCH / "dev"
+    dev.mkdir()
+    (dev / "ttyUSB0").write_text("")
+    real = boards.found
+    boards.found = lambda: real(tty, str(dev))
+    one = boards.pick("auto")
+    ok("finds the board and its chip", one["port"].endswith("ttyUSB0") and "CP210x" in one["chip"] and one["id"] == "10c4:ea60")
+    (usb / "1-2:1.0/ttyACM1/tty/ttyACM1").mkdir(parents=True)
+    (tty / "ttyACM1").symlink_to(usb / "1-2:1.0/ttyACM1/tty/ttyACM1")
+    (dev / "ttyACM1").write_text("")
+    try:
+        boards.pick("auto")
+        ok("two boards: asks which", False)
+    except ValueError as e:
+        ok("two boards: asks which", "which board" in str(e))
 boards.found = lambda: []
 try:
     boards.pick("auto")
@@ -133,7 +136,7 @@ ok("make-patch: only what changed", r.returncode == 0 and "+TWO" in r.stdout and
 back = SCRATCH / "apply"
 (back / "drv").mkdir(parents=True)
 (back / "drv/a.c").write_text("one\ntwo\nthree\n")
-p2 = subprocess.run(["patch", "-p1"], input=r.stdout, text=True, capture_output=True, cwd=back)
+p2 = subprocess.run([str(DATA / "apps" / "unix" / "patch.exe") if WINDOWS else "patch", "-p1"], input=r.stdout, text=True, capture_output=True, cwd=back)
 ok("and it applies", p2.returncode == 0 and "TWO" in (back / "drv/a.c").read_text())
 (job / "drv/new.c").write_text("fresh\n")
 ok("a new file, when it is named", "+fresh" in mk("new.c").stdout)
@@ -151,7 +154,7 @@ esp = job / "esp"
 (esp / ".pio/build/esp32dev").mkdir(parents=True)
 (esp / ".pio/build/esp32dev/firmware.bin").write_text("x")
 (esp / "platformio.ini").write_text("[env:esp32dev]\nplatform = espressif32\nboard = esp32dev\n")
-ok("firmware that never ran", "esp32sim esp" in builds.untried_firmware(st, job))
+ok("firmware that never ran", WINDOWS or "esp32sim esp" in builds.untried_firmware(st, job))
 builds.note(st, "cd esp && esp32sim . --env emulator --time 20", "exit code 0\nFine")
 ok("it ran", not builds.untried_firmware(st, job))
 ok("drivers and firmware are thought about first", all(skills.get(n)["think"] for n in ("linux-drivers", "microcontrollers")) and not skills.get("trip-plan")["think"])

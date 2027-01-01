@@ -7,7 +7,6 @@ anything leaves, and paths are shortened so the user's own name is not in them.
 """
 from __future__ import annotations
 
-import platform
 import subprocess
 import time
 from urllib.parse import quote
@@ -17,7 +16,7 @@ from PySide6.QtGui import QDesktopServices, QGuiApplication
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit,
                                QPushButton, QVBoxLayout)
 
-from . import KIT, OUTPUTS, REAL_HOME, update
+from . import DATA, KIT, OUTPUTS, REAL_HOME, plat, update
 
 REPO = "https://github.com/" + update.project()["repo"]      # where the kit is published (catalog/project.json)
 KINDS = [("Something broke (a bug)", "Bug", "What did you do, what happened, and what did you expect?"),
@@ -35,9 +34,9 @@ def _run(*cmd: str) -> str:
 
 def _private(text: str) -> str:
     """Paths without the user's name: /home/<name>/... becomes ~/..."""
-    for home in {str(REAL_HOME), str(KIT / "home")}:
-        text = text.replace(home, "~")
-    return text.replace(str(KIT), "<kit>")
+    for home in {str(REAL_HOME), str(DATA / "home")}:
+        text = text.replace(home, "~").replace(home.replace("\\", "/"), "~")            # (C:\\… is also written C:/…)
+    return text.replace(str(DATA), "<kit>").replace(str(KIT), "<kit>").replace(DATA.as_posix(), "<kit>").replace(KIT.as_posix(), "<kit>")
 
 
 def details(main=None) -> str:
@@ -46,14 +45,7 @@ def details(main=None) -> str:
     lines = []
     commit = _run("git", "-C", str(KIT), "log", "-1", "--format=%h %cs")
     lines.append(f"Kit: {update.version()}, {commit or update.installed().get('commit', '')[:8] or 'unknown build'}")
-    distro = ""
-    try:
-        for ln in open("/etc/os-release"):
-            if ln.startswith("PRETTY_NAME="):
-                distro = ln.split("=", 1)[1].strip().strip('"')
-    except OSError:
-        pass
-    lines.append(f"System: {distro or platform.system()}, Linux {platform.release()}, "
+    lines.append(f"System: {plat.system_name()}, "
                  f"{QGuiApplication.platformName() or '?'} desktop")
     try:
         m = hw.machine()
@@ -82,7 +74,7 @@ def details(main=None) -> str:
 
 def recent_log(lines: int = 40) -> str:
     """The end of the newest kit log (paths shortened)."""
-    logs = sorted((KIT / "home" / "logs").glob("*.log"), key=lambda p: p.stat().st_mtime, reverse=True)
+    logs = sorted((DATA / "home" / "logs").glob("*.log"), key=lambda p: p.stat().st_mtime, reverse=True)
     if not logs:
         return "(no logs)"
     tail = logs[0].read_text(errors="replace").splitlines()[-lines:]

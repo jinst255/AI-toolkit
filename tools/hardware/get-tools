@@ -18,12 +18,21 @@ import sys
 import urllib.request
 from pathlib import Path
 
+WINDOWS = os.name == "nt"
 VERSION, SHA = "2.10.0-1", "73ffc9f5294c552c6abf3c647a014e3076a19e6dccd01286302e923a1cba9d1d"        # github.com/mamba-org/micromamba-releases
+# Windows: micromamba looks at every folder above its own, which the sandbox forbids, and stops at paths of 260 letters. Rattler (the same packages, by the
+# people of conda-forge) does neither. The file from pypi.org/project/py-rattler:
+WHEEL = "https://files.pythonhosted.org/packages/d2/f5/4786cea12f21691ff0918cb3474917c066460f056c301e5650d8f478acbd/py_rattler-0.30.2-cp310-abi3-win_amd64.whl"
+WHEEL_SHA = "38af85392587e9d33443799badbfb81edd2f472eacb6170d7ad69709874d98f7"
 HOME = Path(os.environ.get("TOOLCHAINS") or Path.home() / ".cache" / "ai-kit-tools")
 MAMBA, ENV = HOME / "bin" / "micromamba", HOME / "packages"
 OTHER = {"build-essential": ["c-compiler", "cxx-compiler", "make"], "base-devel": ["c-compiler", "cxx-compiler", "make"], "gcc": ["c-compiler"], "g++": ["cxx-compiler"],
          "autopoint": ["gettext"], "autoreconf": ["autoconf", "automake", "libtool"], "libelf": ["elfutils"], "ncurses-dev": ["ncurses"], "libexpat1-dev": ["expat"], "zlib1g-dev": ["zlib"],
          "libssl-dev": ["openssl"], "libelf-dev": ["elfutils"], "device-tree-compiler": ["dtc"], "ninja-build": ["ninja"], "x11proto-dev": ["xorg-xorgproto"], "libx11-dev": ["xorg-libx11"]}
+
+if WINDOWS:                                       # conda-forge's GCC for Windows (MinGW); what else is called differently there
+    OTHER |= {"build-essential": ["gcc_win-64", "gxx_win-64", "make"], "base-devel": ["gcc_win-64", "gxx_win-64", "make"], "gcc": ["gcc_win-64"], "g++": ["gxx_win-64"],
+              "c-compiler": ["gcc_win-64"], "cxx-compiler": ["gxx_win-64"], "node": ["nodejs"], "npm": ["nodejs"]}
 
 
 def mamba(*a: str, **k) -> subprocess.CompletedProcess:
@@ -46,6 +55,78 @@ def fetch() -> None:
     part.write_bytes(data)
     part.chmod(0o755)
     part.replace(MAMBA)
+
+
+def rattler():
+    """The package library for Windows, fetched once."""
+    to = HOME / "rattler-0.30.2"
+    if not to.is_dir():
+        import io
+        import zipfile
+        try:
+            data = urllib.request.urlopen(WHEEL, timeout=60).read()
+        except OSError as e:
+            sys.exit(f"get-tools: no connection ({e}). It needs the Internet the first time.")
+        if hashlib.sha256(data).hexdigest() != WHEEL_SHA:
+            sys.exit("get-tools: the download is not the file it should be; nothing was installed")
+        new = HOME / f".rattler-{os.getpid()}"
+        zipfile.ZipFile(io.BytesIO(data)).extractall(new)
+        new.rename(to)
+    sys.path.insert(0, str(to))
+    import rattler as r
+    return r
+
+
+def windows(want: list[str], find: str = "") -> int:
+    import asyncio
+    if "git" in want:                             # (it looks at every folder above the repository, which the sandbox forbids)
+        print("get-tools: git cannot make or change a repository in the sandbox on Windows. Use this one, with the same words:  pip install dulwich   then  "
+              "dulwich clone URL, dulwich init ., dulwich add FILE, dulwich commit --message TEXT, dulwich log, dulwich status")
+        want = [w for w in want if w != "git"]
+        if not want:
+            return 1
+    r = rattler()
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+    async def search_() -> int:
+        found = {n.normalized for n in await r.Gateway().names(["conda-forge"], ["win-64", "noarch"]) if find.lower() in n.normalized}
+        print("\n".join(sorted(found, key=lambda n: (n != find, len(n)))[:40]) or f"nothing like {find}")
+        return 0 if found else 1
+
+    async def install_() -> int:
+        # what was asked for before stays: all of it is worked out together
+        mark = ENV / "asked-for"
+        every = list(dict.fromkeys([*(mark.read_text().split() if mark.is_file() else []), *want]))
+        records = await r.solve(["conda-forge"], every, platforms=["win-64", "noarch"], virtual_packages=r.VirtualPackage.detect())
+        await r.install(records, ENV, cache_dir=HOME / "rc", show_progress=False)
+        mark.write_text("\n".join(every))
+        return 0
+    try:
+        code = asyncio.run(search_() if find else install_())
+    except Exception as e:                        # noqa: BLE001 (its errors have many names; the text is what helps)
+        print("get-tools: nothing was installed.", *[x.strip() for x in str(e).splitlines() if x.strip()][:12], "Another name? get-tools --search NAME", sep="\n")
+        return 1
+    if find:
+        return code
+    shutil.rmtree(HOME / "rc", ignore_errors=True)
+    b = ENV / "Library" / "bin"
+    ninja = b / "ninja.exe"
+    if ninja.is_file():                           # a program in the sandbox may only make pipes whose names begin with LOCAL (see PIPES in tools/build_windows.py)
+        old, new, data = rb"\\.\pipe\ninja_pid%lu_sp%p", rb"\\.\pipe\LOCAL\n%lu_%p", ninja.read_bytes()
+        if data.count(old) == 1:
+            ninja.unlink()
+            ninja.write_bytes(data.replace(old, new.ljust(len(old), b"\0")))
+    for f in b.glob("x86_64-w64-mingw32-*.exe"):          # (the usual names: g++, gcc, ar, ld…)
+        short = b / f.name.removeprefix("x86_64-w64-mingw32-")
+        if not short.exists():
+            os.link(f, short)
+    for new, old in (("cc.exe", "gcc.exe"), ("c++.exe", "g++.exe")):
+        if (b / old).exists() and not (b / new).exists():
+            os.link(b / old, b / new)
+    print(f"get-tools: {', '.join(want)}: ready. Programs are on PATH; libraries and headers: {ENV}/Library/lib, {ENV}/Library/include. "
+          "Link C and C++ programs with -static, so that they run without this folder." + (" CMake: leave out -G (it uses make); -G Ninja does not work in this sandbox."
+                                                                                          if {"cmake", "ninja"} & set(want) else ""))
+    return 0
 
 
 def names(want: list[str]) -> list[str]:
@@ -79,8 +160,12 @@ def main() -> int:
     if a[0] == "--list":
         print("\n".join(sorted(p.name.rsplit("-", 2)[0] for p in ENV.glob("conda-meta/*.json"))) or "nothing yet")
         return 0
-    if os.uname().machine != "x86_64":
+    if not WINDOWS and os.uname().machine != "x86_64":
         sys.exit("get-tools: only for 64-bit Intel and AMD computers")
+    if WINDOWS:
+        if a[0] == "--search":
+            return windows([], a[1]) if len(a) > 1 else sys.exit("get-tools --search NAME")
+        return windows(names([x for x in a if not x.startswith("-")]))
     fetch()
     if a[0] == "--search":
         return search(a[1])

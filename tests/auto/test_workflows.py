@@ -96,6 +96,8 @@ ok("the stored workflow stays as it was", w.get(e["id"])["graph"][e["bind"]["pro
 ok("fits: small, split, too big, AMD", [w.fit({"largest_gb": x, "gb": x}, 7, 24, a)[0] for x, a in ((3, False), (14, False), (60, False), (3, True))] == ["gpu", "split", "no", "no"])
 
 # ---- the window
+if w.comfy_version() == (0,):             # (without ComfyUI everything would count as too new for it)
+    w.comfy_version = lambda: (999,)
 m = window()
 m.select_mode("video")
 pump(0.2)
@@ -129,10 +131,10 @@ answer["yes"] = False
 d.remove()
 ok("removing asks first", len(w.mine()) == 1 and dialogs[-1].startswith("Remove"))
 answer["yes"] = True
-real = w.KIT
-w.KIT = SCRATCH           # (its files would be deleted: not the real ones)
+real = w.DATA
+w.DATA = SCRATCH           # (its files would be deleted: not the real ones)
 d.remove()
-w.KIT = real
+w.DATA = real
 ok("removed", not w.mine() and not any(x["id"] == e["id"] for x in downloads.load_catalog()["downloads"]))
 AddMediaDialog.exec = lambda self: 0
 m.add_media_model()

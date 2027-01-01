@@ -25,10 +25,10 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from . import KIT
+from . import DATA
 
-FILE = KIT / "home" / "custom-models.json"
-DEST = KIT / "models" / "llm" / "custom"
+FILE = DATA / "home" / "custom-models.json"
+DEST = DATA / "models" / "llm" / "custom"
 HF = "https://huggingface.co"
 HEADER_BYTES = 24 * 2**20          # enough for the metadata of every GGUF seen (the word list is the big part)
 # 4-bit builds first (good quality for their size), then the next smaller and bigger ones
@@ -80,7 +80,7 @@ def remove(model_id: str, delete_files: bool = False) -> bool:
         d["downloads"].remove(item)
         if delete_files:
             for f in item["files"]:
-                p = KIT / f["dest"]
+                p = DATA / f["dest"]
                 for q in (p, p.with_name(p.name + ".ok"), p.with_name(p.name + ".part")):
                     q.unlink(missing_ok=True)
     save(d)

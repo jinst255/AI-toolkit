@@ -109,7 +109,8 @@ class Reader:
 
 def pdf_text() -> None:
     """The text of the PDF on stdin (its own process: a broken file can only end this one)."""
-    for d in sorted((ROOT / "envs" / "ocr" / "lib").glob("python3*/site-packages")):
+    ocr = Path(os.environ.get("AIKIT_DATA") or ROOT) / "envs" / "ocr"
+    for d in sorted((ocr / "lib").glob("python3*/site-packages")) or [ocr / "Lib" / "site-packages"]:
         sys.path.append(str(d))
     import pypdfium2 as pdfium
     doc = pdfium.PdfDocument(sys.stdin.buffer.read())
@@ -163,7 +164,7 @@ def main() -> None:
             self.reply({"error": "unknown"}, 404)
 
     print(f"kit page reader at http://127.0.0.1:{a.port}/", flush=True)
-    ThreadingHTTPServer(("127.0.0.1", a.port), Handler).serve_forever()
+    ThreadingHTTPServer((os.environ.get("AIKIT_BIND", "127.0.0.1"), a.port), Handler).serve_forever()
 
 
 if __name__ == "__main__":

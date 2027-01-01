@@ -13,9 +13,9 @@ import time
 import uuid
 from pathlib import Path
 
-from . import KIT
+from . import DATA
 
-DIR = KIT / "home" / "memory"
+DIR = DATA / "home" / "memory"
 FILE = DIR / "memories.json"
 KINDS = {"about": "About you", "likes": "Likes and style", "how": "How to work", "project": "Projects", "other": "Other"}
 BUDGET = 3000              # characters of memories put in front of the model at most (~850 tokens)
