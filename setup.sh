@@ -4,12 +4,12 @@
 # 1. installs the system packages that are missing (asks for your password once): apt, dnf, pacman, zypper or xbps
 # 2. lets the sandbox work (an AppArmor rule for bubblewrap and the kit's Chromium), and lets you use boards on a USB port
 # 3. stick: checks and unpacks the kit to your disk, and points its Python environments at the new folder;
-#    clone: builds them in place (tools/build.sh)
+#    clone, or unpacked by AI-Kit-Setup-….run (installer/linux-setup.sh): builds them in place (tools/build.sh)
 # 4. adds "AI Kit" to the app menu and opens it (NO_START=1: not)
 set -euo pipefail
 SRC="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 PACKED=0; [[ -f "$SRC/packed/LIST" ]] && PACKED=1        # a stick made by tools/make_usb.py
-CLONE=0; ((PACKED)) || [[ -d "$SRC/envs/launcher" ]] || CLONE=1        # no ready-made environments: a GitHub clone
+CLONE=0; ((PACKED)) || [[ -d "$SRC/envs/launcher" && ! -e "$SRC/.building" ]] || CLONE=1        # no ready-made environments (or not all: .building): a GitHub clone
 DEST="$(readlink -m "${1:-$( ((CLONE)) && echo "$SRC" || echo "$HOME/ai-kit")}")"
 say() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 
@@ -50,9 +50,11 @@ if [[ -d /etc/udev/rules.d ]] && ! cmp -s "$SRC/sandbox/70-ai-kit-boards.rules" 
 else echo "All there."; fi
 
 if ((CLONE)); then
-  [[ "$SRC" == "$DEST" ]] || { git clone -q "$SRC" "$DEST"; }
+  [[ "$SRC" == "$DEST" || -f "$DEST/tools/build.sh" ]] || if [[ -d "$SRC/.git" ]]; then git clone -q "$SRC" "$DEST"; else mkdir -p "$DEST"; cp -a "$SRC/." "$DEST/"; fi
   say "Build from official sources (tools/build.sh)"
+  touch "$DEST/.building"                 # (stopped halfway: the next run goes on here)
   bash "$DEST/tools/build.sh"
+  rm -f "$DEST/.building"
 fi
 
 say "Copy the kit to $DEST"

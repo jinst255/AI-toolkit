@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build the kit from official sources, for a copy cloned from GitHub (the USB stick has all of this ready-made).
 # Every download is a pinned version, checked against its SHA-256 or git commit.      bash tools/build.sh
-# About 45 GB and 30-60 minutes on a fast line. Safe to run again: finished parts are skipped.
+# 25 to 35 GB on the disk, 10 to 60 minutes. Safe to run again: finished parts are skipped.
 #   --update: after an update of the kit's code, renew only the parts that are here and whose pinned version changed.
 set -euo pipefail
 UPDATE=0; [[ "${1:-}" == --update ]] && UPDATE=1
