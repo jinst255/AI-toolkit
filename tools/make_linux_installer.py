@@ -21,7 +21,7 @@ KIT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(KIT / "launcher" / "aikit"))
 import update as U  # noqa: E402 - the same checks as for an update
 
-NEED = 45          # GB for the program parts
+NEED = 35          # GB for the program parts (measured: 23 without an NVIDIA card, about 30 with a GTX card)
 
 
 def git(*a: str) -> str:

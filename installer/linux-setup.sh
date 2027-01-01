@@ -45,9 +45,9 @@ if [[ -z "$DEST" ]]; then
   if ((!YES && !UNPACK)); then
     cat <<TEXT
 
-This puts AI Kit in one folder, gets the program parts from their official pages (about $NEED GB, most of an hour on a fast
-line), and adds "AI Kit" to your app menu. Once it asks for your password: for missing system packages, a permission for the
-sandbox, and one for boards on a USB port. Chat and picture models come later, with a click in the app.
+This puts AI Kit in one folder, gets the program parts from their official pages (25 to 35 GB on your disk; 10 minutes to an
+hour, as fast as your line is), and adds "AI Kit" to your app menu. Once it asks for your password: for missing system packages,
+a permission for the sandbox, and one for boards on a USB port. Chat and picture models come later, with a click in the app.
 
 TEXT
     read -rp "Folder [$DEST]: " x || stop "Nothing was typed, so nothing was done. (--yes asks nothing.)"
@@ -70,7 +70,7 @@ else
     stop "The disk with $DEST cannot hold Linux programs (it is probably formatted for Windows: NTFS, exFAT or FAT). Choose a folder on a Linux disk."; fi
   rm -f "$DEST/.link"
   free=$(( $(df -Pk "$DEST" | awk 'NR==2{print $4}') / 1000**2 ))
-  ((UNPACK || free >= NEED)) || { rmdir "$DEST" 2>/dev/null || true; stop "There is $free GB free for $DEST. The program parts need about $NEED GB, and models come on top."; }
+  ((UNPACK || free >= NEED)) || { rmdir "$DEST" 2>/dev/null || true; stop "There is $free GB free for $DEST. The program parts need up to $NEED GB, and models come on top."; }
   rm -rf "$OURS"; mkdir "$OURS"
   tail -n +$SKIP "$ME" | tar -xz --no-same-owner -C "$OURS"
   shopt -s dotglob

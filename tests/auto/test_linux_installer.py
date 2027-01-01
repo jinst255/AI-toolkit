@@ -44,7 +44,7 @@ try:
     for f in ("installer/linux-setup.sh", "launcher/aikit/update.py", "catalog/project.json", "catalog/release-key.pub"):
         (k / f).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(KIT / f, k / f)
-    write(k, "tools/make_linux_installer.py", (KIT / "tools/make_linux_installer.py").read_text().replace("NEED = 45 ", "NEED = 0 "))
+    write(k, "tools/make_linux_installer.py", (KIT / "tools/make_linux_installer.py").read_text().replace("NEED = 35 ", "NEED = 0 "))
     write(k, "CHANGES.md", "# What's new\n\n## 9.1 (5 Jan 2030)\n- All of it\n")
     write(k, "launcher/aikit/app.py", "")
     write(k, "a folder/über.txt", "x")

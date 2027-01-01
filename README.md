@@ -91,8 +91,8 @@ Get one file from the **[newest release](https://github.com/jinst255/AI-toolkit/
 
 Then open **AI Kit** from the app menu, get the chat model marked ★ in **Downloads**, and give it a first job. Updates come by themselves.
 
-- **Linux**: it asks for your password once (a few system packages and a sandbox rule) and gets everything from pinned, checksummed official releases (about 45 GB, 30–60
-  minutes). Stopped halfway? Run the file again: it goes on. From a USB stick, run `bash setup.sh` on the stick instead.
+- **Linux**: it asks for your password once (a few system packages and a sandbox rule) and gets everything from pinned, checksummed official releases (25 to 35 GB on
+  your disk, 10 to 60 minutes). Stopped halfway? Run the file again: it goes on. From a USB stick, run `bash setup.sh` on the stick instead.
 - **Windows**: it needs no administrator rights. The first start asks which program parts you want and gets them (up to about 25 GB with everything). The installer
   has no paid certificate, so Windows warns once: More info, Run anyway.
 - **From the source**, on Linux: `git clone https://github.com/jinst255/AI-toolkit ~/ai-kit && bash ~/ai-kit/setup.sh`

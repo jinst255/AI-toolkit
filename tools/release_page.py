@@ -24,7 +24,7 @@ PAGE = """## Install: get one file
 | **Windows** 10 or 11 (experimental) | **[{exe}]({at}/{exe})** | Open it. Windows warns once, because the file has no paid certificate: More info, Run anyway |
 | **Linux** (64-bit) | **[{run}]({at}/{run})** | Open a terminal in the folder you saved it in and type `bash {run}` |
 
-You need 16 GB of RAM and about 45 GB of free disk space. The setup gets the program parts from their official pages, and chat and picture models come later with a click in the app.
+You need 16 GB of RAM and 35 GB of free disk space, and more for the models you choose. The setup gets the program parts from their official pages; chat and picture models come later with a click in the app.
 The `.sha256` files are checksums. "Source code" below is for developers: **you do not need it**.
 
 **You have AI Kit already?** Then there is nothing to download here: it offers you this version when it starts.
